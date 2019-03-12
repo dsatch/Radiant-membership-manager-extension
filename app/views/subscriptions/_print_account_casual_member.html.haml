@@ -1,5 +1,5 @@
 .section
-  %h3 Subscription Renewal / Tax Invoice - #{@subscription.begins_on.strftime('%B')} - #{@subscription.expires_on.strftime('%B %Y')}
+  %h3 Subscription Renewal / Tax Invoice - #{@subscription.begins_on.strftime('%B %Y')} - #{@subscription.expires_on.strftime('%B %Y')}
   %table{:style => 'width: 100%'}
     %tr
       %td{:style => 'width: 70%'}
@@ -9,7 +9,7 @@
       %td.price{:style => 'width: 15%'}
         Total
     -total = 0
-    -if @subscription.belong_to_fft?
+    -if @subscription.belongs_to_fft
       %tr
         %td
           Farm Forestry Timbers Society subscription
@@ -42,7 +42,7 @@
   =check_box_tag :box
   - if @subscription.research_fund_contribution_amount.to_i > 0
     Last year #{number_to_currency(@subscription.research_fund_contribution_amount)}
-  Tick if you want your Research Contribution treated as a donation 
+  Tick if you want your Research Contribution treated as a donation - receipt will be sent
 
 .section
   %table{:width => '70%'}
@@ -54,8 +54,14 @@
       %td.price
         %b Quantity
     %tr
-      %td Wardle's Native NZ Trees and their story
+      %td Wardle's Native Trees of New Zealand and Their Story
       %td.price $95.00
+      %td.quantity
+        -if @subscription.tree_grower_delivery_location != 'new_zealand'
+          plus overseas postage
+    %tr
+      %td Wardle's 'Woodside - A small forest managed on multiple use principles'
+      %td.price $35.00
       %td.quantity
         -if @subscription.tree_grower_delivery_location != 'new_zealand'
           plus overseas postage

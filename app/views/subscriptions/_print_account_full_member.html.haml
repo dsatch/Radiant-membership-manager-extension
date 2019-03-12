@@ -27,7 +27,7 @@
       %td.price
         =number_to_currency(@order.combined_full_member_levy)
       %td
-      - if @subscription.belong_to_fft?
+      - if @subscription.belongs_to_fft
         %tr
           %td
             %b Farm Forestry Timbers Marketplace
@@ -46,10 +46,19 @@
       %td.price
         =number_to_currency(@order.action_groups_levy)
     %tr
+      %td
+        %b Voluntary Research Contribution:
+      %td.price
+        = number_to_currency(@subscription.research_fund_contribution_amount)
+    %tr
+      %td
+        = check_box_tag :box
+        Tick if you want your Research Contribution treated as a donation - receipt will be sent
+    %tr
       %td.subtotal
         %b Subtotal:
-      %td
       %td.price=number_to_currency(@order.amount)
+      %td
     %tr
       %td
         - if @reader.is_direct_debit?
@@ -103,13 +112,6 @@
           %td #{b.name} ($#{b.annual_levy.to_i})
 
 .section
-  %h4 Voluntary Research Contribution
-  =check_box_tag :box
-  - if @subscription.research_fund_contribution_amount.to_i > 0
-    Last year #{number_to_currency(@subscription.research_fund_contribution_amount)}
-  Tick if you want your Research Contribution treated as a donation 
-
-.section
   %table{:width => '70%'}
     %tr
       %td
@@ -119,8 +121,12 @@
       %td.price
         %b Quantity
     %tr
-      %td Wardle's Native NZ Trees and their story
+      %td Wardle's Native Trees of New Zealand and Their Story
       %td.price $50.00
+      %td.quantity
+    %tr
+      %td Wardle's 'Woodside - A small forest managed on multiple use principles'
+      %td.price $35.00
       %td.quantity
     %tr
       %td Neil Barr Book - Eucalypt Trees for Milling

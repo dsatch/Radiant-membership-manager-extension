@@ -4,11 +4,11 @@
       %td
         .nzffa-logo-box
           =image_tag 'admin/nzffa_print_logo.png', :class => 'nzffa-logo'
-        %h2 New Zealand Farm Forestry Association (Inc) 
+        %h2 New Zealand Farm Forestry Association (Inc)
         %h1
-          Subscription Renewal / Tax Invoice 
+          Subscription Renewal / Tax Invoice
           %br
-          #{@subscription.begins_on.strftime('%B')} - #{@subscription.expires_on.strftime('%B %Y')}
+          #{@subscription.begins_on.strftime('%B %Y')} - #{@subscription.expires_on.strftime('%B %Y')}
       %td.nzffa-address
         National Office
         %br
@@ -65,17 +65,17 @@
         %b.check-your-details Please check your details
 
 -if @subscription.membership_type == 'full'
-  =render 'print_account_full_member'
+  =render 'subscriptions/print_account_full_member'
 -else
-  =render 'print_account_casual_member'
+  =render 'subscriptions/print_account_casual_member'
 
 
 .section
   .payment-box
     - if @reader.is_direct_debit?
-      %b The GST inclusive total will be debited from your bank account on 15 January 2016.
+      %b The GST inclusive total will be debited from your bank account on 15 January.
       If you want to change the arrangement or the amount, please contact us before that date
       %br
-    = render 'remittance_advice'
+    = render 'subscriptions/remittance_advice'
 
 .page-break
