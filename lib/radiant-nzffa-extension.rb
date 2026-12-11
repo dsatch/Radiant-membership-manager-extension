@@ -1,8 +1,8 @@
 module RadiantNzffaExtension
   VERSION     = "1.0.0"
-  SUMMARY     = "Nzffa for Radiant CMS"
-  DESCRIPTION = "Makes Radiant better by adding nzffa!"
-  URL         = "http://example.com/nzffa"
-  AUTHORS     = ["Your Name"]
-  EMAIL       = ["your email"]
+  SUMMARY     = "NZFFA membership management for Radiant CMS"
+  DESCRIPTION = "Reader subscriptions, orders and payments, branch administration and Xero synchronisation for the NZFFA website."
+  URL         = "https://github.com/dsatch/Radiant-membership-manager-extension"
+  AUTHORS     = ["Benny Degezelle", "Dean Satchell"]
+  EMAIL       = []
 end
