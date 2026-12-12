@@ -1,0 +1,26 @@
+require_relative "lib/radiant_membership_manager/version"
+
+Gem::Specification.new do |spec|
+  spec.name        = "radiant_membership_manager"
+  spec.version     = RadiantMembershipManager::VERSION
+  spec.authors     = [ "Dean Satchell" ]
+  spec.homepage    = "https://github.com/dsatch/Radiant-membership-manager-extension"
+  spec.summary     = "Membership subscriptions, orders and Xero invoicing for Radiant CMS."
+  spec.description = "Descended from the NZFFA and Specialty Timbers NZ membership extension, " \
+                     "rewritten so any organisation can use it: levels, add-ons and prices are " \
+                     "configured, not written into the code."
+  spec.license     = "MIT"
+
+  spec.required_ruby_version = ">= 3.3"
+
+  spec.metadata["homepage_uri"]    = spec.homepage
+  spec.metadata["source_code_uri"] = spec.homepage
+
+  spec.files = Dir.chdir(File.expand_path(__dir__)) do
+    Dir["lib/radiant_membership_manager.rb", "lib/radiant_membership_manager/**/*", "README.md"]
+  end
+
+  spec.add_dependency "activesupport", ">= 8.0", "< 9"
+  spec.add_dependency "bigdecimal"
+  spec.add_dependency "xero-ruby", "~> 20.0"
+end

@@ -1,0 +1,33 @@
+require "bigdecimal"
+require "bigdecimal/util"
+require "date"
+require "active_support"
+require "active_support/core_ext/date"
+require "active_support/core_ext/object/blank"
+
+require "radiant_membership_manager/version"
+
+# Membership rules and Xero invoicing, kept free of Radiant and of any one
+# organisation. The Rails engine that connects them to members, settings and
+# the database comes later, once Radiant's Rails 8 extension API is settled.
+module RadiantMembershipManager
+  class Error < StandardError; end
+
+  # Rounds to cents, as every amount on an order is.
+  def self.amount(value)
+    BigDecimal(value.to_s).round(2)
+  end
+end
+
+require "radiant_membership_manager/term"
+require "radiant_membership_manager/proration"
+require "radiant_membership_manager/fee"
+require "radiant_membership_manager/product"
+require "radiant_membership_manager/line"
+require "radiant_membership_manager/order_draft"
+require "radiant_membership_manager/surcharge"
+require "radiant_membership_manager/price_calculator"
+require "radiant_membership_manager/upgrade"
+require "radiant_membership_manager/financial_year"
+require "radiant_membership_manager/xero/invoice_builder"
+require "radiant_membership_manager/xero/payment_methods"

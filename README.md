@@ -46,3 +46,15 @@ This is the largest site-specific extension (about 2,600 lines of Ruby, 76 views
 - replace `xeroizer` with Xero's official `xero-ruby` SDK
 - move PxPay to Windcave's current API
 - convert HAML views to ERB, and the RSpec 1 and Cucumber tests to Minitest
+
+## The `rails8` branch
+
+The port is under way on the `rails8` branch, as a new gem, `radiant_membership_manager` (module `RadiantMembershipManager`), that any organisation can use. It starts with the parts that don't depend on Radiant or on reader: the membership rules and Xero invoicing, in plain Ruby under `lib/radiant_membership_manager`.
+
+- **Fees** (`Fee`): one membership level per subscription, plus add-ons. An add-on can be optional (a marketplace listing) or required for everyone (an admin levy), and can be waived for life members. Each fee has its annual price and its Xero account codes for the current year and for payments in advance.
+- **Pricing** (`PriceCalculator`, `Proration`): prices are scaled by how much of a year the term covers. `Proration::Quarterly` keeps NZFFA's and Specialty Timbers' quarter days (15 February, May, August and November); `Proration::Daily` counts days.
+- **Upgrades** (`Upgrade`): the new subscription, less a credit for the unused part of the paid one.
+- **Card surcharge** (`Surcharge`) and **financial year** (`FinancialYear`), both configurable.
+- **Xero** (`Xero::InvoiceBuilder`, `Xero::PaymentMethods`): builds invoices with Xero's official `xero-ruby` SDK. Account codes come from the fees, not from the code.
+
+Run the tests with `bundle install` and `bundle exec rake`. The Rails engine that connects these to members, settings and the database comes next, once Radiant's Rails 8 extension API is settled. Until then, the Rails 2.3 code is still on this branch for reference.
