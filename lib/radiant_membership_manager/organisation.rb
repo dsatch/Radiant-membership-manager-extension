@@ -47,7 +47,11 @@ module RadiantMembershipManager
       Setting.new("membership.magazine.free_for_life_members?", :boolean, "true", true, "Whether life members get the magazine free"),
       Setting.new("membership.magazine.without_membership?", :boolean, "false", true,
                   "Whether people can subscribe to the magazine alone, without a membership level or the admin levy"),
-      Setting.new("membership.features.donations?", :boolean, "false", true, "Donations at checkout, with tax receipts")
+      Setting.new("membership.features.donations?", :boolean, "false", true, "Donations at checkout, with tax receipts"),
+      Setting.new("membership.donations.fund_name", :text, nil, false, "The fund contributions go to, such as Research Fund"),
+      Setting.new("membership.donations.account_code", :text, nil, false, "The Xero account for contributions"),
+      Setting.new("membership.donations.signatory", :multiline, nil, false, "The lines under the signature on donation receipts: a name, a title, the organisation"),
+      Setting.new("membership.donations.signature_url", :url, nil, false, "An image of the signature for donation receipts")
     ].freeze
 
     FEATURES = %i[levels branches magazine donations].freeze
@@ -74,6 +78,9 @@ module RadiantMembershipManager
         next if value.empty?
         message = problem(setting.type, value)
         [setting.key, message] if message
+      end
+      if values["membership.features.donations?"].to_s.strip == "true"
+        problems.concat(Donations.errors(fund_name: values["membership.donations.fund_name"], account_code: values["membership.donations.account_code"]))
       end
       # The flat price needs a price and an account, but only when it's used.
       if values["membership.features.magazine?"].to_s.strip == "true" && values["membership.magazine.member_pricing"].to_s.strip == "flat"
@@ -145,6 +152,14 @@ module RadiantMembershipManager
     end
 
     def levels? = feature?(:levels)
+    def donations? = feature?(:donations)
+
+    # The donations' settings, for Donations. Nil unless donations are on.
+    def donations_settings
+      return unless donations?
+      { fund_name: self[:"donations.fund_name"], account_code: self[:"donations.account_code"],
+        signatory: self[:"donations.signatory"], signature_url: self[:"donations.signature_url"] }
+    end
     def branches? = feature?(:branches)
 
     # The branches' settings, for Branches. Nil unless branches are on.

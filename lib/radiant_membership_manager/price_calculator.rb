@@ -4,17 +4,18 @@ module RadiantMembershipManager
   class PriceCalculator
     class InvalidChoice < Error; end
 
-    attr_reader :fees, :proration, :magazine, :branches, :default_level
+    attr_reader :fees, :proration, :magazine, :branches, :donations, :default_level
 
     # magazine: the organisation's Magazine, if it has one. branches: its
     # Branches, if it has them. default_level: the level members get
     # without choosing, when there's only one.
-    def initialize(fees:, proration: Proration::Quarterly.new, magazine: nil, branches: nil, default_level: nil)
+    def initialize(fees:, proration: Proration::Quarterly.new, magazine: nil, branches: nil, donations: nil, default_level: nil)
       @fees = fees.to_h { |fee| [fee.key, fee] }
       raise ArgumentError, "fee keys must be unique" if @fees.size != fees.size
       @proration = proration
       @magazine = magazine
       @branches = branches
+      @donations = donations
       @default_level = default_level
     end
 
@@ -27,11 +28,12 @@ module RadiantMembershipManager
     # magazine: a Magazine::Choice, or nil. magazine_only: a subscription to
     # the magazine alone, with no level or add-ons, if the organisation
     # offers that. complimentary_magazine: a reader who gets it free.
-    # main_branch, branches, action_groups: keys, when the organisation has
+    # contribution: an amount for the organisation's fund, when it takes
+    # them, or nil. main_branch, branches, action_groups: keys, when it has
     # branches. paid_branch_life_member: their main branch's levy is free.
     def quote(term:, level: nil, add_ons: [], life_member: false, products: {},
               magazine: nil, magazine_only: false, complimentary_magazine: false,
-              main_branch: nil, branches: [], action_groups: [], paid_branch_life_member: false)
+              main_branch: nil, branches: [], action_groups: [], paid_branch_life_member: false, contribution: nil)
       years = proration.years(term.begins_on, term.expires_on)
       draft = OrderDraft.new
       if magazine_only
@@ -50,6 +52,12 @@ module RadiantMembershipManager
                      .each { |line| draft.add(line) }
       elsif main_branch || branches.any? || action_groups.any?
         raise InvalidChoice, "there are no branches"
+      end
+      if self.donations
+        line = self.donations.line(contribution)
+        draft.add(line) if line
+      elsif contribution
+        raise InvalidChoice, "contributions aren't taken"
       end
       if self.magazine
         self.magazine.lines(years:, member: !magazine_only, choice: magazine, life_member:,

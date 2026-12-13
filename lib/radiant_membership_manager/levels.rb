@@ -67,16 +67,17 @@ module RadiantMembershipManager
       problems
     end
 
-    attr_reader :magazine, :branches
+    attr_reader :magazine, :branches, :donations
 
     # magazine: a Magazine, and branches: Branches, when the organisation
     # has them.
-    def initialize(levels, multiple_levels: false, magazine: nil, branches: nil)
+    def initialize(levels, multiple_levels: false, magazine: nil, branches: nil, donations: nil)
       problems = self.class.errors(levels, multiple_levels:)
       raise Invalid, problems if problems.any?
       @multiple_levels = multiple_levels
       @magazine = magazine
       @branches = branches
+      @donations = donations
       @levels = levels.sort_by { |level| [level.position, level.key] }.freeze
     end
 
@@ -92,7 +93,7 @@ module RadiantMembershipManager
 
     # Prices new subscriptions from the levels and add-ons on offer.
     def calculator(proration: Proration::Quarterly.new)
-      PriceCalculator.new(fees: offered.map(&:to_fee), proration:, magazine:, branches:,
+      PriceCalculator.new(fees: offered.map(&:to_fee), proration:, magazine:, branches:, donations:,
                           default_level: (offered_levels.first.key unless multiple_levels?))
     end
   end

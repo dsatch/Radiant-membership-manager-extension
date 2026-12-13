@@ -13,3 +13,11 @@ en:
       new_member_paid_registration: "A new member has just paid their registration on %{website_host}."
     receipt:
       tax_number: "%{tax_label} %{tax_number}"
+    donations:
+      invoice_line: "%{fund_name_in_sentence} contribution"
+      receipt:
+        subject: "Thank you for your %{fund_name_lowercase} contribution! Here is your donation receipt."
+        heading: "DONATION RECEIPT ACKNOWLEDGEMENT"
+        acknowledgement: "This formally acknowledges your donation of $ %{amount} on %{date} to the %{short_name} %{fund_name}."
+        phone: "Tel %{phone}"
+        fax: "Fax %{fax}"
