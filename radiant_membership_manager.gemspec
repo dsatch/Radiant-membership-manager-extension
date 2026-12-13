@@ -22,5 +22,6 @@ Gem::Specification.new do |spec|
 
   spec.add_dependency "activesupport", ">= 8.0", "< 9"
   spec.add_dependency "bigdecimal"
+  spec.add_dependency "csv"
   spec.add_dependency "xero-ruby", "~> 20.0"
 end

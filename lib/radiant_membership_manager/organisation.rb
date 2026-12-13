@@ -47,6 +47,9 @@ module RadiantMembershipManager
       Setting.new("membership.magazine.free_for_life_members?", :boolean, "true", true, "Whether life members get the magazine free"),
       Setting.new("membership.magazine.without_membership?", :boolean, "false", true,
                   "Whether people can subscribe to the magazine alone, without a membership level or the admin levy"),
+      Setting.new("membership.magazine.deliveries_group_columns", :group_columns, nil, false,
+                  "Extra yes/no columns in the deliveries report, one per line as a heading and a reader group's id, " \
+                  "such as indigenous_group_member = 209"),
       Setting.new("membership.features.donations?", :boolean, "false", true, "Donations at checkout, with tax receipts"),
       Setting.new("membership.donations.fund_name", :text, nil, false, "The fund contributions go to, such as Research Fund"),
       Setting.new("membership.donations.account_code", :text, nil, false, "The Xero account for contributions"),
@@ -99,6 +102,9 @@ module RadiantMembershipManager
       when :currency then "must be a three-letter code such as NZD" unless value.match?(/\A[A-Z]{3}\z/)
       when :percent then "must be a percentage from 0 to 100" unless value.match?(/\A\d+(\.\d+)?\z/) && BigDecimal(value) <= 100
       when :boolean then "must be true or false" unless %w[true false].include?(value)
+      when :group_columns
+        "must be one heading and group id per line, such as indigenous_group_member = 209" unless
+          value.lines.map(&:strip).reject(&:empty?).all? { |line| line.match?(/\A[^=]*[^=\s][^=]*=\s*\d+\z/) }
       when :choice then "must be one of #{MAGAZINE_PRICING.join(', ')}" unless MAGAZINE_PRICING.include?(value)
       when :amount then "must be an amount such as 50 or 49.50" unless value.match?(/\A\d+(\.\d{1,2})?\z/)
       when :month_day
@@ -169,6 +175,14 @@ module RadiantMembershipManager
         action_group_tracking_category: self[:"branches.action_group_tracking_category"] }
     end
     def magazine? = feature?(:magazine)
+
+    # The deliveries report's extra yes/no columns: heading => group id.
+    def deliveries_group_columns
+      self[:"magazine.deliveries_group_columns"].to_s.lines.map(&:strip).reject(&:empty?).to_h do |line|
+        heading, group_id = line.split("=", 2).map(&:strip)
+        [heading, Integer(group_id, 10)]
+      end
+    end
 
     # The magazine's settings, for Magazine. Nil unless the magazine is on.
     def magazine_settings

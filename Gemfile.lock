@@ -4,6 +4,7 @@ PATH
     radiant_membership_manager (2.0.0.alpha)
       activesupport (>= 8.0, < 9)
       bigdecimal
+      csv
       xero-ruby (~> 20.0)
 
 GEM
@@ -28,6 +29,7 @@ GEM
     bindata (3.0.1)
     concurrent-ruby (1.3.8)
     connection_pool (3.0.3)
+    csv (3.3.7)
     drb (2.3.0)
     faraday (2.16.0)
       faraday-net_http (>= 2.0, < 3.6)
@@ -82,6 +84,7 @@ CHECKSUMS
   bindata (3.0.1) sha256=e97a826a12f6e7c5847e983e5826f277d61035317d352ec339b079537f2fa466
   concurrent-ruby (1.3.8) sha256=b2f1be836e968ccc78ccfce277ea79c72a88633f22306782c16ff23fb415d1e1
   connection_pool (3.0.3) sha256=e0f8ee3ee0039396753e06e8a2dde0ef028e40f7df29e97f57da7577c489cb5e
+  csv (3.3.7) sha256=15a3f16f6628da8664d455eb634e7f22031bcf53044923caf56975109e71b9f8
   drb (2.3.0) sha256=f9565086a6f73af41499c3ccc051dc5211a8e085816eaae61802105cb42e6118
   faraday (2.16.0) sha256=61129eff2d33a61d95d659de0abc553f53a9b9cca876495498a8b1ed711666a6
   faraday-follow_redirects (0.5.0) sha256=5cde93c894b30943a5d2b93c2fe9284216a6b756f7af406a1e55f211d97d10ad
