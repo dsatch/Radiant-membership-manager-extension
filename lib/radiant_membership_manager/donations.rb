@@ -64,7 +64,10 @@ module RadiantMembershipManager
   # the organisation's contact address, with its letterhead, the member's
   # name and postal address, the donation, the signature, and the charity
   # statement. The engine's mailer renders it. Build one with
-  # Donations#receipt_for, which checks a receipt is due.
+  # Donations#receipt_for, which checks a receipt is due. address_lines
+  # are the lines of the reader's postal address as the reader extension
+  # formats it (the old receipt printed Reader#postal_address, a Snail
+  # address).
   class DonationReceipt
     attr_reader :organisation, :donations, :name, :address_lines, :email, :amount, :paid_on
 

@@ -7,6 +7,10 @@ class DonationsTest < Minitest::Test
   include MembershipFixtures
 
   OLD = File.expand_path("../legacy/nzffa", __dir__)
+  SNAIL = File.expand_path("../legacy/snail/lib", __dir__)
+  # The member's address as the old Reader#postal_address (a Snail
+  # address) printed it, and so as the reader extension will give it.
+  ADDRESS = ["12 Rata St", "Wellington  6011", "NEW ZEALAND"].freeze
 
   # NZFFA's details, as its old receipt printed them, for the comparison.
   NZFFA = {
@@ -36,7 +40,7 @@ class DonationsTest < Minitest::Test
                         donations:).calculator
 
   def receipt(amount: BigDecimal("25"), paid_on: d("2026-11-03"))
-    DonationReceipt.new(organisation:, donations:, name: "Jo Bloggs", address_lines: ["12 Rata St", nil, "Wellington 6011", "", "New Zealand"],
+    DonationReceipt.new(organisation:, donations:, name: "Jo Bloggs", address_lines: ADDRESS,
                         email: "jo@example.org", amount:, paid_on:)
   end
 
@@ -59,7 +63,9 @@ class DonationsTest < Minitest::Test
       require "bigdecimal"
       require "active_support"
       require "active_support/core_ext"
-      old, cases = ARGV[0], JSON.parse(ARGV[1])
+      old, cases = ARGV[0], JSON.parse(ARGV[2])
+      $LOAD_PATH.unshift(ARGV[1])
+      require "snail"
       module ActiveRecord; class Base
         def self.method_missing(*) = nil
         def self.respond_to_missing?(*) = true
@@ -92,7 +98,9 @@ class DonationsTest < Minitest::Test
         def is_branch_life_member? = false
         def is_paid_branch_life_member? = false
         def is_complimentary_tree_grower? = false
-        def postal_address = ["12 Rata St", nil, "Wellington", nil, "New Zealand", "6011"]
+        # The reader extension's own method, which wins over ReaderMixin's.
+        def postal_address = Snail.new(line_1: "12 Rata St", line_2: nil, city: "Wellington", region: nil,
+                                       postal_code: "6011", country: "New Zealand")
       end
       Subscription = Struct.new(:contribute_to_research_fund, :amount, :research_fund_contribution_is_donation, :reader) do
         alias_method :contribute_to_research_fund?, :contribute_to_research_fund
@@ -135,7 +143,7 @@ class DonationsTest < Minitest::Test
       end
       puts JSON.generate(out)
     RUBY
-    out, err, status = Open3.capture3(RbConfig.ruby, "-E", "UTF-8:UTF-8", "-e", script, OLD, JSON.generate(CASES))
+    out, err, status = Open3.capture3(RbConfig.ruby, "-E", "UTF-8:UTF-8", "-e", script, OLD, SNAIL, JSON.generate(CASES))
     assert status.success?, err
     JSON.parse(out.force_encoding(Encoding::UTF_8))
   end
@@ -159,7 +167,7 @@ class DonationsTest < Minitest::Test
       assert_equal expected, donations.receipt?(amount: (BigDecimal(amount) if contribute), donation:), "receipt? #{amount}"
       r = receipt(amount: contribute ? BigDecimal(amount) : 0) # the old amount was 0 without a contribution
       assert_equal old["mail"], { "subject" => r.subject, "recipients" => r.to, "cc" => r.cc, "from" => r.from }
-      assert_equal with_cents(text(old["html"]).reject { _1.start_with?("[") }, r.amount), receipt_text(r), "receipt #{amount}"
+      assert_equal with_cents(text(old["html"]), r.amount), receipt_text(r), "receipt #{amount}"
     end
   end
 
@@ -169,22 +177,20 @@ class DonationsTest < Minitest::Test
     lines.map { _1.sub("$ #{amount.to_i}.00 ", "$ #{format('%.2f', amount)} ") }
   end
 
-  # The receipt's lines in the old view's order, for the comparison; the
-  # old view printed the address as a Ruby list (see below), left out here.
+  # The receipt's lines in the old view's order, for the comparison.
   def receipt_text(r)
     head = r.letterhead
-    [head[:name], *head[:address], *head[:contact], r.heading, r.name, r.acknowledgement,
+    [head[:name], *head[:address], *head[:contact], r.heading, *r.recipient_lines, r.acknowledgement,
      *r.signatory_lines, r.charity_statement]
   end
 
-  def test_the_old_receipt_printed_the_address_as_a_ruby_list
-    html = old_results.first["html"]
-    assert_includes html, %(["12 Rata St", nil, "Wellington", nil, "New Zealand", "6011"])
-    assert_equal ["Jo Bloggs", "12 Rata St", "Wellington 6011", "New Zealand"], receipt.recipient_lines
+  def test_the_old_receipt_printed_the_readers_formatted_address
+    assert_includes old_results.first["html"], "Jo Bloggs<br />\n12 Rata St<br />\nWellington  6011<br />\nNEW ZEALAND"
+    assert_equal ["Jo Bloggs", *ADDRESS], receipt.recipient_lines
   end
 
   def test_the_side_by_side_test_notices_a_changed_receipt
-    old = text(old_results.first["html"]).reject { _1.start_with?("[") }
+    old = text(old_results.first["html"])
     I18n.t("radiant_membership_manager.donations.receipt.heading") # load the files first
     I18n.backend.store_translations(:en, radiant_membership_manager: { donations: { receipt: { heading: "DONATION RECEIPT" } } })
     refute_equal old, receipt_text(receipt)
