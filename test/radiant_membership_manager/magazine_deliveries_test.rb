@@ -8,14 +8,14 @@ class MagazineDeliveriesTest < Minitest::Test
 
   OLD = File.expand_path("../legacy/nzffa", __dir__)
   SNAIL = File.expand_path("../legacy/snail/lib", __dir__)
-  Subscriber = MagazineDeliveries::Subscriber
-  Sub = MagazineDeliveries::Subscription
+  Subscriber = Reports::Subscriber
+  Sub = Reports::Subscription
 
   ORG = { "membership.name" => "New Zealand Farm Forestry Association Inc.", "membership.short_name" => "NZFFA",
           "membership.website" => "https://www.nzffa.org.nz", "membership.sender_email" => "noreply@nzffa.org.nz",
           "membership.features.magazine?" => "true", "membership.magazine.name" => "Tree Grower Magazine",
           "membership.magazine.member_price" => "58", "membership.magazine.member_account_code" => "4-1700",
-          "membership.magazine.deliveries_group_columns" => "indigenous_group_member = 209" }.freeze
+          "membership.reports.group_columns" => "indigenous_group_member = 209" }.freeze
 
   # Readers: id, member number, forename, surname, address parts
   # (line 1, line 2, city, province, country, postcode), group ids.
@@ -146,7 +146,7 @@ class MagazineDeliveriesTest < Minitest::Test
 
   def test_another_organisation
     org = Organisation.from_settings(ORG.merge("membership.short_name" => "Example Trust", "membership.magazine.name" => "The Grove",
-                                               "membership.magazine.deliveries_group_columns" => nil))
+                                               "membership.reports.group_columns" => nil))
     r = MagazineDeliveries.new(organisation: org)
     assert_equal MagazineDeliveries::COLUMNS, r.headers, "no extra columns unless set"
     assert_equal "example_trust_the_grove_deliveries_2026-12-13.csv", r.filename(on: today)
@@ -155,10 +155,10 @@ class MagazineDeliveriesTest < Minitest::Test
   end
 
   def test_the_group_columns_setting_is_checked
-    assert_empty Organisation.errors(ORG.merge("membership.magazine.deliveries_group_columns" => "a = 1\n\n b c =22 "))
-    errors = Organisation.errors(ORG.merge("membership.magazine.deliveries_group_columns" => "indigenous 209")).to_h
-    assert_match "heading and group id", errors["membership.magazine.deliveries_group_columns"]
-    refute_empty Organisation.errors(ORG.merge("membership.magazine.deliveries_group_columns" => "= 3"))
-    assert_equal({ "a" => 1, "b c" => 22 }, Organisation.from_settings(ORG.merge("membership.magazine.deliveries_group_columns" => "a = 1\n b c =22")).deliveries_group_columns)
+    assert_empty Organisation.errors(ORG.merge("membership.reports.group_columns" => "a = 1\n\n b c =22 "))
+    errors = Organisation.errors(ORG.merge("membership.reports.group_columns" => "indigenous 209")).to_h
+    assert_match "heading and group id", errors["membership.reports.group_columns"]
+    refute_empty Organisation.errors(ORG.merge("membership.reports.group_columns" => "= 3"))
+    assert_equal({ "a" => 1, "b c" => 22 }, Organisation.from_settings(ORG.merge("membership.reports.group_columns" => "a = 1\n b c =22")).report_group_columns)
   end
 end

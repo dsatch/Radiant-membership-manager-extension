@@ -29,6 +29,9 @@ module RadiantMembershipManager
       Setting.new("membership.logo_url", :url, nil, false, "The logo for printed forms and emails"),
       Setting.new("membership.currency", :currency, "NZD", true, "The three-letter currency code for prices and invoices"),
       Setting.new("membership.member_id_label", :text, "Member ID", true, "What members' numbers are called"),
+      Setting.new("membership.reports.group_columns", :group_columns, nil, false,
+                  "Extra yes/no columns in the magazine deliveries and expiries reports, one per line as a heading and a " \
+                  "reader group's id, such as indigenous_group_member = 209"),
       Setting.new("membership.placeholder_email_domain", :text, nil, false, "Members without an email address are given one like 1234@this-domain, so they can be left out of emails"),
       Setting.new("membership.surcharge_percent", :percent, "0", true, "The card surcharge on online payments, as a percentage such as 2.3. 0 for none"),
       Setting.new("membership.financial_year_end", :month_day, "12-31", true, "The last day of the financial year, as month-day, such as 03-31"),
@@ -47,9 +50,7 @@ module RadiantMembershipManager
       Setting.new("membership.magazine.free_for_life_members?", :boolean, "true", true, "Whether life members get the magazine free"),
       Setting.new("membership.magazine.without_membership?", :boolean, "false", true,
                   "Whether people can subscribe to the magazine alone, without a membership level or the admin levy"),
-      Setting.new("membership.magazine.deliveries_group_columns", :group_columns, nil, false,
-                  "Extra yes/no columns in the deliveries report, one per line as a heading and a reader group's id, " \
-                  "such as indigenous_group_member = 209"),
+
       Setting.new("membership.features.donations?", :boolean, "false", true, "Donations at checkout, with tax receipts"),
       Setting.new("membership.donations.fund_name", :text, nil, false, "The fund contributions go to, such as Research Fund"),
       Setting.new("membership.donations.account_code", :text, nil, false, "The Xero account for contributions"),
@@ -176,9 +177,9 @@ module RadiantMembershipManager
     end
     def magazine? = feature?(:magazine)
 
-    # The deliveries report's extra yes/no columns: heading => group id.
-    def deliveries_group_columns
-      self[:"magazine.deliveries_group_columns"].to_s.lines.map(&:strip).reject(&:empty?).to_h do |line|
+    # The reports' extra yes/no columns: heading => group id.
+    def report_group_columns
+      self[:"reports.group_columns"].to_s.lines.map(&:strip).reject(&:empty?).to_h do |line|
         heading, group_id = line.split("=", 2).map(&:strip)
         [heading, Integer(group_id, 10)]
       end
