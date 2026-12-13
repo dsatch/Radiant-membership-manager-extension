@@ -87,6 +87,13 @@ class OrganisationTest < Minitest::Test
     refute org("membership.placeholder_email_domain" => "a.b").placeholder_email?("1@axb"), "the dot is a dot"
   end
 
+  def test_branches_settings
+    assert_equal({ tracking_category: "Branch", action_group_tracking_category: "Sub Group" }, org.branches_settings)
+    assert_nil org("membership.features.branches?" => "false").branches_settings
+    branches = RadiantMembershipManager::Branches.new([], **org("membership.branches.tracking_category" => "Region").branches_settings)
+    assert_equal "Region", branches.tracking_category
+  end
+
   def test_magazine_settings
     o = org("membership.features.magazine?" => "true", "membership.magazine.name" => "Tree Grower",
             "membership.magazine.member_price" => "30", "membership.magazine.member_account_code" => "4-1500")

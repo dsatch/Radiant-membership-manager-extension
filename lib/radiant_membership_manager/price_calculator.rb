@@ -4,15 +4,17 @@ module RadiantMembershipManager
   class PriceCalculator
     class InvalidChoice < Error; end
 
-    attr_reader :fees, :proration, :magazine, :default_level
+    attr_reader :fees, :proration, :magazine, :branches, :default_level
 
-    # magazine: the organisation's Magazine, if it has one. default_level:
-    # the level members get without choosing, when there's only one.
-    def initialize(fees:, proration: Proration::Quarterly.new, magazine: nil, default_level: nil)
+    # magazine: the organisation's Magazine, if it has one. branches: its
+    # Branches, if it has them. default_level: the level members get
+    # without choosing, when there's only one.
+    def initialize(fees:, proration: Proration::Quarterly.new, magazine: nil, branches: nil, default_level: nil)
       @fees = fees.to_h { |fee| [fee.key, fee] }
       raise ArgumentError, "fee keys must be unique" if @fees.size != fees.size
       @proration = proration
       @magazine = magazine
+      @branches = branches
       @default_level = default_level
     end
 
@@ -25,8 +27,11 @@ module RadiantMembershipManager
     # magazine: a Magazine::Choice, or nil. magazine_only: a subscription to
     # the magazine alone, with no level or add-ons, if the organisation
     # offers that. complimentary_magazine: a reader who gets it free.
+    # main_branch, branches, action_groups: keys, when the organisation has
+    # branches. paid_branch_life_member: their main branch's levy is free.
     def quote(term:, level: nil, add_ons: [], life_member: false, products: {},
-              magazine: nil, magazine_only: false, complimentary_magazine: false)
+              magazine: nil, magazine_only: false, complimentary_magazine: false,
+              main_branch: nil, branches: [], action_groups: [], paid_branch_life_member: false)
       years = proration.years(term.begins_on, term.expires_on)
       draft = OrderDraft.new
       if magazine_only
@@ -35,8 +40,16 @@ module RadiantMembershipManager
       else
         draft.add(fee_line(find_level(level || default_level), years, life_member))
         (required_add_ons + find_add_ons(add_ons)).each do |fee|
-          draft.add(fee_line(fee, years, life_member))
+          line = fee_line(fee, years, life_member)
+          line = self.branches.admin_levy_line(line, main_branch) if self.branches && fee.key == self.branches.admin_levy
+          draft.add(line)
         end
+      end
+      if self.branches && !magazine_only
+        self.branches.lines(years:, main: main_branch, branches:, action_groups:, life_member:, paid_branch_life_member:)
+                     .each { |line| draft.add(line) }
+      elsif main_branch || branches.any? || action_groups.any?
+        raise InvalidChoice, "there are no branches"
       end
       if self.magazine
         self.magazine.lines(years:, member: !magazine_only, choice: magazine, life_member:,

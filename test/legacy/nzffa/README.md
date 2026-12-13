@@ -1,0 +1,1 @@
+Exact copies of NZFFA's Rails 2.3 billing code, from commit bf0b6f3 (6 May 2025) of this repository: the last before Specialty Timbers' adaptation removed branches, action groups, the magazine and research-fund contributions. The tests run them side by side with the port. They are never loaded by the gem.

@@ -34,6 +34,8 @@ module RadiantMembershipManager
       Setting.new("membership.financial_year_end", :month_day, "12-31", true, "The last day of the financial year, as month-day, such as 03-31"),
       Setting.new("membership.features.levels?", :boolean, "false", true, "Membership levels, such as small, medium and large. Off: there's one level"),
       Setting.new("membership.features.branches?", :boolean, "false", true, "Branches and action groups, with their levies and admin pages"),
+      Setting.new("membership.branches.tracking_category", :text, "Branch", true, "The Xero tracking category for branch and admin levy lines"),
+      Setting.new("membership.branches.action_group_tracking_category", :text, "Sub Group", true, "The Xero tracking category for action group lines"),
       Setting.new("membership.features.magazine?", :boolean, "false", true, "Magazine subscriptions and deliveries"),
       Setting.new("membership.magazine.name", :text, "Magazine", true, "The magazine's name, as members see it"),
       Setting.new("membership.magazine.member_pricing", :choice, "flat", true,
@@ -143,6 +145,14 @@ module RadiantMembershipManager
     end
 
     def levels? = feature?(:levels)
+    def branches? = feature?(:branches)
+
+    # The branches' settings, for Branches. Nil unless branches are on.
+    def branches_settings
+      return unless branches?
+      { tracking_category: self[:"branches.tracking_category"],
+        action_group_tracking_category: self[:"branches.action_group_tracking_category"] }
+    end
     def magazine? = feature?(:magazine)
 
     # The magazine's settings, for Magazine. Nil unless the magazine is on.
