@@ -13,6 +13,9 @@ require "radiant_membership_manager/version"
 module RadiantMembershipManager
   class Error < StandardError; end
 
+  # The member-facing text, for I18n.load_path.
+  LOCALE_FILES = Dir[File.expand_path("../config/locales/radiant_membership_manager/*.yml", __dir__)].freeze
+
   # Rounds to cents, as every amount on an order is.
   def self.amount(value)
     BigDecimal(value.to_s).round(2)
@@ -28,6 +31,7 @@ require "radiant_membership_manager/order_draft"
 require "radiant_membership_manager/surcharge"
 require "radiant_membership_manager/price_calculator"
 require "radiant_membership_manager/upgrade"
+require "radiant_membership_manager/organisation"
 require "radiant_membership_manager/financial_year"
 require "radiant_membership_manager/xero/invoice_builder"
 require "radiant_membership_manager/xero/payment_methods"

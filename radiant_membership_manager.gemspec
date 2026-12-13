@@ -17,7 +17,7 @@ Gem::Specification.new do |spec|
   spec.metadata["source_code_uri"] = spec.homepage
 
   spec.files = Dir.chdir(File.expand_path(__dir__)) do
-    Dir["lib/radiant_membership_manager.rb", "lib/radiant_membership_manager/**/*", "README.md"]
+    Dir["lib/radiant_membership_manager.rb", "lib/radiant_membership_manager/**/*", "config/locales/radiant_membership_manager/*.yml", "README.md"]
   end
 
   spec.add_dependency "activesupport", ">= 8.0", "< 9"

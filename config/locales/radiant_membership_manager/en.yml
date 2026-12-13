@@ -1,0 +1,15 @@
+# Member-facing text. The organisation's details come from its settings
+# (RadiantMembershipManager::Organisation#interpolations), so nothing here
+# names any one organisation.
+en:
+  radiant_membership_manager:
+    registration:
+      thanks: "Thanks for registering with %{short_name}."
+    mail:
+      renewals_from: "%{short_name} Renewals <%{sender_email}>"
+      remittance_advice: "Visit %{website_host}/membership/details"
+    back_office:
+      member_renewed_online: "A member has just paid their subscription renewal on %{website_host}."
+      new_member_paid_registration: "A new member has just paid their registration on %{website_host}."
+    receipt:
+      tax_number: "%{tax_label} %{tax_number}"

@@ -1,0 +1,136 @@
+require "test_helper"
+require "i18n"
+
+class OrganisationTest < Minitest::Test
+  Organisation = RadiantMembershipManager::Organisation
+
+  # An example organisation, not a real one.
+  SETTINGS = {
+    "membership.name" => "Example Growers Society",
+    "membership.short_name" => "EGS",
+    "membership.website" => "https://www.example.org",
+    "membership.contact_email" => "admin@example.org",
+    "membership.sender_email" => "noreply@example.org",
+    "membership.back_office_emails" => "treasurer@example.org, secretary@example.org",
+    "membership.postal_address" => "PO Box 1\n\nExampletown 1234\n",
+    "membership.tax_label" => "GST#",
+    "membership.tax_number" => "00-000-000",
+    "membership.placeholder_email_domain" => "example.org",
+    "membership.surcharge_percent" => "2.3",
+    "membership.financial_year_end" => "03-31",
+    "membership.features.branches?" => "true"
+  }.freeze
+
+  def org(changes = {}) = Organisation.from_settings(SETTINGS.merge(changes))
+
+  def test_every_setting_is_a_membership_setting_with_a_description
+    keys = Organisation::SETTINGS.map(&:key)
+    assert_equal keys.uniq, keys
+    Organisation::SETTINGS.each do |s|
+      assert s.key.start_with?("membership."), s.key
+      refute_empty s.description.to_s, s.key
+    end
+  end
+
+  def test_no_organisation_is_written_into_the_settings
+    text = File.read(File.expand_path("../../lib/radiant_membership_manager/organisation.rb", __dir__)) +
+           RadiantMembershipManager::LOCALE_FILES.map { |f| File.read(f) }.join
+    %w[nzffa stnz farm\ forestry specialty\ timbers tree\ grower 10349 472\ 0432 13-843-503 gunn].each do |word|
+      refute_match(/#{word}/i, text)
+    end
+  end
+
+  def test_reads_the_settings
+    o = org
+    assert_equal "EGS", o.short_name
+    assert_equal "EGS <noreply@example.org>", o.sender
+    assert_equal "noreply@example.org", o.reply_to_email, "blank reply-to uses the sender"
+    assert_equal %w[treasurer@example.org secretary@example.org], o.back_office_emails
+    assert_equal ["PO Box 1", "Exampletown 1234"], o.postal_address_lines
+    assert_equal "example.org", o.website_host
+    assert_equal "NZD", o.currency, "the default"
+    assert_equal "Member ID", o.member_id_label, "the default"
+    assert_nil o.fax
+  end
+
+  def test_short_name_falls_back_to_the_name
+    assert_equal "Example Growers Society", org("membership.short_name" => " ").short_name
+  end
+
+  def test_surcharge_and_financial_year
+    o = org
+    assert_equal BigDecimal("0.023"), o.surcharge_rate
+    assert_equal RadiantMembershipManager::FinancialYear.new(end_month: 3, end_day: 31), o.financial_year
+    assert_equal Date.new(2027, 3, 31), o.financial_year.end_on(Date.new(2026, 12, 13))
+    surcharge = RadiantMembershipManager::Surcharge.new(rate: o.surcharge_rate, account_code: "200")
+    assert_equal BigDecimal("0.023"), surcharge.rate
+    assert_equal 0, org("membership.surcharge_percent" => "0").surcharge_rate
+  end
+
+  def test_features_are_off_unless_switched_on
+    o = org
+    assert o.feature?(:branches)
+    refute o.feature?(:magazine)
+    refute o.feature?(:donations)
+    assert_raises(ArgumentError) { o.feature?(:forums) }
+  end
+
+  def test_placeholder_emails
+    o = org
+    assert o.placeholder_email?("1234@example.org")
+    assert o.placeholder_email?("1234@EXAMPLE.ORG")
+    refute o.placeholder_email?("jo@example.org")
+    refute o.placeholder_email?("1234@example.org.nz")
+    refute org("membership.placeholder_email_domain" => "").placeholder_email?("1234@example.org"), "no domain, every address is real"
+    refute org("membership.placeholder_email_domain" => "a.b").placeholder_email?("1@axb"), "the dot is a dot"
+  end
+
+  def test_required_settings
+    errors = Organisation.errors({}).to_h
+    assert_equal "can't be blank", errors["membership.name"]
+    assert_equal "can't be blank", errors["membership.website"]
+    assert_equal "can't be blank", errors["membership.sender_email"]
+    refute errors.key?("membership.currency"), "has a default"
+    assert_equal 3, errors.size
+  end
+
+  def test_checks_each_kind_of_value
+    bad = {
+      "membership.website" => "example.org",
+      "membership.sender_email" => "noreply",
+      "membership.back_office_emails" => "a@example.org; b@example.org",
+      "membership.currency" => "nzd",
+      "membership.surcharge_percent" => "101",
+      "membership.financial_year_end" => "02-30",
+      "membership.features.magazine?" => "yes",
+      "membership.logo_url" => "/images/logo.png"
+    }
+    errors = Organisation.errors(SETTINGS.merge(bad)).to_h
+    assert_equal bad.keys.sort, errors.keys.sort
+    assert_match "month-day", errors["membership.financial_year_end"]
+    error = assert_raises(Organisation::Invalid) { org(bad) }
+    assert_equal 8, error.errors.size
+    assert_empty Organisation.errors(SETTINGS.merge("membership.financial_year_end" => "6-30", "membership.surcharge_percent" => "100"))
+  end
+
+  def test_member_facing_text_uses_the_settings
+    I18n.backend = I18n::Backend::Simple.new
+    I18n.load_path = RadiantMembershipManager::LOCALE_FILES
+    I18n.available_locales = [:en]
+    o = org
+    assert_equal "Thanks for registering with EGS.", I18n.t("radiant_membership_manager.registration.thanks", **o.interpolations)
+    assert_equal "EGS Renewals <noreply@example.org>", I18n.t("radiant_membership_manager.mail.renewals_from", **o.interpolations)
+    assert_equal "Visit example.org/membership/details", I18n.t("radiant_membership_manager.mail.remittance_advice", **o.interpolations)
+    assert_equal "GST# 00-000-000", I18n.t("radiant_membership_manager.receipt.tax_number", **o.interpolations)
+    assert_equal "A member has just paid their subscription renewal on example.org.", I18n.t("radiant_membership_manager.back_office.member_renewed_online", **o.interpolations)
+    assert_equal "A new member has just paid their registration on example.org.", I18n.t("radiant_membership_manager.back_office.new_member_paid_registration", **o.interpolations)
+  end
+
+  # Every %{...} in the text is a value the organisation provides.
+  def test_text_only_uses_known_values
+    known = org.interpolations.keys.map(&:to_s)
+    RadiantMembershipManager::LOCALE_FILES.each do |file|
+      File.read(file).scan(/%\{(\w+)\}/).flatten.each { |key| assert_includes known, key, file }
+    end
+  end
+end
