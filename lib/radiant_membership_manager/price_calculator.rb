@@ -4,26 +4,45 @@ module RadiantMembershipManager
   class PriceCalculator
     class InvalidChoice < Error; end
 
-    attr_reader :fees, :proration
+    attr_reader :fees, :proration, :magazine, :default_level
 
-    def initialize(fees:, proration: Proration::Quarterly.new)
+    # magazine: the organisation's Magazine, if it has one. default_level:
+    # the level members get without choosing, when there's only one.
+    def initialize(fees:, proration: Proration::Quarterly.new, magazine: nil, default_level: nil)
       @fees = fees.to_h { |fee| [fee.key, fee] }
       raise ArgumentError, "fee keys must be unique" if @fees.size != fees.size
       @proration = proration
+      @magazine = magazine
+      @default_level = default_level
     end
 
     def levels = fees.values.select(&:level?)
     def optional_add_ons = fees.values.select { |fee| fee.add_on? && !fee.required }
     def required_add_ons = fees.values.select { |fee| fee.add_on? && fee.required }
 
-    # level: a level's key. add_ons: keys of optional add-ons the member
-    # chose. products: { product => quantity }.
-    def quote(term:, level:, add_ons: [], life_member: false, products: {})
+    # level: a level's key (or none, when there's one level). add_ons: keys
+    # of optional add-ons the member chose. products: { product => quantity }.
+    # magazine: a Magazine::Choice, or nil. magazine_only: a subscription to
+    # the magazine alone, with no level or add-ons, if the organisation
+    # offers that. complimentary_magazine: a reader who gets it free.
+    def quote(term:, level: nil, add_ons: [], life_member: false, products: {},
+              magazine: nil, magazine_only: false, complimentary_magazine: false)
       years = proration.years(term.begins_on, term.expires_on)
       draft = OrderDraft.new
-      draft.add(fee_line(find_level(level), years, life_member))
-      (required_add_ons + find_add_ons(add_ons)).each do |fee|
-        draft.add(fee_line(fee, years, life_member))
+      if magazine_only
+        raise InvalidChoice, "the magazine isn't offered on its own" unless self.magazine&.without_membership?
+        raise InvalidChoice, "a magazine-only subscription has no level or add-ons" if level || add_ons.any?
+      else
+        draft.add(fee_line(find_level(level || default_level), years, life_member))
+        (required_add_ons + find_add_ons(add_ons)).each do |fee|
+          draft.add(fee_line(fee, years, life_member))
+        end
+      end
+      if self.magazine
+        self.magazine.lines(years:, member: !magazine_only, choice: magazine, life_member:,
+                            complimentary: complimentary_magazine).each { |line| draft.add(line) }
+      elsif magazine || magazine_only
+        raise InvalidChoice, "there's no magazine"
       end
       products.each do |product, quantity|
         quantity = Integer(quantity)

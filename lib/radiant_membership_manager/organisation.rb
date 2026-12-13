@@ -32,12 +32,24 @@ module RadiantMembershipManager
       Setting.new("membership.placeholder_email_domain", :text, nil, false, "Members without an email address are given one like 1234@this-domain, so they can be left out of emails"),
       Setting.new("membership.surcharge_percent", :percent, "0", true, "The card surcharge on online payments, as a percentage such as 2.3. 0 for none"),
       Setting.new("membership.financial_year_end", :month_day, "12-31", true, "The last day of the financial year, as month-day, such as 03-31"),
+      Setting.new("membership.features.levels?", :boolean, "false", true, "Membership levels, such as small, medium and large. Off: there's one level"),
       Setting.new("membership.features.branches?", :boolean, "false", true, "Branches and action groups, with their levies and admin pages"),
       Setting.new("membership.features.magazine?", :boolean, "false", true, "Magazine subscriptions and deliveries"),
+      Setting.new("membership.magazine.name", :text, "Magazine", true, "The magazine's name, as members see it"),
+      Setting.new("membership.magazine.member_pricing", :choice, "flat", true,
+                  "How members pay for the magazine: flat (one copy at the members' price, wherever they live), " \
+                  "tier (they choose a delivery tier and number of copies), or optional (as tier, but only if they want it)"),
+      Setting.new("membership.magazine.member_price", :amount, nil, false, "The members' yearly price for one copy, when members pay a flat price"),
+      Setting.new("membership.magazine.member_account_code", :text, nil, false, "The Xero account for the members' flat price"),
+      Setting.new("membership.magazine.member_advance_account_code", :text, nil, false, "The Xero account for the members' flat price paid in advance. Blank uses the one above"),
+      Setting.new("membership.magazine.free_for_life_members?", :boolean, "true", true, "Whether life members get the magazine free"),
+      Setting.new("membership.magazine.without_membership?", :boolean, "false", true,
+                  "Whether people can subscribe to the magazine alone, without a membership level or the admin levy"),
       Setting.new("membership.features.donations?", :boolean, "false", true, "Donations at checkout, with tax receipts")
     ].freeze
 
-    FEATURES = %i[branches magazine donations].freeze
+    FEATURES = %i[levels branches magazine donations].freeze
+    MAGAZINE_PRICING = %w[flat tier optional].freeze
     EMAIL = /\A[^@\s,<>]+@[^@\s,<>]+\.[^@\s,<>]+\z/
 
     class Invalid < StandardError
@@ -54,13 +66,20 @@ module RadiantMembershipManager
     # The problems with a set of settings, as [key, message] pairs.
     def self.errors(values)
       values = defaults.merge(values.to_h.transform_keys(&:to_s))
-      SETTINGS.filter_map do |setting|
+      problems = SETTINGS.filter_map do |setting|
         value = values[setting.key].to_s.strip
         next [setting.key, "can't be blank"] if value.empty? && setting.required
         next if value.empty?
         message = problem(setting.type, value)
         [setting.key, message] if message
       end
+      # The flat price needs a price and an account, but only when it's used.
+      if values["membership.features.magazine?"].to_s.strip == "true" && values["membership.magazine.member_pricing"].to_s.strip == "flat"
+        %w[membership.magazine.member_price membership.magazine.member_account_code].each do |key|
+          problems << [key, "can't be blank when members pay a flat price for the magazine"] if values[key].to_s.strip.empty?
+        end
+      end
+      problems
     end
 
     def self.problem(type, value)
@@ -71,6 +90,8 @@ module RadiantMembershipManager
       when :currency then "must be a three-letter code such as NZD" unless value.match?(/\A[A-Z]{3}\z/)
       when :percent then "must be a percentage from 0 to 100" unless value.match?(/\A\d+(\.\d+)?\z/) && BigDecimal(value) <= 100
       when :boolean then "must be true or false" unless %w[true false].include?(value)
+      when :choice then "must be one of #{MAGAZINE_PRICING.join(', ')}" unless MAGAZINE_PRICING.include?(value)
+      when :amount then "must be an amount such as 50 or 49.50" unless value.match?(/\A\d+(\.\d{1,2})?\z/)
       when :month_day
         month, day = value.split("-", 2).map { |part| Integer(part, 10) rescue nil }
         "must be a date as month-day, such as 12-31" unless month && day && Date.valid_date?(2001, month, day)
@@ -119,6 +140,19 @@ module RadiantMembershipManager
     def financial_year
       month, day = self[:financial_year_end].split("-").map { |part| Integer(part, 10) }
       FinancialYear.new(end_month: month, end_day: day)
+    end
+
+    def levels? = feature?(:levels)
+    def magazine? = feature?(:magazine)
+
+    # The magazine's settings, for Magazine. Nil unless the magazine is on.
+    def magazine_settings
+      return unless magazine?
+      { name: self[:"magazine.name"], member_pricing: self[:"magazine.member_pricing"].to_sym,
+        member_price: self[:"magazine.member_price"],
+        member_account_codes: { current: self[:"magazine.member_account_code"], advance: self[:"magazine.member_advance_account_code"] }.compact,
+        free_for_life_members: self[:"magazine.free_for_life_members?"] == "true",
+        without_membership: self[:"magazine.without_membership?"] == "true" }
     end
 
     def feature?(name)

@@ -70,8 +70,10 @@ class OrganisationTest < Minitest::Test
   def test_features_are_off_unless_switched_on
     o = org
     assert o.feature?(:branches)
-    refute o.feature?(:magazine)
+    refute o.levels?, "one level unless switched on"
+    refute o.magazine?
     refute o.feature?(:donations)
+    assert_nil o.magazine_settings
     assert_raises(ArgumentError) { o.feature?(:forums) }
   end
 
@@ -83,6 +85,28 @@ class OrganisationTest < Minitest::Test
     refute o.placeholder_email?("1234@example.org.nz")
     refute org("membership.placeholder_email_domain" => "").placeholder_email?("1234@example.org"), "no domain, every address is real"
     refute org("membership.placeholder_email_domain" => "a.b").placeholder_email?("1@axb"), "the dot is a dot"
+  end
+
+  def test_magazine_settings
+    o = org("membership.features.magazine?" => "true", "membership.magazine.name" => "Tree Grower",
+            "membership.magazine.member_price" => "30", "membership.magazine.member_account_code" => "4-1500")
+    settings = o.magazine_settings
+    assert_equal({ name: "Tree Grower", member_pricing: :flat, member_price: "30", member_account_codes: { current: "4-1500" },
+                   free_for_life_members: true, without_membership: false }, settings)
+    magazine = RadiantMembershipManager::Magazine.new(**settings)
+    assert_equal ["New Zealand", "Australia", "Rest of world"], magazine.tiers.map(&:name)
+  end
+
+  def test_a_flat_magazine_price_needs_a_price_and_account
+    on = { "membership.features.magazine?" => "true" }
+    errors = Organisation.errors(SETTINGS.merge(on)).to_h
+    assert_match "flat price", errors["membership.magazine.member_price"]
+    assert_match "flat price", errors["membership.magazine.member_account_code"]
+    assert_empty Organisation.errors(SETTINGS.merge(on, "membership.magazine.member_pricing" => "tier"))
+    assert_empty Organisation.errors(SETTINGS), "not needed with the magazine off"
+    bad = Organisation.errors(SETTINGS.merge(on, "membership.magazine.member_pricing" => "sometimes", "membership.magazine.member_price" => "1.234")).to_h
+    assert_match "flat, tier, optional", bad["membership.magazine.member_pricing"]
+    assert_match "amount", bad["membership.magazine.member_price"]
   end
 
   def test_required_settings
