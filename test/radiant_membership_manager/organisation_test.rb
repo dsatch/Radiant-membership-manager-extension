@@ -160,7 +160,8 @@ class OrganisationTest < Minitest::Test
   # Every %{...} in the text is a value the organisation provides.
   def test_text_only_uses_known_values
     known = org.interpolations.keys.map(&:to_s) +
-            %w[fund_name fund_name_in_sentence fund_name_lowercase amount date phone fax] # given by DonationReceipt
+            %w[fund_name fund_name_in_sentence fund_name_lowercase amount date phone fax] + # given by DonationReceipt
+            %w[name login signup] # given by AccountTags
     RadiantMembershipManager::LOCALE_FILES.each do |file|
       File.read(file).scan(/%\{(\w+)\}/).flatten.each { |key| assert_includes known, key, file }
     end

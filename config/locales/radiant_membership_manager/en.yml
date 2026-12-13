@@ -21,3 +21,11 @@ en:
         acknowledgement: "This formally acknowledges your donation of $ %{amount} on %{date} to the %{short_name} %{fund_name}."
         phone: "Tel %{phone}"
         fax: "Fax %{fax}"
+    account_tags:
+      hello: "Hello %{name}."
+      dashboard: "Dashboard"
+      your_account: "Your Account"
+      logout: "Logout"
+      login: "Login"
+      signup: "Signup"
+      login_or_signup: "%{login} or %{signup}"
