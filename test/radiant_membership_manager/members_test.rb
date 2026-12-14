@@ -47,7 +47,7 @@ class MembersTest < Minitest::Test
     [33, "3003", "Cam", "O'Neil", "cam@example.org", nil, nil, nil, "1 Main Rd", nil, "Perth", "WA", "Australia", "6000",
      "900", nil, nil, [12, 302, 81, 204, 80], nil],
     [34, nil, "Dee", "Lee", "dee@example.org", nil, nil, nil, "2 Side St", nil, "Nelson", nil, "New Zealand", "7010",
-     "", "", false, [], [nil, []]]
+     "", "", true, [], [nil, []]]
   ].freeze
 
   # Runs the old action with NZFFA's own ReaderMixin (test/legacy/nzffa) on
@@ -56,7 +56,7 @@ class MembersTest < Minitest::Test
   # and Group.action_groups by group position; branches and
   # belongs_to_fft as Subscription defined them), and NzffaSettings has
   # NZFFA's FFT (229) and Tree Grower (80, 81, 82) groups.
-  def old_report
+  def old_report(action = "members")
     script = <<~'RUBY'
       require "json"
       require "csv"
@@ -107,6 +107,7 @@ class MembersTest < Minitest::Test
         def self.method_missing(*) = nil
         def self.respond_to_missing?(*) = true
         def self.all = ALL
+        def self.find_all_by_disallow_renewal_mails(value) = ALL.select { |r| r.disallow_renewal_mails == value }
         attr_accessor :id, :nzffa_membership_id, :forename, :surname, :email, :phone, :mobile, :fax, :post_line1,
                       :post_line2, :post_city, :post_province, :post_country, :postcode, :special_cases,
                       :bank_account_number, :disallow_renewal_mails, :group_ids
@@ -126,11 +127,11 @@ class MembersTest < Minitest::Test
       end
       load File.join(ARGV[0], "admin_reports_controller.rb")
       c = Admin::ReportsController.new
-      c.members
+      c.send(ARGV[2])
       puts JSON.generate("csv" => c.text, "disposition" => c.headers["Content-Disposition"])
     RUBY
     data = { "groups" => GROUPS, "readers" => READERS }
-    out, err, status = Open3.capture3(RbConfig.ruby, "-e", script, OLD, JSON.generate(data))
+    out, err, status = Open3.capture3(RbConfig.ruby, "-e", script, OLD, JSON.generate(data), action)
     assert status.success?, err
     JSON.parse(out)
   end
@@ -194,5 +195,32 @@ class MembersTest < Minitest::Test
     row = r.rows(members).find { _1[0] == 31 }
     assert_equal ["107 204", "219 237", "12-3456-7890123-00", true], row.last(4)
     assert_equal r.columns.size, row.size
+  end
+
+  # The renewal opt-outs report: the members report for readers who opted
+  # out of renewal emails, without that column.
+  def optouts(settings = ORG) = RenewalOptouts.new(organisation: Organisation.from_settings(settings), branches: BRANCHES,
+                                                   magazine_group_ids: [80, 81, 82])
+
+  def test_the_same_renewal_optouts_report_as_nzffas
+    old = old_report("members_w_subscription_renewal_optout")
+    old_rows = CSV.parse(old["csv"], col_sep: "\t")
+    new = CSV.parse(optouts.csv(members))
+    assert_equal old_rows.first.map { RENAMED.fetch(_1, _1) }, new.first
+    refute_includes new.first, "disallow_renewal_mails"
+    assert_equal old_rows.drop(1), new.drop(1)
+    assert_equal %w[31 34], new.drop(1).map(&:first), "only those who opted out; not false, not blank"
+    assert_match(/\Aattachment; filename="nzffa_members_w_subscription_renewal_optout_\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d"\.csv\z/,
+                 old["disposition"])
+    assert_equal "nzffa_members_w_subscription_renewal_optout_2026-12-14.csv", optouts.filename(on: d("2026-12-14"))
+  end
+
+  def test_renewal_optouts_without_branches_or_the_magazine
+    off = ORG.merge("membership.features.branches?" => "false", "membership.features.magazine?" => "false")
+    r = optouts(off)
+    assert_equal %w[special_cases identifiers bank_account_number], r.columns.last(3)
+    rows = r.rows(members)
+    assert_equal [r.columns.size], rows.map(&:size).uniq
+    assert_equal ["219 237", "12-3456-7890123-00"], rows[1].last(2)
   end
 end
