@@ -26,7 +26,8 @@ class BranchesTest < Minitest::Test
     ["Auckland", ["Auckland", "Otago"], [], "0 - 10", true, false, false, false, ["2026-03-01", "2026-12-31"]],
     ["Otago", ["Otago"], ["Eucalypt", "Heritage"], "11 - 40", false, true, false, false, ["2027-01-01", "2027-12-31"]],
     ["Waikato", ["Waikato", "Otago"], ["Heritage"], "41+", false, false, true, false, ["2026-06-20", "2026-12-31"]],
-    ["Eucalypt", [], ["Eucalypt"], "11 - 40", false, false, false, true, ["2026-11-20", "2027-12-31"]]
+    ["Eucalypt", [], ["Eucalypt"], "11 - 40", false, false, false, true, ["2026-11-20", "2027-12-31"]],
+    ["Heritage", ["Otago"], ["Heritage", "Eucalypt"], "0 - 10", true, false, false, false, ["2027-01-01", "2027-12-31"]]
   ].freeze
 
   # Runs NZFFA's last CreateOrder and add_order_lines_to_invoice (copies in
@@ -157,6 +158,13 @@ class BranchesTest < Minitest::Test
     draft = levels.calculator.quote(term: Term.year(2027), level: "small", life_member: true, paid_branch_life_member: true,
                                     main_branch: "waikato", action_groups: ["heritage"])
     assert_equal({ "branch-waikato" => 0, "action_group-heritage" => 10 }, draft.lines.select { _1.key.match?(/\A(branch|action_group)-/) }.to_h { [_1.key, _1.amount] })
+  end
+
+  def test_not_even_when_the_main_branch_is_an_action_group
+    draft = levels.calculator.quote(term: Term.year(2027), level: "small", life_member: true,
+                                    main_branch: "heritage", branches: ["otago"], action_groups: ["eucalypt"])
+    assert_equal({ "branch-otago" => 15, "action_group-heritage" => 10, "action_group-eucalypt" => 30 },
+                 draft.lines.select { _1.key.match?(/\A(branch|action_group)-/) }.to_h { [_1.key, _1.amount] })
   end
 
   def test_only_offered_branches

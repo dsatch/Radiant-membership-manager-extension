@@ -28,7 +28,8 @@ module RadiantMembershipManager
   # A member may belong to any number of each, with one main branch. Each
   # one's levy is charged; the main branch's is free for life members and
   # paid branch life members (life_member and paid_branch_life_member in
-  # PriceCalculator#quote), and action group levies are never waived. The
+  # PriceCalculator#quote). Action group levies are never waived, even
+  # when the main branch is an action group, as in the old code. The
   # admin levy goes to the main branch's admin accounts. Xero tracking
   # names the branch on branch and admin levy lines, and the action group
   # on its lines, in the tracking categories the organisation uses.
@@ -88,8 +89,7 @@ module RadiantMembershipManager
         levy_line("branch-#{b.key}", "Branch levy - #{b.name}", free ? 0 : RadiantMembershipManager.amount(b.annual_levy) * years, b, tracking_category)
       end
       lines + groups.map do |g|
-        free = g == main && (life_member || paid_branch_life_member)
-        levy_line("action_group-#{g.key}", "Action group levy - #{g.name}", free ? 0 : RadiantMembershipManager.amount(g.annual_levy) * years, g,
+        levy_line("action_group-#{g.key}", "Action group levy - #{g.name}", RadiantMembershipManager.amount(g.annual_levy) * years, g,
                   action_group_tracking_category)
       end
     end
