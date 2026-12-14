@@ -8,12 +8,15 @@ module RadiantMembershipManager
   module Reports
     # What a report needs from a reader: id, member number, names, email,
     # postal address (as the reader extension formats it, one string) and
-    # its parts, phone numbers, and group ids.
+    # its parts, phone, mobile and fax numbers, group ids, and the members
+    # report's special cases, bank account number and renewal email opt-out.
     Subscriber = Data.define(:id, :membership_id, :forename, :surname, :postal_address, :post_line1, :post_line2,
-                             :post_city, :post_province, :post_country, :postcode, :phone, :mobile, :email, :group_ids) do
+                             :post_city, :post_province, :post_country, :postcode, :phone, :mobile, :email, :group_ids,
+                             :fax, :special_cases, :bank_account_number, :disallow_renewal_mails) do
       def initialize(id:, membership_id: nil, forename: nil, surname: nil, postal_address: nil, post_line1: nil,
                      post_line2: nil, post_city: nil, post_province: nil, post_country: nil, postcode: nil,
-                     phone: nil, mobile: nil, email: nil, group_ids: [])
+                     phone: nil, mobile: nil, email: nil, group_ids: [], fax: nil, special_cases: nil,
+                     bank_account_number: nil, disallow_renewal_mails: nil)
         super
       end
     end

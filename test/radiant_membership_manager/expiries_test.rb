@@ -12,7 +12,7 @@ class ExpiriesTest < Minitest::Test
   Sub = Reports::Subscription
 
   ORG = { "membership.name" => "New Zealand Farm Forestry Association Inc.", "membership.short_name" => "NZFFA",
-          "membership.website" => "https://www.nzffa.org.nz", "membership.sender_email" => "noreply@nzffa.org.nz",
+          "membership.website" => "https://www.nzffa.org.nz", "membership.sender_email" => "noreply@nzffa.org.nz", "membership.secretary_group_id" => "219",
           "membership.features.magazine?" => "true", "membership.magazine.member_price" => "58",
           "membership.magazine.member_account_code" => "4-1700",
           "membership.reports.group_columns" => "indigenous_group_member = 209" }.freeze

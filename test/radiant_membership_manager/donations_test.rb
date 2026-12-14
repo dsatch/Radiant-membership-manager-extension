@@ -16,7 +16,7 @@ class DonationsTest < Minitest::Test
   NZFFA = {
     "membership.name" => "New Zealand Farm Forestry Association Inc.", "membership.short_name" => "NZFFA",
     "membership.website" => "http://www.nzffa.org.nz", "membership.contact_email" => "admin@nzffa.org.nz",
-    "membership.sender_email" => "noreply@nzffa.org.nz",
+    "membership.sender_email" => "noreply@nzffa.org.nz", "membership.secretary_group_id" => "219",
     "membership.postal_address" => "PO Box 10349\nWaterloo Quay\nWellington 6140\nNew Zealand",
     "membership.phone" => "+64 4 472 0432", "membership.fax" => "+64 4 473 6904",
     "membership.tax_label" => "GST#", "membership.tax_number" => "13-843-503",

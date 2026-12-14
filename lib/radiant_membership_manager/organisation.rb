@@ -29,6 +29,11 @@ module RadiantMembershipManager
       Setting.new("membership.logo_url", :url, nil, false, "The logo for printed forms and emails"),
       Setting.new("membership.currency", :currency, "NZD", true, "The three-letter currency code for prices and invoices"),
       Setting.new("membership.member_id_label", :text, "Member ID", true, "What members' numbers are called"),
+      Setting.new("membership.secretary_group_id", :group_id, nil, true,
+                  "The reader group of the organisation's secretaries, such as 219"),
+      Setting.new("membership.roles", :roles, nil, false,
+                  "Other member roles and groups the organisation names, one per line as a name and a reader " \
+                  "group's id, such as Treasurer = 220 or Councillor = 203"),
       Setting.new("membership.reports.group_columns", :group_columns, nil, false,
                   "Extra yes/no columns in the magazine deliveries and expiries reports, one per line as a heading and a " \
                   "reader group's id, such as indigenous_group_member = 209"),
@@ -120,6 +125,9 @@ module RadiantMembershipManager
       when :group_columns
         "must be one heading and group id per line, such as indigenous_group_member = 209" unless
           value.lines.map(&:strip).reject(&:empty?).all? { |line| line.match?(/\A[^=]*[^=\s][^=]*=\s*\d+\z/) }
+      when :roles
+        "must be one name and group id per line, such as Treasurer = 220" unless
+          value.lines.map(&:strip).reject(&:empty?).all? { |line| line.match?(/\A[^=]*[^=\s][^=]*=\s*\d+\z/) }
       when :choice then "must be one of #{MAGAZINE_PRICING.join(', ')}" unless MAGAZINE_PRICING.include?(value)
       when :amount then "must be an amount such as 50 or 49.50" unless value.match?(/\A\d+(\.\d{1,2})?\z/)
       when :month_day
@@ -192,12 +200,23 @@ module RadiantMembershipManager
     def magazine? = feature?(:magazine)
 
     # The reports' extra yes/no columns: heading => group id.
-    def report_group_columns
-      self[:"reports.group_columns"].to_s.lines.map(&:strip).reject(&:empty?).to_h do |line|
-        heading, group_id = line.split("=", 2).map(&:strip)
-        [heading, Integer(group_id, 10)]
-      end
-    end
+    def report_group_columns = named_groups(:"reports.group_columns")
+
+    # The secretaries' reader group. Every organisation has one.
+    def secretary_group_id = Integer(self[:secretary_group_id], 10)
+
+    # The other member roles and groups the organisation names:
+    # name => group id, such as "Treasurer" => 220.
+    def roles = named_groups(:roles)
+
+    # The secretaries' group and the roles' groups.
+    def role_group_ids = [secretary_group_id, *roles.values].uniq
+
+    # The marketplace's member groups, from the marketplace gem's own
+    # setting, marketplace.member_group_ids (group ids separated by
+    # commas), read by name so this gem doesn't depend on that one. Empty
+    # without it.
+    def marketplace_group_ids = @values["marketplace.member_group_ids"].to_s.split(",").map(&:strip).reject(&:empty?).map { |id| Integer(id, 10) }
 
     # The newsletter selection report's groups, for NewsletterSelection:
     # { group_id:, target_group_ids: }. Nil unless both are set.
@@ -206,6 +225,15 @@ module RadiantMembershipManager
       return unless group && targets
       { group_id: Integer(group, 10), target_group_ids: targets.split(",").map { |id| Integer(id.strip, 10) } }
     end
+
+    # "Name = group id" lines, as name => group id.
+    def named_groups(key)
+      self[key].to_s.lines.map(&:strip).reject(&:empty?).to_h do |line|
+        name, group_id = line.split("=", 2).map(&:strip)
+        [name, Integer(group_id, 10)]
+      end
+    end
+    private :named_groups
 
     # The magazine's settings, for Magazine. Nil unless the magazine is on.
     def magazine_settings

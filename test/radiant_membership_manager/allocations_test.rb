@@ -11,7 +11,7 @@ class AllocationsTest < Minitest::Test
   Line = Allocations::Line
 
   ORG = { "membership.name" => "New Zealand Farm Forestry Association Inc.", "membership.short_name" => "NZFFA",
-          "membership.website" => "https://www.nzffa.org.nz", "membership.sender_email" => "noreply@nzffa.org.nz" }.freeze
+          "membership.website" => "https://www.nzffa.org.nz", "membership.sender_email" => "noreply@nzffa.org.nz", "membership.secretary_group_id" => "219" }.freeze
 
   # Orders: id, subscription id, paid on (nil: unpaid), payment method,
   # member number (nil: no reader), subscription begins and expires (nil:

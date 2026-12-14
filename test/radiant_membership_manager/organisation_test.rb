@@ -10,7 +10,7 @@ class OrganisationTest < Minitest::Test
     "membership.short_name" => "EGS",
     "membership.website" => "https://www.example.org",
     "membership.contact_email" => "admin@example.org",
-    "membership.sender_email" => "noreply@example.org",
+    "membership.sender_email" => "noreply@example.org", "membership.secretary_group_id" => "219",
     "membership.back_office_emails" => "treasurer@example.org, secretary@example.org",
     "membership.postal_address" => "PO Box 1\n\nExampletown 1234\n",
     "membership.tax_label" => "GST#",
@@ -121,8 +121,23 @@ class OrganisationTest < Minitest::Test
     assert_equal "can't be blank", errors["membership.name"]
     assert_equal "can't be blank", errors["membership.website"]
     assert_equal "can't be blank", errors["membership.sender_email"]
+    assert_equal "can't be blank", errors["membership.secretary_group_id"], "every organisation has a secretaries' group"
+    refute errors.key?("membership.roles"), "other roles are optional"
     refute errors.key?("membership.currency"), "has a default"
-    assert_equal 3, errors.size
+    assert_equal 4, errors.size
+  end
+
+  def test_roles
+    o = org("membership.roles" => "Treasurer = 220\n\n Councillor=203 \nSecretary = 219")
+    assert_equal 219, o.secretary_group_id
+    assert_equal({ "Treasurer" => 220, "Councillor" => 203, "Secretary" => 219 }, o.roles)
+    assert_equal [219, 220, 203], o.role_group_ids, "the secretaries' group first, each group once"
+    assert_equal [219], org.role_group_ids
+  end
+
+  def test_marketplace_groups_come_from_the_marketplace_setting
+    assert_empty org.marketplace_group_ids
+    assert_equal [229, 12], org("marketplace.member_group_ids" => " 229, 12 ").marketplace_group_ids
   end
 
   def test_checks_each_kind_of_value
@@ -134,13 +149,15 @@ class OrganisationTest < Minitest::Test
       "membership.surcharge_percent" => "101",
       "membership.financial_year_end" => "02-30",
       "membership.features.magazine?" => "yes",
-      "membership.logo_url" => "/images/logo.png"
+      "membership.logo_url" => "/images/logo.png",
+      "membership.secretary_group_id" => "Secretary",
+      "membership.roles" => "Treasurer = 220\nCouncillor"
     }
     errors = Organisation.errors(SETTINGS.merge(bad)).to_h
     assert_equal bad.keys.sort, errors.keys.sort
     assert_match "month-day", errors["membership.financial_year_end"]
     error = assert_raises(Organisation::Invalid) { org(bad) }
-    assert_equal 8, error.errors.size
+    assert_equal 10, error.errors.size
     assert_empty Organisation.errors(SETTINGS.merge("membership.financial_year_end" => "6-30", "membership.surcharge_percent" => "100"))
   end
 

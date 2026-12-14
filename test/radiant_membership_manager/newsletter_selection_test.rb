@@ -10,7 +10,7 @@ class NewsletterSelectionTest < Minitest::Test
   Subscriber = Reports::Subscriber
 
   ORG = { "membership.name" => "New Zealand Farm Forestry Association Inc.", "membership.short_name" => "NZFFA",
-          "membership.website" => "https://www.nzffa.org.nz", "membership.sender_email" => "noreply@nzffa.org.nz",
+          "membership.website" => "https://www.nzffa.org.nz", "membership.sender_email" => "noreply@nzffa.org.nz", "membership.secretary_group_id" => "219",
           "membership.reports.newsletter_group_id" => "211",
           "membership.reports.newsletter_target_group_ids" => "232, 237,255" }.freeze
 
