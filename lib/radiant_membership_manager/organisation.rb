@@ -32,6 +32,11 @@ module RadiantMembershipManager
       Setting.new("membership.reports.group_columns", :group_columns, nil, false,
                   "Extra yes/no columns in the magazine deliveries and expiries reports, one per line as a heading and a " \
                   "reader group's id, such as indigenous_group_member = 209"),
+      Setting.new("membership.reports.newsletter_group_id", :group_id, nil, false,
+                  "The newsletter selection report lists readers of this group (such as a newsletter's mailing list) " \
+                  "who are also in any of the groups below. Blank leaves the report out"),
+      Setting.new("membership.reports.newsletter_target_group_ids", :group_ids, nil, false,
+                  "The groups for the newsletter selection report, as ids separated by commas, such as 232, 237, 255"),
       Setting.new("membership.placeholder_email_domain", :text, nil, false, "Members without an email address are given one like 1234@this-domain, so they can be left out of emails"),
       Setting.new("membership.surcharge_percent", :percent, "0", true, "The card surcharge on online payments, as a percentage such as 2.3. 0 for none"),
       Setting.new("membership.financial_year_end", :month_day, "12-31", true, "The last day of the financial year, as month-day, such as 03-31"),
@@ -86,6 +91,13 @@ module RadiantMembershipManager
       if values["membership.features.donations?"].to_s.strip == "true"
         problems.concat(Donations.errors(fund_name: values["membership.donations.fund_name"], account_code: values["membership.donations.account_code"]))
       end
+      # The newsletter selection report needs both of its group settings, or neither.
+      newsletter = %w[membership.reports.newsletter_group_id membership.reports.newsletter_target_group_ids]
+      set = newsletter.map { |key| !values[key].to_s.strip.empty? }
+      if set.uniq.size > 1
+        missing = newsletter[set.index(false)]
+        problems << [missing, "can't be blank when the other newsletter selection setting is set"]
+      end
       # The flat price needs a price and an account, but only when it's used.
       if values["membership.features.magazine?"].to_s.strip == "true" && values["membership.magazine.member_pricing"].to_s.strip == "flat"
         %w[membership.magazine.member_price membership.magazine.member_account_code].each do |key|
@@ -103,6 +115,8 @@ module RadiantMembershipManager
       when :currency then "must be a three-letter code such as NZD" unless value.match?(/\A[A-Z]{3}\z/)
       when :percent then "must be a percentage from 0 to 100" unless value.match?(/\A\d+(\.\d+)?\z/) && BigDecimal(value) <= 100
       when :boolean then "must be true or false" unless %w[true false].include?(value)
+      when :group_id then "must be a reader group's id, a whole number" unless value.match?(/\A\d+\z/)
+      when :group_ids then "must be reader group ids separated by commas" unless value.split(",").map(&:strip).all? { |id| id.match?(/\A\d+\z/) }
       when :group_columns
         "must be one heading and group id per line, such as indigenous_group_member = 209" unless
           value.lines.map(&:strip).reject(&:empty?).all? { |line| line.match?(/\A[^=]*[^=\s][^=]*=\s*\d+\z/) }
@@ -183,6 +197,14 @@ module RadiantMembershipManager
         heading, group_id = line.split("=", 2).map(&:strip)
         [heading, Integer(group_id, 10)]
       end
+    end
+
+    # The newsletter selection report's groups, for NewsletterSelection:
+    # { group_id:, target_group_ids: }. Nil unless both are set.
+    def newsletter_selection_settings
+      group, targets = self[:"reports.newsletter_group_id"], self[:"reports.newsletter_target_group_ids"]
+      return unless group && targets
+      { group_id: Integer(group, 10), target_group_ids: targets.split(",").map { |id| Integer(id.strip, 10) } }
     end
 
     # The magazine's settings, for Magazine. Nil unless the magazine is on.

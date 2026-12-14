@@ -6,14 +6,14 @@ module RadiantMembershipManager
   # subscriptions and subscribers they list, the old rule for an active
   # subscription, and the extra yes/no columns for reader groups.
   module Reports
-    # What a report needs from a reader: id, member number, names, postal
-    # address (as the reader extension formats it, one string) and its
-    # parts, phone numbers, and group ids.
+    # What a report needs from a reader: id, member number, names, email,
+    # postal address (as the reader extension formats it, one string) and
+    # its parts, phone numbers, and group ids.
     Subscriber = Data.define(:id, :membership_id, :forename, :surname, :postal_address, :post_line1, :post_line2,
-                             :post_city, :post_province, :post_country, :postcode, :phone, :mobile, :group_ids) do
+                             :post_city, :post_province, :post_country, :postcode, :phone, :mobile, :email, :group_ids) do
       def initialize(id:, membership_id: nil, forename: nil, surname: nil, postal_address: nil, post_line1: nil,
                      post_line2: nil, post_city: nil, post_province: nil, post_country: nil, postcode: nil,
-                     phone: nil, mobile: nil, group_ids: [])
+                     phone: nil, mobile: nil, email: nil, group_ids: [])
         super
       end
     end
