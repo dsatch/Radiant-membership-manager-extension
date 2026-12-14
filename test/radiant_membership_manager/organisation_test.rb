@@ -122,17 +122,27 @@ class OrganisationTest < Minitest::Test
     assert_equal "can't be blank", errors["membership.website"]
     assert_equal "can't be blank", errors["membership.sender_email"]
     assert_equal "can't be blank", errors["membership.secretary_group_id"], "every organisation has a secretaries' group"
-    refute errors.key?("membership.roles"), "other roles are optional"
+    refute errors.key?("membership.roles_group_id"), "other roles are optional"
     refute errors.key?("membership.currency"), "has a default"
     assert_equal 4, errors.size
   end
 
-  def test_roles
-    o = org("membership.roles" => "Treasurer = 220\n\n Councillor=203 \nSecretary = 219")
-    assert_equal 219, o.secretary_group_id
-    assert_equal({ "Treasurer" => 220, "Councillor" => 203, "Secretary" => 219 }, o.roles)
-    assert_equal [219, 220, 203], o.role_group_ids, "the secretaries' group first, each group once"
-    assert_equal [219], org.role_group_ids
+  def test_group_settings
+    o = org("membership.roles_group_id" => "300", "membership.subscriptions_group_id" => "100",
+            "membership.newsletters_group_id" => "400", "membership.past_members_group_id" => "237",
+            "membership.non_renewed_members_group_id" => "238")
+    assert_equal [219, 300, 100, 400, 237, 238],
+                 [o.secretary_group_id, o.roles_group_id, o.subscriptions_group_id, o.newsletters_group_id,
+                  o.past_members_group_id, o.non_renewed_members_group_id]
+    assert_nil org.subscriptions_group_id, "the parent and status groups are optional"
+    assert_nil org.past_members_group_id
+    refute Organisation::SETTINGS.any? { _1.key.include?("resigned") }, "staff take resigned members out of the status groups"
+  end
+
+  def test_special_cases
+    o = org("membership.special_cases" => "Life member = 107\n\n Complimentary magazine=102 \nDirect debit = 204")
+    assert_equal({ "Life member" => "107", "Complimentary magazine" => "102", "Direct debit" => "204" }, o.special_cases)
+    assert_empty org.special_cases
   end
 
   def test_marketplace_groups_come_from_the_marketplace_setting
@@ -151,13 +161,14 @@ class OrganisationTest < Minitest::Test
       "membership.features.magazine?" => "yes",
       "membership.logo_url" => "/images/logo.png",
       "membership.secretary_group_id" => "Secretary",
-      "membership.roles" => "Treasurer = 220\nCouncillor"
+      "membership.roles_group_id" => "Treasurers",
+      "membership.special_cases" => "Life member = 107\nDirect debit"
     }
     errors = Organisation.errors(SETTINGS.merge(bad)).to_h
     assert_equal bad.keys.sort, errors.keys.sort
     assert_match "month-day", errors["membership.financial_year_end"]
     error = assert_raises(Organisation::Invalid) { org(bad) }
-    assert_equal 10, error.errors.size
+    assert_equal 11, error.errors.size
     assert_empty Organisation.errors(SETTINGS.merge("membership.financial_year_end" => "6-30", "membership.surcharge_percent" => "100"))
   end
 

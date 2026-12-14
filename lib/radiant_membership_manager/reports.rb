@@ -21,13 +21,17 @@ module RadiantMembershipManager
       end
     end
 
-    # A subscription: its dates, the paid date of its order, whether it
-    # includes the magazine and how many copies, and its subscriber (nil
-    # if the reader no longer exists).
-    Subscription = Data.define(:begins_on, :expires_on, :cancelled_on, :paid_on, :magazine, :copies, :subscriber) do
-      def initialize(begins_on:, expires_on:, paid_on: nil, magazine: false, copies: 1, cancelled_on: nil, subscriber: nil)
+    # A subscription: its id, dates, the paid date of its order, whether
+    # it includes the magazine and how many copies, and its subscriber
+    # (nil if the reader no longer exists).
+    Subscription = Data.define(:begins_on, :expires_on, :cancelled_on, :paid_on, :magazine, :copies, :subscriber, :id) do
+      def initialize(begins_on:, expires_on:, paid_on: nil, magazine: false, copies: 1, cancelled_on: nil, subscriber: nil, id: nil)
         super
       end
+
+      # The old Subscription.active_anytime scope: not cancelled, and its
+      # order paid after 1 January 2001.
+      def paid? = cancelled_on.nil? && !paid_on.nil? && paid_on > PAID_AFTER
 
       # The old Subscription.active scope: begun, not expired, not
       # cancelled, and its order paid after 1 January 2001.

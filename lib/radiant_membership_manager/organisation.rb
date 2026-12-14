@@ -31,9 +31,23 @@ module RadiantMembershipManager
       Setting.new("membership.member_id_label", :text, "Member ID", true, "What members' numbers are called"),
       Setting.new("membership.secretary_group_id", :group_id, nil, true,
                   "The reader group of the organisation's secretaries, such as 219"),
-      Setting.new("membership.roles", :roles, nil, false,
-                  "Other member roles and groups the organisation names, one per line as a name and a reader " \
-                  "group's id, such as Treasurer = 220 or Councillor = 203"),
+      Setting.new("membership.roles_group_id", :group_id, nil, false,
+                  "The reader group that holds the organisation's other member roles: every group below it, such " \
+                  "as Councillors or Treasurers, is a role"),
+      Setting.new("membership.subscriptions_group_id", :group_id, nil, false,
+                  "The reader group that holds the groups a subscription gives: every group below it, at any " \
+                  "depth, such as Branches and each branch, is for members only. Blank leaves the past members " \
+                  "report out"),
+      Setting.new("membership.newsletters_group_id", :group_id, nil, false,
+                  "The reader group that holds the newsletter groups: every group below it is a newsletter readers " \
+                  "can opt into"),
+      Setting.new("membership.past_members_group_id", :group_id, nil, false,
+                  "The reader group for past members, outside the subscriptions group"),
+      Setting.new("membership.non_renewed_members_group_id", :group_id, nil, false,
+                  "The reader group for members who didn't renew last year, outside the subscriptions group"),
+      Setting.new("membership.special_cases", :special_cases, nil, false,
+                  "The special cases staff can enter on a reader, one per line as a name and its code, such as " \
+                  "Life member = 107 or Complimentary magazine = 102"),
       Setting.new("membership.reports.group_columns", :group_columns, nil, false,
                   "Extra yes/no columns in the magazine deliveries and expiries reports, one per line as a heading and a " \
                   "reader group's id, such as indigenous_group_member = 209"),
@@ -125,9 +139,9 @@ module RadiantMembershipManager
       when :group_columns
         "must be one heading and group id per line, such as indigenous_group_member = 209" unless
           value.lines.map(&:strip).reject(&:empty?).all? { |line| line.match?(/\A[^=]*[^=\s][^=]*=\s*\d+\z/) }
-      when :roles
-        "must be one name and group id per line, such as Treasurer = 220" unless
-          value.lines.map(&:strip).reject(&:empty?).all? { |line| line.match?(/\A[^=]*[^=\s][^=]*=\s*\d+\z/) }
+      when :special_cases
+        "must be one name and code per line, such as Life member = 107" unless
+          value.lines.map(&:strip).reject(&:empty?).all? { |line| line.match?(/\A[^=]*[^=\s][^=]*=\s*\S+\z/) }
       when :choice then "must be one of #{MAGAZINE_PRICING.join(', ')}" unless MAGAZINE_PRICING.include?(value)
       when :amount then "must be an amount such as 50 or 49.50" unless value.match?(/\A\d+(\.\d{1,2})?\z/)
       when :month_day
@@ -205,12 +219,24 @@ module RadiantMembershipManager
     # The secretaries' reader group. Every organisation has one.
     def secretary_group_id = Integer(self[:secretary_group_id], 10)
 
-    # The other member roles and groups the organisation names:
-    # name => group id, such as "Treasurer" => 220.
-    def roles = named_groups(:roles)
+    # The parent groups: every group below each is a member role, a
+    # member-only group, or a newsletter. Nil if not set.
+    def roles_group_id = group_id(:roles_group_id)
+    def subscriptions_group_id = group_id(:subscriptions_group_id)
+    def newsletters_group_id = group_id(:newsletters_group_id)
 
-    # The secretaries' group and the roles' groups.
-    def role_group_ids = [secretary_group_id, *roles.values].uniq
+    # The status groups, outside the subscriptions group. Nil if not set.
+    def past_members_group_id = group_id(:past_members_group_id)
+    def non_renewed_members_group_id = group_id(:non_renewed_members_group_id)
+
+    # The special cases staff enter on readers: name => code, such as
+    # "Life member" => "107".
+    def special_cases
+      self[:special_cases].to_s.lines.map(&:strip).reject(&:empty?).to_h do |line|
+        name, code = line.split("=", 2).map(&:strip)
+        [name, code]
+      end
+    end
 
     # The marketplace's member groups, from the marketplace gem's own
     # setting, marketplace.member_group_ids (group ids separated by
@@ -225,6 +251,9 @@ module RadiantMembershipManager
       return unless group && targets
       { group_id: Integer(group, 10), target_group_ids: targets.split(",").map { |id| Integer(id.strip, 10) } }
     end
+
+    def group_id(key) = self[key] && Integer(self[key], 10)
+    private :group_id
 
     # "Name = group id" lines, as name => group id.
     def named_groups(key)

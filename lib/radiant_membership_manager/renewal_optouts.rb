@@ -10,9 +10,10 @@ module RadiantMembershipManager
   class RenewalOptouts < Members
     def columns = super - ["disallow_renewal_mails"]
 
-    # The readers given who have opted out, in the order given (the old
-    # report's was by name, as the reader extension orders readers).
-    def rows(members) = super(members.select { |m| m.reader.disallow_renewal_mails == true })
+    # The readers given who have opted out and have a membership status,
+    # in the order given (the old report's was every reader who opted
+    # out, by name, as the reader extension orders readers).
+    def rows(members, on: Date.today) = super(members.select { |m| m.reader.disallow_renewal_mails == true }, on:)
 
     # The download's file name, such as
     # nzffa_members_w_subscription_renewal_optout_2026-12-14.csv. (The old
@@ -22,6 +23,6 @@ module RadiantMembershipManager
 
     private
 
-    def row(member) = super[0...-1]
+    def row(member, status) = super[0...-1]
   end
 end
