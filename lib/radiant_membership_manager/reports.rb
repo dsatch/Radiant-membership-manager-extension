@@ -24,8 +24,10 @@ module RadiantMembershipManager
     # A subscription: its id, dates, the paid date of its order, whether
     # it includes the magazine and how many copies, and its subscriber
     # (nil if the reader no longer exists).
-    Subscription = Data.define(:begins_on, :expires_on, :cancelled_on, :paid_on, :magazine, :copies, :subscriber, :id) do
-      def initialize(begins_on:, expires_on:, paid_on: nil, magazine: false, copies: 1, cancelled_on: nil, subscriber: nil, id: nil)
+    # group_ids: the subscription's groups, for the message options.
+    Subscription = Data.define(:begins_on, :expires_on, :cancelled_on, :paid_on, :magazine, :copies, :subscriber, :id, :group_ids) do
+      def initialize(begins_on:, expires_on:, paid_on: nil, magazine: false, copies: 1, cancelled_on: nil, subscriber: nil, id: nil,
+                     group_ids: [])
         super
       end
 

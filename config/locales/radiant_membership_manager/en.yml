@@ -8,6 +8,12 @@ en:
     newsletter:
       subscribed: "Subscribed to newsletter."
       unsubscribed: "Unsubscribed from newsletter."
+    messages:
+      newsletter_and_selected_groups: "Selected groups who are subscribed to newsletter"
+      selected_groups_current_members_only: "Selected groups but only current members"
+      selected_groups_including_non_renewed: "Selected groups including non-renewed members"
+      selected_groups_wo_disallowed_renewal_mails: "Selected groups but without readers that have paid a subscription for next year or that have disallowed subscription renewal emails"
+      target_selection_was_empty: "No readers matched the given targetting rules"
     mail:
       renewals_from: "%{short_name} Renewals <%{sender_email}>"
       remittance_advice: "Visit %{website_host}/membership/details"

@@ -1,0 +1,1 @@
+Exact copies from NZFFA's fork of the reader extension (github.com/nzffa/radiant-reader-extension, commit d4c756a, 19 July 2015), which the live sites run. The tests run them side by side with the port. They are never loaded by the gem.
