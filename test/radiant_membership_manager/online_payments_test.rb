@@ -42,9 +42,20 @@ class OnlinePaymentsTest < Minitest::Test
 
   def test_an_order_is_paid_once
     paid = P::Result.new(reference: "Order:7", paid: true, amount: BigDecimal(1), message: "APPROVED")
-    assert P.settle?(paid, already_paid: false)
-    refute P.settle?(paid, already_paid: true), "a second answer for the same payment"
-    refute P.settle?(paid.with(paid: false), already_paid: false)
+    assert_equal :pay, P.outcome(paid, order_amount: "1.00", already_paid: false)
+    assert_equal :already_paid, P.outcome(paid, order_amount: 1, already_paid: true), "a second answer for the same payment"
+    assert_equal :not_paid, P.outcome(paid.with(paid: false), order_amount: 1, already_paid: false)
+    assert_equal :not_paid, P.outcome(paid.with(paid: false), order_amount: 1, already_paid: true)
+  end
+
+  def test_the_amount_paid_must_match_the_order
+    paid = P::Result.new(reference: "Order:7", paid: true, amount: BigDecimal("45.5"), message: "APPROVED")
+    assert_equal :pay, P.outcome(paid, order_amount: BigDecimal("45.50"), already_paid: false)
+    assert_equal :wrong_amount, P.outcome(paid, order_amount: "45.51", already_paid: false)
+    assert_equal :wrong_amount, P.outcome(paid.with(amount: BigDecimal("4.55")), order_amount: "45.50", already_paid: false)
+    assert_equal :already_paid, P.outcome(paid, order_amount: "99", already_paid: true), "nothing more to do once paid"
+    old = File.read(File.join(OLD, "orders_controller.rb"))
+    refute_match(/Amount/, old, "the old code never looked at the amount paid")
     old = File.read(File.join(OLD, "orders_controller.rb"))
     assert_match(/if result\['Success'\] == '1'\s+@order.paid!\('Online'\)/, old, "the old code paid on every answer")
   end

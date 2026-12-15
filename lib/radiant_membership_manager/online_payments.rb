@@ -60,11 +60,24 @@ module RadiantMembershipManager
         id && [id, result]
       end
 
-      # Whether to mark the order paid now. A provider may tell the site
-      # twice, when the member comes back and in a notification behind
-      # the scenes, so an order already paid isn't paid again (the old
-      # code would pay it, and send its emails, each time).
-      def settle?(result, already_paid:) = result.paid && !already_paid
+      # What to do with a provider's answer about an order:
+      #   :pay           mark the order paid.
+      #   :already_paid  nothing: a provider may tell the site twice, when
+      #                  the member comes back and in a notification
+      #                  behind the scenes (the old code paid the order,
+      #                  and sent its emails, each time).
+      #   :not_paid      the payment didn't go through.
+      #   :wrong_amount  the payment went through for a different amount
+      #                  from the order's, so the order isn't marked paid
+      #                  and the office should look into it (the old code
+      #                  didn't compare them).
+      def outcome(result, order_amount:, already_paid:)
+        return :not_paid unless result.paid
+        return :already_paid if already_paid
+        return :wrong_amount unless BigDecimal(result.amount.to_s) == BigDecimal(order_amount.to_s)
+
+        :pay
+      end
     end
   end
 end
