@@ -20,6 +20,15 @@ en:
     back_office:
       member_renewed_online: "A member has just paid their subscription renewal on %{website_host}."
       new_member_paid_registration: "A new member has just paid their registration on %{website_host}."
+      products_paid:
+        subject: "An order with extra products has just been paid"
+        intro: "A subscription order containing extra products to be shipped, has just been marked as paid:"
+        name: "Name: %{name}"
+        member_id: "%{member_id_label}: %{membership_id}"
+        order_id: "Order ID: %{order_id}"
+        address: "Address: %{address}"
+        products: "Products to be shipped:"
+        product: "%{quantity} x %{name}"
     receipt:
       tax_number: "%{tax_label} %{tax_number}"
     donations:
