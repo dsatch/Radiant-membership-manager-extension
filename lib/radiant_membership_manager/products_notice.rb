@@ -25,8 +25,8 @@ module RadiantMembershipManager
     # The plain-text body, laid out as the old view was, with a blank line
     # before each product.
     def body
-      lines = [t(:intro), "", t(:name, name:), t(:member_id, **organisation.interpolations, membership_id:),
-               t(:order_id, order_id:), t(:address, address:), "", t(:products)]
+      name_line, id_line, address_line = PaymentNotice.details(organisation, name:, membership_id:, address:)
+      lines = [t(:intro), "", name_line, id_line, t(:order_id, order_id:), address_line, "", t(:products)]
       lines += products.flat_map { |line| ["", "  #{t(:product, quantity: line.quantity, name: line.description)}"] }
       "#{lines.join("\n")}\n"
     end
