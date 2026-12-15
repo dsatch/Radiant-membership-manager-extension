@@ -7,7 +7,7 @@ module RadiantMembershipManager
   # who may open them, the three lists, the email list and the downloads,
   # for the engine to show. Ported unchanged from BranchAdminController
   # (NZFFA's at bf0b6f3, the same on Specialty Timbers' production
-  # branch), apart from the fixes noted. The edit page comes later.
+  # branch), apart from the fixes and decisions noted.
   class BranchAdmin
     # The lists, by the old actions' names: the group's readers, everyone
     # whose subscription included the group and expired by the end of last
@@ -16,6 +16,22 @@ module RadiantMembershipManager
 
     # The downloads' columns, as before.
     COLUMNS = %w[nzffa_membership_id name email phone postal_address].freeze
+
+    # The reader's details a secretary can change on the edit page: the
+    # old form's fields, by name, as decided. (The old page saved whatever
+    # was sent, without validation.)
+    FIELDS = %w[forename surname nickname email post_line1 post_line2 post_city post_province post_country postcode
+                phone mobile notes].freeze
+
+    # A role box on the edit page: the home page field (without
+    # _reader_id), the role's reader group, and whether the reader holds
+    # the role in this group.
+    Role = Data.define(:field, :group_id, :ticked)
+
+    # What saving the role boxes changes: the group's home page fields
+    # (field_reader_id => reader id as text, or nil to clear), and the
+    # reader groups to join and leave, reader id => [group ids].
+    RoleChanges = Data.define(:page_fields, :join, :leave)
 
     attr_reader :organisation, :group
 
@@ -75,6 +91,53 @@ module RadiantMembershipManager
         filename: "#{slugify(group.name)}-#{now.strftime('%Y-%m-%d')}.xls" }
     end
 
+    # Whether a secretary may edit a reader: only readers on one of the
+    # group's lists, as decided. (The old page found any reader by member
+    # number.)
+    def editable?(reader_id, members, on: Date.today)
+      LISTS.any? { |list| readers(list, members, on:).any? { |r| r.id == reader_id } }
+    end
+
+    # The role boxes on the edit page, from the group roles setting and
+    # the group's home page fields (field_reader_id => reader id as text).
+    # As decided, these replace the old form's councillor, president and
+    # newsletter editor boxes, which put the reader in role groups
+    # shared by every group, with no record of which group's role it was.
+    def role_boxes(reader_id, page_fields)
+      organisation.group_roles.map do |field, group_id|
+        Role.new(field:, group_id:, ticked: page_fields["#{field}_reader_id"].to_s.strip == reader_id.to_s)
+      end
+    end
+
+    # Saving the role boxes for a reader. ticked: the fields of the ticked
+    # boxes. page_fields: the group's home page fields. holders: field =>
+    # the reader ids holding that role on other groups' home pages.
+    #
+    # Ticking a role makes the reader this group's holder, in place of
+    # whoever held it, and puts them in the role's group. Whoever held it
+    # before, or a reader whose box is unticked, leaves the role's group
+    # unless they hold the role in another group. The secretary role can't
+    # be unticked, so a group always has a secretary: a secretary hands it
+    # on by ticking it for their successor.
+    def update_roles(reader_id, ticked, page_fields:, holders: {})
+      fields, join, leave = {}, Hash.new { |h, k| h[k] = [] }, Hash.new { |h, k| h[k] = [] }
+      role_boxes(reader_id, page_fields).each do |role|
+        key = "#{role.field}_reader_id"
+        if ticked.include?(role.field) && !role.ticked
+          previous = page_fields[key].to_s.strip
+          fields[key] = reader_id.to_s
+          join[reader_id] << role.group_id
+          unless previous.empty? || held_elsewhere?(role.field, previous.to_i, holders)
+            leave[previous.to_i] << role.group_id
+          end
+        elsif !ticked.include?(role.field) && role.ticked && role.field != "secretary"
+          fields[key] = nil
+          leave[reader_id] << role.group_id unless held_elsewhere?(role.field, reader_id, holders)
+        end
+      end
+      RoleChanges.new(page_fields: fields, join: join.to_h, leave: leave.to_h)
+    end
+
     # The reader's name, as ReaderMixin#name: forename and surname with
     # runs of spaces squeezed, or nil unless both are there.
     def name(reader) = ("#{reader.forename} #{reader.surname}".squeeze(" ") if reader.forename.present? && reader.surname.present?)
@@ -92,6 +155,8 @@ module RadiantMembershipManager
         m.subscriptions.any? { |s| s.group_ids.include?(group.id) && yield(s.expires_on) } && !in_group?(m.reader)
       end.map(&:reader)
     end
+
+    def held_elsewhere?(field, reader_id, holders) = holders.fetch(field, []).include?(reader_id)
 
     def row(r) = [r.membership_id, name(r), r.email, r.phone, address_lines(r).join("\n")]
 

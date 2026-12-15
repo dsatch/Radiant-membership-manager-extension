@@ -65,6 +65,12 @@ module RadiantMembershipManager
                   "The special cases whose main group's levy alone is free, such as a paid branch life member (111)"),
       Setting.new("membership.pricing.group_levies_waived_codes", :codes, nil, false,
                   "Without main groups: the special cases whose subscription groups' levies are all free"),
+      Setting.new("membership.group_roles", :group_roles, nil, false,
+                  "The roles a group's secretary can give its members on the branch admin pages, one per line as the " \
+                  "field on the group's home page (without _reader_id) and the role's reader group, such as " \
+                  "president = 216. The page tags show each group's holder, such as <r:president:reader>; the reader " \
+                  "group holds everyone with that role in any group. Include secretary = the secretaries' group to let " \
+                  "secretaries name their successor"),
       Setting.new("membership.reports.group_columns", :group_columns, nil, false,
                   "Extra yes/no columns in the magazine deliveries and expiries reports, one per line as a heading and a " \
                   "reader group's id, such as indigenous_group_member = 209"),
@@ -175,6 +181,9 @@ module RadiantMembershipManager
       when :group_columns
         "must be one heading and group id per line, such as indigenous_group_member = 209" unless
           value.lines.map(&:strip).reject(&:empty?).all? { |line| line.match?(/\A[^=]*[^=\s][^=]*=\s*\d+\z/) }
+      when :group_roles
+        "must be one field and group id per line, such as newsletter_editor = 214" unless
+          value.lines.map(&:strip).reject(&:empty?).all? { |line| line.match?(/\A[a-z][a-z0-9_]*\s*=\s*\d+\z/) }
       when :special_cases
         "must be one name and code per line, such as Life member = 107" unless
           value.lines.map(&:strip).reject(&:empty?).all? { |line| line.match?(/\A[^=]*[^=\s][^=]*=\s*\S+\z/) }
@@ -261,6 +270,11 @@ module RadiantMembershipManager
 
     # The reports' extra yes/no columns: heading => group id.
     def report_group_columns = named_groups(:"reports.group_columns")
+
+    # The roles secretaries give on the branch admin pages: home page
+    # field (without _reader_id) => role group id, such as
+    # "president" => 216.
+    def group_roles = named_groups(:group_roles)
 
     # The secretaries' reader group. Every organisation has one.
     def secretary_group_id = Integer(self[:secretary_group_id], 10)

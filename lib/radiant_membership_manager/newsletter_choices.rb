@@ -11,10 +11,12 @@ module RadiantMembershipManager
   #   which they leave when they do.
   #
   # The registration form shows both, ticked. A reader's account settings
-  # show only the newsletter, and the admin reader page both. A box whose
+  # and the branch admin edit page show only the newsletter, and the
+  # admin reader page both. A box whose
   # group isn't set isn't shown.
   class NewsletterChoices
-    FORMS = { registration: %i[newsletter non_members], account: %i[newsletter], admin: %i[newsletter non_members] }.freeze
+    FORMS = { registration: %i[newsletter non_members], account: %i[newsletter], admin: %i[newsletter non_members],
+              branch_admin: %i[newsletter] }.freeze
 
     # key: :newsletter or :non_members.
     Box = Data.define(:key, :group_id, :ticked)

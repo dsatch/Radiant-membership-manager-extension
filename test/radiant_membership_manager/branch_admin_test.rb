@@ -211,6 +211,76 @@ class BranchAdminTest < Minitest::Test
     assert_includes src, "allowed_reader_ids << @group.homepage.field('secretary_reader_id').try(:content).to_i"
   end
 
+  ROLES = ORG.merge("membership.group_roles" => "secretary = 219\npresident = 216\ncouncillor = 203\nnewsletter_editor = 214")
+
+  def roles_admin = BranchAdmin.new(organisation: Organisation.from_settings(ROLES), group: GROUP)
+
+  def test_the_edit_page_has_the_old_forms_fields
+    form = File.read(File.join(LEGACY, "stnz/branch_admin_form.html.haml"))
+    assert_equal form.scan(/f\.text_(?:field|area) :(\w+)/).flatten, BranchAdmin::FIELDS
+    assert_equal %w[receive_fft_newsletter is_newsletter_editor is_councillor is_president], form.scan(/f\.check_box :(\w+)/).flatten,
+                 "the boxes the role boxes and the newsletter box replace"
+    mixin = File.read(File.join(LEGACY, "nzffa/reader_mixin.rb"))
+    assert_includes mixin, ":is_councillor => NzffaSettings.councillors_group_id", "one councillors group shared by every group"
+    assert_includes File.read(File.join(LEGACY, "nzffa/branch_tags.rb")), "tag.locals.group.homepage.try(:field, role + '_reader_id')"
+    assert_equal [RadiantMembershipManager::NewsletterChoices::Box.new(:newsletter, 211, false)],
+                 RadiantMembershipManager::NewsletterChoices.new(organisation: Organisation.from_settings(ROLES.merge(
+                   "membership.newsletter_group_id" => "211", "membership.non_members_group_id" => "255"))).boxes(:branch_admin, [255])
+  end
+
+  def test_secretaries_edit_only_readers_on_their_lists
+    old = File.read(File.join(LEGACY, "stnz/branch_admin_controller.rb"))
+    assert_includes old, "@reader = Reader.find_by_nzffa_membership_id(params[:nzffa_membership_id])", "the old page found any reader"
+    assert_includes old, "@reader.save(false)", "and saved without validation"
+    assert admin.editable?(41, members), "a current member"
+    assert admin.editable?(43, members), "a past member"
+    assert admin.editable?(47, members), "last year's"
+    refute admin.editable?(48, members), "another group's past member"
+    refute admin.editable?(99, members)
+  end
+
+  def test_role_boxes
+    fields = { "president_reader_id" => "41", "secretary_reader_id" => " 46 ", "councillor_reader_id" => "" }
+    assert_equal [["secretary", 219, false], ["president", 216, true], ["councillor", 203, false], ["newsletter_editor", 214, false]],
+                 roles_admin.role_boxes(41, fields).map { [_1.field, _1.group_id, _1.ticked] }
+    assert roles_admin.role_boxes(46, fields).first.ticked
+    assert_empty admin.role_boxes(41, fields), "no roles without the setting"
+  end
+
+  def test_saving_the_role_boxes
+    fields = { "president_reader_id" => "41", "secretary_reader_id" => "46" }
+    c = roles_admin.update_roles(43, %w[president councillor], page_fields: fields)
+    assert_equal({ "president_reader_id" => "43", "councillor_reader_id" => "43" }, c.page_fields)
+    assert_equal({ 43 => [216, 203] }, c.join)
+    assert_equal({ 41 => [216] }, c.leave, "the old president leaves the presidents group")
+
+    c = roles_admin.update_roles(43, %w[president], page_fields: fields, holders: { "president" => [41] })
+    assert_equal({}, c.leave, "unless they're president of another group")
+
+    c = roles_admin.update_roles(41, [], page_fields: fields)
+    assert_equal [{ "president_reader_id" => nil }, {}, { 41 => [216] }], [c.page_fields, c.join, c.leave]
+    c = roles_admin.update_roles(41, [], page_fields: fields, holders: { "president" => [41] })
+    assert_equal({}, c.leave)
+
+    c = roles_admin.update_roles(46, [], page_fields: fields)
+    assert_equal [{}, {}, {}], [c.page_fields, c.join, c.leave], "a secretary can't untick themselves"
+    c = roles_admin.update_roles(43, %w[secretary], page_fields: fields)
+    assert_equal [{ "secretary_reader_id" => "43" }, { 43 => [219] }, { 46 => [219] }], [c.page_fields, c.join, c.leave],
+                 "but can name a successor, who then has the pages"
+    assert BranchAdmin.allowed?(43, secretary_reader_id: c.page_fields["secretary_reader_id"], access_reader_ids: nil)
+
+    c = roles_admin.update_roles(41, %w[president], page_fields: fields)
+    assert_equal [{}, {}, {}], [c.page_fields, c.join, c.leave], "nothing changed"
+  end
+
+  def test_the_group_roles_setting_is_checked
+    errors = Organisation.errors(ORG.merge("membership.group_roles" => "President = 216"))
+    assert_includes errors.map(&:first), "membership.group_roles"
+    assert_empty Organisation.errors(ROLES).select { _1.first == "membership.group_roles" }
+    assert_equal({ "secretary" => 219, "president" => 216, "councillor" => 203, "newsletter_editor" => 214 },
+                 Organisation.from_settings(ROLES).group_roles)
+  end
+
   def test_the_placeholder_domain_is_a_setting
     plain = BranchAdmin.new(organisation: Organisation.from_settings(ORG.merge("membership.placeholder_email_domain" => nil)), group: GROUP)
     assert_includes plain.bcc(plain.readers("index", members)), "1234@nzffa.org.nz"
