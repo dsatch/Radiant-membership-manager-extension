@@ -12,14 +12,14 @@ class MembersTest < Minitest::Test
   Active = Members::ActiveSubscription
 
   # The secretaries' group, a member roles group holding NZFFA's officers
-  # (Councillors two levels down, under Council), a newsletters group, the
+  # (Councillors two levels down, under Council), the newsletter group, the
   # members group (NZFFA's 232) holding the branches, action groups,
   # marketplace and magazine groups, and the status groups, as NZFFA would
   # arrange them, with main groups.
   ORG = { "membership.name" => "New Zealand Farm Forestry Association Inc.", "membership.short_name" => "NZFFA",
           "membership.website" => "https://www.nzffa.org.nz", "membership.sender_email" => "noreply@nzffa.org.nz",
           "membership.secretary_group_id" => "219", "membership.roles_group_id" => "500",
-          "membership.newsletters_group_id" => "600", "membership.past_members_group_id" => "237",
+          "membership.newsletter_group_id" => "211", "membership.past_members_group_id" => "237",
           "membership.non_renewed_members_group_id" => "238", "membership.members_group_id" => "232",
           "membership.special_cases" => "Life member = 107\nBranch life member = 101\nPaid branch life member = 111\n" \
                                         "Complimentary magazine = 102\nDirect debit = 204\nOlsens = 110\nOptions only = 900",
@@ -53,7 +53,7 @@ class MembersTest < Minitest::Test
 
   # The columns added to NZFFA's report.
   ADDED = %w[status life_member branch_life_member paid_branch_life_member complimentary_magazine direct_debit olsens
-             options_only nzffa_members_newsletter fft_newsletter small_scale_forest_grower_newsletter].freeze
+             options_only newsletter].freeze
 
   # The marketplace group's own column, new: NZFFA's old report put it at
   # the start of both branch columns instead.
@@ -238,11 +238,10 @@ class MembersTest < Minitest::Test
                  cells(new, 31, "status", "special_cases", "life_member", "complimentary_magazine", "direct_debit", "options_only")
     assert_equal ["non-renewed member", "900 1107", "true", "false"], cells(new, 33, "status", "special_cases", "options_only", "life_member"),
                  "a whole code: 1107 isn't 107"
-    assert_equal ["203", "true", "false", "false"],
-                 cells(new, 32, "identifiers", "nzffa_members_newsletter", "fft_newsletter", "small_scale_forest_grower_newsletter"),
-                 "a role two levels below the member roles group counts; 211 is a newsletter, not a role"
-    assert_equal %w[nzffa_members_newsletter fft_newsletter small_scale_forest_grower_newsletter],
-                 new.first.select { _1.end_with?("newsletter") }, "newsletters in their groups' order"
+    assert_equal ["203", "true"], cells(new, 32, "identifiers", "newsletter"),
+                 "a role two levels below the member roles group counts; 211 is the newsletter, not a role"
+    assert_equal %w[newsletter], new.first.select { _1.end_with?("newsletter") }, "one newsletter column"
+    refute_includes report(ORG.merge("membership.newsletter_group_id" => nil)).columns, "newsletter"
   end
 
   def test_membership_status
@@ -305,14 +304,14 @@ class MembersTest < Minitest::Test
   end
 
   def test_another_organisations_roles_special_cases_and_newsletters
-    o = ORG.merge("membership.secretary_group_id" => "5", "membership.roles_group_id" => "6", "membership.newsletters_group_id" => "8",
+    o = ORG.merge("membership.secretary_group_id" => "5", "membership.roles_group_id" => "6", "membership.newsletter_group_id" => "9",
                   "membership.special_cases" => "Honorary = H")
     tree = Groups.new([{ id: 6, name: "Officers" }, { id: 7, name: "Chair", ancestry: "6" }, { id: 8, name: "News" },
                        { id: 9, name: "Monthly bulletin", ancestry: "8" }].map { Groups::Group.new(**_1) })
     r = Members.new(organisation: Organisation.from_settings(o), groups: tree)
     m = members([READERS.first.dup.tap { _1[14] = "H"; _1[-2] = [7, 9, 5, 219] }])
     rows = r.rows(m, on: ON)
-    assert_equal ["7 5", "true", "true"], cells(rows, 31, "identifiers", "honorary", "monthly_bulletin")
+    assert_equal ["7 5", "true", "true"], cells(rows, 31, "identifiers", "honorary", "newsletter")
     refute_includes rows.first, "life_member"
   end
 
@@ -345,7 +344,7 @@ class MembersTest < Minitest::Test
   def test_renewal_optouts_without_subscription_groups_or_the_magazine
     off = ORG.merge("membership.members_group_id" => nil, "membership.features.main_group?" => "false", "membership.features.magazine?" => "false")
     r = report(off, kind: RenewalOptouts)
-    assert_equal %w[nzffa_members_newsletter fft_newsletter small_scale_forest_grower_newsletter], r.columns.last(3)
+    assert_equal %w[bank_account_number newsletter], r.columns.last(2)
     rows = r.rows(members, on: ON)
     assert_equal [r.columns.size], rows.map(&:size).uniq
     assert_equal ["219", "12-3456-7890123-00"], cells(rows, 31, "identifiers", "bank_account_number")

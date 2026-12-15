@@ -39,9 +39,15 @@ module RadiantMembershipManager
                   "in it, and every group below it, at any depth, is one a subscription can include, such as " \
                   "Branches and each branch. A group with groups below it is a heading. Blank leaves the past " \
                   "members report out"),
-      Setting.new("membership.newsletters_group_id", :group_id, nil, false,
-                  "The reader group that holds the newsletter groups: every group below it is a newsletter readers " \
-                  "can opt into"),
+      Setting.new("membership.newsletter_group_id", :group_id, nil, false,
+                  "The newsletter group: readers in it have opted in to newsletters, which go to any groups chosen " \
+                  "with \"subscribed to newsletter\". Its box is shown and ticked on the registration form, and " \
+                  "readers can untick it in their account settings, and admins on the reader's page"),
+      Setting.new("membership.non_members_group_id", :group_id, nil, false,
+                  "The reader group for registered readers who aren't members, outside the members group, such as " \
+                  "Small-scale forest growers: send it non-member newsletters. Its box is shown and ticked on the " \
+                  "registration form, and after that only admins see it, on the reader's page. Readers leave it " \
+                  "when they join"),
       Setting.new("membership.past_members_group_id", :group_id, nil, false,
                   "The reader group for past members, outside the members group"),
       Setting.new("membership.non_renewed_members_group_id", :group_id, nil, false,
@@ -124,6 +130,11 @@ module RadiantMembershipManager
       # Main groups are chosen from the groups below the members group.
       if values["membership.features.main_group?"].to_s.strip == "true" && values["membership.members_group_id"].to_s.strip.empty?
         problems << ["membership.members_group_id", "can't be blank when members choose a main group"]
+      end
+      # Members leave the non-members group, so it can't be the members group.
+      non_members = values["membership.non_members_group_id"].to_s.strip
+      if !non_members.empty? && non_members == values["membership.members_group_id"].to_s.strip
+        problems << ["membership.non_members_group_id", "can't be the members group"]
       end
       # Pricing codes must be special cases.
       codes = values["membership.special_cases"].to_s.lines.filter_map { |line| line.split("=", 2)[1]&.strip }
@@ -254,12 +265,16 @@ module RadiantMembershipManager
     # The secretaries' reader group. Every organisation has one.
     def secretary_group_id = Integer(self[:secretary_group_id], 10)
 
-    # The parent groups: every group below each is a member role, a
-    # subscription group, or a newsletter. Every member is in the members
-    # group itself. Nil if not set.
+    # The parent groups: every group below each is a member role or a
+    # subscription group. Every member is in the members group itself.
+    # Nil if not set.
     def roles_group_id = group_id(:roles_group_id)
     def members_group_id = group_id(:members_group_id)
-    def newsletters_group_id = group_id(:newsletters_group_id)
+
+    # The newsletter group, which readers opt in to, and the group for
+    # registered readers who aren't members. Nil if not set.
+    def newsletter_group_id = group_id(:newsletter_group_id)
+    def non_members_group_id = group_id(:non_members_group_id)
 
     # The status groups, outside the members group. Nil if not set.
     def past_members_group_id = group_id(:past_members_group_id)

@@ -5,6 +5,9 @@ en:
   radiant_membership_manager:
     registration:
       thanks: "Thanks for registering with %{short_name}."
+    newsletter:
+      subscribed: "Subscribed to newsletter."
+      unsubscribed: "Unsubscribed from newsletter."
     mail:
       renewals_from: "%{short_name} Renewals <%{sender_email}>"
       remittance_advice: "Visit %{website_host}/membership/details"

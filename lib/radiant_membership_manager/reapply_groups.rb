@@ -39,13 +39,15 @@ module RadiantMembershipManager
     def resigned?(group_ids) = !organisation.resigned_group_id.nil? && group_ids.include?(organisation.resigned_group_id)
 
     # A reader's groups once their active subscription applies, as when
-    # it's paid: out of the past members, non-renewed members and resigned
-    # groups, and into the members group and the subscription's groups
-    # (its subscription groups and magazine group). (The old code also
-    # took them out of NZFFA's small-scale forest grower newsletter, its
-    # own comment asking why; that's left out.)
+    # it's paid: out of the past members, non-renewed members, resigned
+    # and non-members groups, and into the members group and the
+    # subscription's groups (its subscription groups and magazine group).
+    # The non-members group is NZFFA's small-scale forest grower
+    # newsletter (255), which the old code took members out of, as Dean
+    # decided.
     def apply(group_ids, subscription_group_ids)
-      status = [organisation.past_members_group_id, organisation.non_renewed_members_group_id, organisation.resigned_group_id].compact
+      status = [organisation.past_members_group_id, organisation.non_renewed_members_group_id, organisation.resigned_group_id,
+                organisation.non_members_group_id].compact
       (group_ids - status) | [organisation.members_group_id, *subscription_group_ids]
     end
 

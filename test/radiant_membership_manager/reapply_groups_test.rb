@@ -28,7 +28,8 @@ class ReapplyGroupsTest < Minitest::Test
   ORG = { "membership.name" => "NZFFA", "membership.website" => "https://www.nzffa.org.nz",
           "membership.sender_email" => "noreply@nzffa.org.nz", "membership.secretary_group_id" => "219",
           "membership.members_group_id" => "232", "membership.past_members_group_id" => "237",
-          "membership.non_renewed_members_group_id" => "238", "membership.resigned_group_id" => "239" }.freeze
+          "membership.non_renewed_members_group_id" => "238", "membership.resigned_group_id" => "239",
+          "membership.non_members_group_id" => "255" }.freeze
 
   Y = Date.today.year
   L = Y - 1
@@ -165,9 +166,9 @@ class ReapplyGroupsTest < Minitest::Test
   def lines(log) = log.lines.map(&:chomp).map { |l| l.match(/\A(Removed|Added) \[(.*)\] (?:from|to) reader_id: (\d+)\z/)&.then { [_1[1], _1[2].split(", ").map(&:to_i).sort, _1[3].to_i] } || l }
 
   # Readers 47 and 48 differ, as Dean decided: the old code took an active
-  # marketplace member out of the marketplace newsletter (230) and the
-  # small-scale forest grower newsletter (255), and put a lapsed one in
-  # the marketplace newsletter.
+  # marketplace member out of the marketplace newsletter (230), and put a
+  # lapsed one in it. Both still leave the non-members group (NZFFA's
+  # small-scale forest grower newsletter, 255) when they join.
   DIFFERENT = [47, 48].freeze
 
   def test_the_same_groups_and_log_as_nzffas_button
@@ -185,7 +186,7 @@ class ReapplyGroupsTest < Minitest::Test
   def test_the_decided_differences
     old, new = old_results["groups"], reapply.call(members, on: Date.today).group_ids
     assert_equal [], [230, 255] & old["47"], "the old code took both newsletters away"
-    assert_equal [229, 11, 81, 232, 255, 230].sort, new[47].sort, "the newsletters are kept"
+    assert_equal [229, 11, 81, 232, 230].sort, new[47].sort, "the non-members group goes, the FFT newsletter stays"
     assert_includes old["48"], 230, "the old code put a lapsed marketplace member in its newsletter"
     assert_equal [237], new[48], "now treated like any other lapsed member"
   end
@@ -194,7 +195,8 @@ class ReapplyGroupsTest < Minitest::Test
     r = reapply
     assert_equal [999, 237], r.remove([12, 232, 80, 999, 102], ever_paid: true), "every group below the members group, headings too"
     assert_equal [], r.remove([12, 232], ever_paid: false)
-    assert_equal [5, 232, 12, 81], r.apply([237, 5, 238, 239], [12, 81]), "a resigned reader who pays is no longer resigned"
+    assert_equal [5, 232, 12, 81], r.apply([237, 5, 238, 239, 255], [12, 81]), "a resigned reader who pays is no longer resigned"
+    assert_equal [255, 232], reapply(ORG.merge("membership.non_members_group_id" => nil)).apply([255], []), "without the setting, nothing to leave"
     assert r.resigned?([239])
     refute reapply(ORG.merge("membership.resigned_group_id" => nil)).resigned?([239])
   end
@@ -208,7 +210,7 @@ class ReapplyGroupsTest < Minitest::Test
     assert_raises(ArgumentError) { reapply(ORG.merge("membership.members_group_id" => nil)) }
   end
 
-  def test_the_old_button_skipped_resigned_readers_and_removed_255
+  def test_the_old_button_skipped_resigned_readers_and_removed_255_as_the_non_members_group
     assert_includes File.read(File.join(OLD, "admin_subscriptions_controller.rb")), "next if reader.is_resigned?"
     assert_includes File.read(File.join(OLD, "applies_subscription_groups.rb")),
                     "reader.memberships.find_all_by_group_id(NzffaSettings.small_scale_forest_grower_newsletter_group_id).each(&:destroy)"

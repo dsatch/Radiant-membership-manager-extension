@@ -26,8 +26,8 @@ module RadiantMembershipManager
     attr_reader :organisation, :magazine_group_ids, :groups
 
     # magazine_group_ids: the magazine tiers' groups. groups: the reader
-    # groups (Groups), for the subscription groups, member roles and
-    # newsletters below their parent groups.
+    # groups (Groups), for the subscription groups and member roles below
+    # their parent groups.
     def initialize(organisation:, magazine_group_ids: [], groups: Groups.new)
       @organisation = organisation
       @magazine_group_ids = magazine_group_ids.to_a.freeze
@@ -102,8 +102,9 @@ module RadiantMembershipManager
     # heading => code, from the special cases setting.
     def special_case_columns = organisation.special_cases.to_h { |name, code| [Reports.slug(name), code] }
 
-    # heading => group id, for each newsletter group, in tree order.
-    def newsletter_columns = groups.below(organisation.newsletters_group_id).to_h { |g| [Reports.slug(g.name), g.id] }
+    # The newsletter column, when the newsletter group is set: whether
+    # the reader has opted in.
+    def newsletter_columns = organisation.newsletter_group_id ? { "newsletter" => organisation.newsletter_group_id } : {}
 
     def row(member, status)
       r = member.reader

@@ -152,11 +152,15 @@ class OrganisationTest < Minitest::Test
 
   def test_group_settings
     o = org("membership.roles_group_id" => "300", "membership.members_group_id" => "232",
-            "membership.newsletters_group_id" => "400", "membership.past_members_group_id" => "237",
-            "membership.non_renewed_members_group_id" => "238", "membership.resigned_group_id" => "239")
-    assert_equal [219, 300, 232, 400, 237, 238, 239],
-                 [o.secretary_group_id, o.roles_group_id, o.members_group_id, o.newsletters_group_id,
+            "membership.newsletter_group_id" => "211", "membership.non_members_group_id" => "255",
+            "membership.past_members_group_id" => "237", "membership.non_renewed_members_group_id" => "238",
+            "membership.resigned_group_id" => "239")
+    assert_equal [219, 300, 232, 211, 255, 237, 238, 239],
+                 [o.secretary_group_id, o.roles_group_id, o.members_group_id, o.newsletter_group_id, o.non_members_group_id,
                   o.past_members_group_id, o.non_renewed_members_group_id, o.resigned_group_id]
+    assert_includes RadiantMembershipManager::Organisation.errors(SETTINGS.merge("membership.members_group_id" => "232",
+                                                                                 "membership.non_members_group_id" => "232")),
+                    ["membership.non_members_group_id", "can't be the members group"]
     assert_nil org("membership.members_group_id" => nil, "membership.features.main_group?" => "false").members_group_id,
                "the parent and status groups are optional"
     assert_nil org.past_members_group_id

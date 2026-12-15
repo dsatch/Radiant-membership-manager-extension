@@ -3,8 +3,8 @@ module RadiantMembershipManager
   # gem: a group's ancestry is the ids above it joined by "/" ("1/2"), or
   # nil at the top, and groups are ordered by position.
   #
-  # Settings name parent groups (the subscriptions, member roles and
-  # newsletters groups); every group below one, at any depth, belongs to
+  # Settings name parent groups (the members and member roles groups);
+  # every group below one, at any depth, belongs to
   # it. So an organisation can arrange and name them as it likes, such as
   # Members > Branches > each branch.
   class Groups
