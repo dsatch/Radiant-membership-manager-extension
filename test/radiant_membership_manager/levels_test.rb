@@ -11,7 +11,8 @@ class LevelsTest < Minitest::Test
 
   SETTINGS = {
     "stnz.business_size_small_levy" => "50", "stnz.business_size_medium_levy" => "100",
-    "stnz.business_size_large_levy" => "200", "stnz.admin_levy" => "34", "stnz.full_member_marketplace_levy" => "60"
+    "stnz.business_size_large_levy" => "200", "stnz.admin_levy" => "34", "stnz.full_member_marketplace_levy" => "60",
+    "stnz.fft_marketplace_group_id" => "229"
   }.freeze
   # Odd values the old settings could hold: cents and blanks.
   ODD_SETTINGS = SETTINGS.merge("stnz.business_size_small_levy" => "75.50", "stnz.full_member_marketplace_levy" => "").freeze
@@ -19,7 +20,16 @@ class LevelsTest < Minitest::Test
   ADMIN_CODES = { current: "4-1000", advance: "2-3300" }.freeze
 
   def stnz_levels(settings = SETTINGS, admin: ADMIN_CODES)
-    StnzLevels.records(settings:, marketplace_account_codes: MARKETPLACE_CODES, admin_levy_account_codes: admin)
+    StnzLevels.records(settings:, admin_levy_account_codes: admin)
+  end
+
+  # The marketplace group directly below a members group, as Specialty
+  # Timbers would arrange it.
+  TREE = Groups.new([Groups::Group.new(id: 1, name: "Members"),
+                     Groups::Group.new(id: 229, name: "Farm Forestry Timbers", ancestry: "1")])
+
+  def stnz_groups(settings = SETTINGS)
+    SubscriptionGroups.new([StnzLevels.marketplace_group(settings:, account_codes: MARKETPLACE_CODES)], tree: TREE, members_group_id: 1)
   end
 
   def level(**changes) = Level.new(key: "small", name: "Small", annual_price: 50, current_account_code: "4-1400", **changes)
@@ -96,10 +106,10 @@ class LevelsTest < Minitest::Test
   end
 
   def new_results(settings)
-    calc = Levels.new(stnz_levels(settings), multiple_levels: true).calculator
+    calc = Levels.new(stnz_levels(settings), multiple_levels: true, subscription_groups: stnz_groups(settings)).calculator
     CASES.map do |size, market, life, advance, (begins, expires)|
       term = Term.new(begins_on: d(begins), expires_on: d(expires))
-      draft = calc.quote(term:, level: size, add_ons: market ? ["marketplace"] : [], life_member: life)
+      draft = calc.quote(term:, level: size, groups: market ? [229] : [], life_member: life)
       draft.lines.to_h { |l| [l.key, [l.description, l.account_code(advance:), format("%.2f", l.amount)]] }
     end
   end
@@ -112,13 +122,16 @@ class LevelsTest < Minitest::Test
         assert_equal charges["admin_levy"], new["admin"][2], "admin levy amount #{kase}"
         assert_equal charges["business_size_levy"], new[size][2], "size levy amount #{kase}"
         if market
-          assert_equal charges["fft_marketplace_levy"], new["marketplace"][2], "marketplace levy amount #{kase}"
+          assert_equal charges["fft_marketplace_levy"], new["group-229"][2], "marketplace levy amount #{kase}"
         else
           assert_nil charges["fft_marketplace_levy"]
-          assert_nil new["marketplace"]
+          assert_nil new["group-229"]
         end
         expected = [new[size]]
-        expected << new["marketplace"] if market
+        # The marketplace levy is now the marketplace group's levy, named by
+        # the group, instead of "FFT marketplace levy - fft membership".
+        expected << ["FFT marketplace levy - fft membership", *new["group-229"].drop(1)] if market
+        assert_equal "Farm Forestry Timbers", new["group-229"][0] if market
         # The old invoice left the admin levy off; the new one includes it.
         assert_equal expected, old["invoice"], "invoice lines #{kase}"
         refute_empty new["admin"][1].to_s, "the admin levy goes to Xero now"
@@ -131,7 +144,7 @@ class LevelsTest < Minitest::Test
   def test_the_import_reads_whole_dollars_as_the_old_settings_did
     levels = stnz_levels(ODD_SETTINGS).to_h { |l| [l.key, l.annual_price] }
     assert_equal 75, levels["small"]
-    assert_equal 0, levels["marketplace"]
+    assert_equal 0, stnz_groups(ODD_SETTINGS).first.annual_levy
   end
 
   def test_the_import_needs_the_admin_levy_account_codes
@@ -140,17 +153,18 @@ class LevelsTest < Minitest::Test
   end
 
   def test_the_import_keeps_the_keys_subscriptions_hold
-    assert_equal %w[small medium large admin marketplace], stnz_levels.map(&:key)
+    assert_equal %w[small medium large admin], stnz_levels.map(&:key)
     levels = Levels.new(stnz_levels, multiple_levels: true)
     assert_equal %w[small medium large], levels.offered_levels.map(&:key)
-    assert_equal %w[admin marketplace], levels.offered_add_ons.map(&:key)
+    assert_equal %w[admin], levels.offered_add_ons.map(&:key)
+    assert_equal [229], stnz_groups.group_ids, "the marketplace levy is its group's"
     assert levels.find("admin").required
     assert levels.find("admin").waived_for_life_members
   end
 
   def test_the_import_matches_the_fees_already_tested
     fees = Levels.new(stnz_levels, multiple_levels: true).map(&:to_fee).to_h { |f| [f.key, f] }
-    stnz_fees.each do |fee|
+    stnz_fees.reject { _1.key == "directory" }.each do |fee|
       assert_equal fee.annual_price, fees[fee.key].annual_price, fee.key
       assert_equal fee.kind, fees[fee.key].kind, fee.key
       assert_equal fee.required, fees[fee.key].required, fee.key

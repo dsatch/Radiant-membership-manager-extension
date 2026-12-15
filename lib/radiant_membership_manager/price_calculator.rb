@@ -4,17 +4,17 @@ module RadiantMembershipManager
   class PriceCalculator
     class InvalidChoice < Error; end
 
-    attr_reader :fees, :proration, :magazine, :branches, :donations, :default_level
+    attr_reader :fees, :proration, :magazine, :subscription_groups, :donations, :default_level
 
-    # magazine: the organisation's Magazine, if it has one. branches: its
-    # Branches, if it has them. default_level: the level members get
+    # magazine: the organisation's Magazine, if it has one.
+    # subscription_groups: its SubscriptionGroups, if it has any. default_level: the level members get
     # without choosing, when there's only one.
-    def initialize(fees:, proration: Proration::Quarterly.new, magazine: nil, branches: nil, donations: nil, default_level: nil)
+    def initialize(fees:, proration: Proration::Quarterly.new, magazine: nil, subscription_groups: nil, donations: nil, default_level: nil)
       @fees = fees.to_h { |fee| [fee.key, fee] }
       raise ArgumentError, "fee keys must be unique" if @fees.size != fees.size
       @proration = proration
       @magazine = magazine
-      @branches = branches
+      @subscription_groups = subscription_groups
       @donations = donations
       @default_level = default_level
     end
@@ -29,11 +29,13 @@ module RadiantMembershipManager
     # the magazine alone, with no level or add-ons, if the organisation
     # offers that. complimentary_magazine: a reader who gets it free.
     # contribution: an amount for the organisation's fund, when it takes
-    # them, or nil. main_branch, branches, action_groups: keys, when it has
-    # branches. paid_branch_life_member: their main branch's levy is free.
+    # them, or nil. main_group: the id of the member's main group, when the
+    # organisation has main groups; groups: the ids of their other
+    # subscription groups. main_group_levy_waived and group_levies_waived:
+    # what their special cases mean for those levies (Organisation#pricing_for).
     def quote(term:, level: nil, add_ons: [], life_member: false, products: {},
               magazine: nil, magazine_only: false, complimentary_magazine: false,
-              main_branch: nil, branches: [], action_groups: [], paid_branch_life_member: false, contribution: nil)
+              main_group: nil, groups: [], main_group_levy_waived: false, group_levies_waived: false, contribution: nil)
       years = proration.years(term.begins_on, term.expires_on)
       draft = OrderDraft.new
       if magazine_only
@@ -43,15 +45,15 @@ module RadiantMembershipManager
         draft.add(fee_line(find_level(level || default_level), years, life_member))
         (required_add_ons + find_add_ons(add_ons)).each do |fee|
           line = fee_line(fee, years, life_member)
-          line = self.branches.admin_levy_line(line, main_branch) if self.branches && fee.key == self.branches.admin_levy
+          line = subscription_groups.admin_levy_line(line, main_group) if subscription_groups && fee.key == subscription_groups.admin_levy
           draft.add(line)
         end
       end
-      if self.branches && !magazine_only
-        self.branches.lines(years:, main: main_branch, branches:, action_groups:, life_member:, paid_branch_life_member:)
-                     .each { |line| draft.add(line) }
-      elsif main_branch || branches.any? || action_groups.any?
-        raise InvalidChoice, "there are no branches"
+      if subscription_groups && !magazine_only
+        subscription_groups.lines(years:, main: main_group, groups:, life_member:, main_group_levy_waived:, group_levies_waived:)
+                           .each { |line| draft.add(line) }
+      elsif main_group || groups.any?
+        raise InvalidChoice, "there are no subscription groups"
       end
       if self.donations
         line = self.donations.line(contribution)

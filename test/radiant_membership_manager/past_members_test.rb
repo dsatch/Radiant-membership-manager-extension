@@ -16,18 +16,18 @@ class PastMembersTest < Minitest::Test
 
   ORG = { "membership.name" => "New Zealand Farm Forestry Association Inc.", "membership.short_name" => "NZFFA",
           "membership.website" => "https://www.nzffa.org.nz", "membership.sender_email" => "noreply@nzffa.org.nz",
-          "membership.secretary_group_id" => "219", "membership.subscriptions_group_id" => "100" }.freeze
+          "membership.secretary_group_id" => "219", "membership.members_group_id" => "232" }.freeze
 
-  # The same groups arranged below a Subscriptions group (100), at three
-  # depths: Branches (101) holds the branch groups, which are
-  # grandchildren of Subscriptions; Action groups (102) holds two; the
-  # rest are its children.
+  # The same groups arranged below NZFFA's members group (232, its old
+  # "full membership" group), at three depths: Branches (101) holds the
+  # branch groups, which are grandchildren of the members group; Action
+  # groups (102) holds two; the rest are its children.
   TREE = Groups.new(
-    [{ id: 100, name: "Subscriptions" }, { id: 101, name: "Branches", ancestry: "100", position: 1 },
-     { id: 102, name: "Action groups", ancestry: "100", position: 2 },
-     *(OLD_IDS.select { _1 < 40 }.map { { id: _1, name: "Branch #{_1}", ancestry: "100/101", position: _1 } }),
-     { id: 201, name: "Action 201", ancestry: "100/102" }, { id: 217, name: "Action 217", ancestry: "100/102" },
-     *([80, 209, 211, 221, 225, 229, 230, 232].map { { id: _1, name: "Group #{_1}", ancestry: "100", position: 3 } }),
+    [{ id: 232, name: "Members" }, { id: 101, name: "Branches", ancestry: "232", position: 1 },
+     { id: 102, name: "Action groups", ancestry: "232", position: 2 },
+     *(OLD_IDS.select { _1 < 40 }.map { { id: _1, name: "Branch #{_1}", ancestry: "232/101", position: _1 } }),
+     { id: 201, name: "Action 201", ancestry: "232/102" }, { id: 217, name: "Action 217", ancestry: "232/102" },
+     *([80, 209, 211, 221, 225, 229, 230].map { { id: _1, name: "Group #{_1}", ancestry: "232", position: 3 } }),
      { id: 237, name: "Past members" }, { id: 240, name: "Postal mail" }].map { Groups::Group.new(**_1) }
   )
 
@@ -125,8 +125,9 @@ class PastMembersTest < Minitest::Test
     assert_equal [nil, nil], new[3].values_at(2, 4), "no surname, no subscription"
   end
 
-  def test_every_group_below_the_subscriptions_group_and_no_other
-    assert_equal OLD_IDS.sort, (report.member_only_group_ids - [101, 102]).sort, "the same groups, plus the two holder groups"
+  def test_the_members_group_every_group_below_it_and_no_other
+    assert_equal OLD_IDS.sort, (report.member_only_group_ids - [101, 102]).sort,
+                 "the same groups, the members group itself included, plus the two holder groups"
     old = File.read(File.join(OLD, "admin_reports_controller.rb"))
     assert_includes old, "subscription_group_ids = [#{OLD_IDS.join(', ')}]"
     refute_includes report.member_only_group_ids, 237, "past members stays outside"
@@ -138,6 +139,6 @@ class PastMembersTest < Minitest::Test
     assert_match(/\Aattachment; filename="nzffa_past_members_no_subscription_\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d"\.csv\z/,
                  old_report["disposition"])
     assert_equal "nzffa_past_members_no_subscription_2026-12-14.csv", report.filename(on: d("2026-12-14"))
-    assert_raises(ArgumentError) { report(ORG.merge("membership.subscriptions_group_id" => nil)) }
+    assert_raises(ArgumentError) { report(ORG.merge("membership.members_group_id" => nil)) }
   end
 end

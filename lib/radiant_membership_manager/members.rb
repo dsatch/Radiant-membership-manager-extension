@@ -9,9 +9,9 @@ module RadiantMembershipManager
   # and the ReaderMixin methods behind its columns.
   class Members
     # What the report needs from a reader's active subscription: the main
-    # branch's group id, and the subscription's group ids.
-    ActiveSubscription = Data.define(:main_branch_group_id, :group_ids) do
-      def initialize(main_branch_group_id: nil, group_ids: []) = super
+    # group's id, and the subscription's group ids.
+    ActiveSubscription = Data.define(:main_group_id, :group_ids) do
+      def initialize(main_group_id: nil, group_ids: []) = super
     end
 
     # A reader (a Reports::Subscriber), their active subscription (nil if
@@ -21,32 +21,30 @@ module RadiantMembershipManager
       def initialize(reader:, active_subscription: nil, subscriptions: []) = super
     end
 
-    BRANCH_COLUMNS = %w[main_branch_group_id associated_branch_group_ids_string action_group_group_ids_string].freeze
     STATUSES = ["member", "non-renewed member", "past member"].freeze
 
-    attr_reader :organisation, :branches, :magazine_group_ids, :groups
+    attr_reader :organisation, :magazine_group_ids, :groups
 
-    # branches: the organisation's branches and action groups (Branch), in
-    # their groups' order. magazine_group_ids: the magazine tiers' groups.
-    # groups: the reader groups (Groups), for the member roles and
+    # magazine_group_ids: the magazine tiers' groups. groups: the reader
+    # groups (Groups), for the subscription groups, member roles and
     # newsletters below their parent groups.
-    def initialize(organisation:, branches: [], magazine_group_ids: [], groups: Groups.new)
+    def initialize(organisation:, magazine_group_ids: [], groups: Groups.new)
       @organisation = organisation
-      @branches = branches.to_a
       @magazine_group_ids = magazine_group_ids.to_a.freeze
       @groups = groups
     end
 
     # The columns: NZFFA's, with the member number's heading as in the
-    # other reports and the Tree Grower groups as the magazine's; the
-    # branch columns only when branches are switched on, and the
-    # magazine's only when the magazine is. Added, as Dean decided: the
-    # membership status, a yes/no column for each special case and each
-    # newsletter.
+    # other reports and the Tree Grower groups as the magazine's, and the
+    # magazine's only when the magazine is on. NZFFA's three branch columns
+    # become, as Dean decided, the main group's (when the organisation has
+    # main groups) and one for each heading of subscription groups, such as
+    # branches_group_ids. Added, as Dean decided: the membership status, a
+    # yes/no column for each special case and each newsletter.
     def columns
       [*%w[id membership_id forename surname email phone mobile fax post_line1 post_line2 post_city post_province
            post_country postcode],
-       *(BRANCH_COLUMNS if organisation.branches?),
+       *subscription_group_columns.keys,
        "status", "special_cases", *special_case_columns.keys, "identifiers", "bank_account_number",
        *("magazine_group_ids" if organisation.magazine?),
        *newsletter_columns.keys,
@@ -70,7 +68,7 @@ module RadiantMembershipManager
 
     # A member's status: "member" with an active subscription. Otherwise,
     # for a reader still in the past members or non-renewed members group,
-    # or still in a member-only group (their subscription has expired but
+    # or still in the members group or one below it (their subscription has expired but
     # the "Re-apply subscription groups" button hasn't yet moved them), it's
     # worked out from their subscriptions by the button's rules, so it's
     # always current: "non-renewed member" if a subscription expired last
@@ -89,10 +87,10 @@ module RadiantMembershipManager
     end
 
     # The groups that keep a former member's status: the past members and
-    # non-renewed members groups, and every member-only group.
+    # non-renewed members groups, the members group and every group below it.
     def status_group_ids
       @status_group_ids ||= [organisation.past_members_group_id, organisation.non_renewed_members_group_id,
-                             *groups.ids_below(organisation.subscriptions_group_id)].compact
+                             organisation.members_group_id, *groups.ids_below(organisation.members_group_id)].compact
     end
 
     # The member roles' groups: the secretaries' and every group below the
@@ -112,7 +110,7 @@ module RadiantMembershipManager
       cases = r.special_cases.to_s.split(" ")
       [r.id, r.membership_id, r.forename, r.surname, r.email, r.phone, r.mobile, r.fax, r.post_line1, r.post_line2,
        r.post_city, r.post_province, r.post_country, r.postcode,
-       *(branch_values(member) if organisation.branches?),
+       *subscription_group_values(member),
        status, r.special_cases, *special_case_columns.values.map { |code| cases.include?(code).to_s },
        ids_in(r.group_ids, role_group_ids), r.bank_account_number,
        *(ids_in(r.group_ids, magazine_group_ids) if organisation.magazine?),
@@ -120,22 +118,34 @@ module RadiantMembershipManager
        r.disallow_renewal_mails]
     end
 
-    # As before, blank without an active subscription. With one: the main
-    # branch's group; the marketplace's groups the subscription includes
-    # (the old FFT marketplace group), then its branches' groups; and the
-    # marketplace's groups again, then the action groups the reader (not
-    # the subscription) is in. Branch and action groups are in the order
-    # the branches are given (the old report's was the groups' position).
-    def branch_values(member)
-      sub = member.active_subscription
-      return [nil, nil, nil] unless sub
-      marketplace = organisation.marketplace_group_ids.select { |id| sub.group_ids.include?(id) }
-      branch_ids = group_ids_of(:branch?).select { |id| sub.group_ids.include?(id) }
-      action_ids = group_ids_of(:action_group?).select { |id| member.reader.group_ids.include?(id) }
-      [sub.main_branch_group_id, (marketplace + branch_ids).join(" "), (marketplace + action_ids).join(" ")]
+    # heading => group ids, for the main group (when the organisation has
+    # them) and each heading of subscription groups, in tree order: the
+    # groups below the members group with no groups below them, apart from
+    # the magazine's, under the group above each (or the group itself,
+    # directly below the members group). None without a members group.
+    def subscription_group_columns
+      @subscription_group_columns ||= organisation.members_group_id ? group_columns(organisation.members_group_id) : {}
     end
 
-    def group_ids_of(kind) = branches.select(&kind).filter_map(&:group_id)
+    def group_columns(members)
+      joinable = SubscriptionGroups.joinable_groups(groups, members, magazine_group_ids)
+      sections = joinable.group_by { |g| g.parent_id == members ? g : groups.parent(g) }
+      main = organisation.main_group? ? { "main_group_id" => nil } : {}
+      main.merge(sections.to_h { |heading, gs| ["#{Reports.slug(heading.name)}_group_ids", gs.map(&:id)] })
+    end
+
+    # As before, blank without an active subscription. With one: its main
+    # group, and its groups under each heading, in tree order. (NZFFA's
+    # old columns put the marketplace groups first in both lists, took
+    # action groups from the reader rather than the subscription, and
+    # ordered groups by position.)
+    def subscription_group_values(member)
+      sub = member.active_subscription
+      subscription_group_columns.map do |heading, ids|
+        next unless sub
+        heading == "main_group_id" ? sub.main_group_id : (ids & sub.group_ids).join(" ")
+      end
+    end
 
     # The reader's groups among these, in the reader's order, separated by
     # spaces, as before.

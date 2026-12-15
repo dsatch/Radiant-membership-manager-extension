@@ -7,7 +7,7 @@ class XeroTest < Minitest::Test
 
   def draft(term)
     Surcharge.new(rate: "0.023", account_code: "6-1180")
-      .apply(calculator.quote(term:, level: "medium", add_ons: ["marketplace"]))
+      .apply(calculator.quote(term:, level: "medium", add_ons: ["directory"]))
   end
 
   def test_an_invoice_for_this_year
@@ -17,7 +17,7 @@ class XeroTest < Minitest::Test
                  [invoice.type, invoice.status, invoice.line_amount_types, invoice.invoice_number, invoice.reference, invoice.contact.contact_id]
     assert_equal [d("2026-06-10"), d("2026-07-10")], [invoice.date, invoice.due_date]
     assert_equal [["Medium business", "4-1402", 100], ["Admin levy", "4-1000", 34],
-                  ["Marketplace listing", "4-1500", 60], ["Credit card surcharge", "6-1180", BigDecimal("4.46")]],
+                  ["Directory listing", "4-1500", 60], ["Credit card surcharge", "6-1180", BigDecimal("4.46")]],
                  invoice.line_items.map { |item| [item.description, item.account_code, item.unit_amount] }
     assert_equal [1], invoice.line_items.map(&:quantity).uniq
   end

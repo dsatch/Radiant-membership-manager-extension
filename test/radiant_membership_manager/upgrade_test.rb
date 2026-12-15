@@ -22,8 +22,8 @@ class UpgradeTest < Minitest::Test
 
   def test_on_the_first_day_everything_unchanged_cancels
     draft = @upgrade.quote(current_lines: @paid, current_term: @year, on: d("2026-01-01"),
-                           term: @year, level: "medium", add_ons: ["marketplace"])
-    assert_equal({ "medium" => 100, "marketplace" => 60, "small" => -50 }, amounts(draft))
+                           term: @year, level: "medium", add_ons: ["directory"])
+    assert_equal({ "medium" => 100, "directory" => 60, "small" => -50 }, amounts(draft))
     assert_equal 110, draft.total
   end
 

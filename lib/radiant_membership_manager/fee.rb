@@ -6,7 +6,7 @@ module RadiantMembershipManager
   #
   # A member chooses exactly one level (Specialty Timbers' small, medium
   # and large business sizes, say). Add-ons are extra: optional ones the
-  # member ticks (a marketplace listing), required ones everyone pays (an
+  # member ticks (a printed directory), required ones everyone pays (an
   # admin levy). A required add-on can be waived for life members.
   #
   # account_codes: { current: "4-1400", advance: "2-3350" }. Advance is for

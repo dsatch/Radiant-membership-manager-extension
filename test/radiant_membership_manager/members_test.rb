@@ -12,17 +12,18 @@ class MembersTest < Minitest::Test
   Active = Members::ActiveSubscription
 
   # The secretaries' group, a member roles group holding NZFFA's officers
-  # (Councillors two levels down, under Council), a newsletters group, a
-  # subscriptions group holding the branches and action groups, and the
-  # status groups, as NZFFA would arrange them.
+  # (Councillors two levels down, under Council), a newsletters group, the
+  # members group (NZFFA's 232) holding the branches, action groups,
+  # marketplace and magazine groups, and the status groups, as NZFFA would
+  # arrange them, with main groups.
   ORG = { "membership.name" => "New Zealand Farm Forestry Association Inc.", "membership.short_name" => "NZFFA",
           "membership.website" => "https://www.nzffa.org.nz", "membership.sender_email" => "noreply@nzffa.org.nz",
           "membership.secretary_group_id" => "219", "membership.roles_group_id" => "500",
           "membership.newsletters_group_id" => "600", "membership.past_members_group_id" => "237",
-          "membership.non_renewed_members_group_id" => "238", "membership.subscriptions_group_id" => "100",
+          "membership.non_renewed_members_group_id" => "238", "membership.members_group_id" => "232",
           "membership.special_cases" => "Life member = 107\nBranch life member = 101\nPaid branch life member = 111\n" \
                                         "Complimentary magazine = 102\nDirect debit = 204\nOlsens = 110\nOptions only = 900",
-          "membership.features.branches?" => "true", "membership.features.magazine?" => "true",
+          "membership.features.main_group?" => "true", "membership.features.magazine?" => "true",
           "membership.magazine.member_price" => "50", "membership.magazine.member_account_code" => "200",
           "marketplace.member_group_ids" => "229, 900" }.freeze
 
@@ -36,11 +37,12 @@ class MembersTest < Minitest::Test
     { id: 600, name: "Newsletters" }, { id: 230, name: "FFT newsletter", ancestry: "600", position: 2 },
     { id: 211, name: "NZFFA members newsletter", ancestry: "600", position: 1 },
     { id: 255, name: "Small-scale forest grower newsletter", ancestry: "600", position: 3 },
-    { id: 100, name: "Subscriptions" }, { id: 101, name: "Branches", ancestry: "100", position: 1 },
-    { id: 102, name: "Action groups", ancestry: "100", position: 2 },
-    *[11, 12, 13].map { { id: _1, name: "Branch #{_1}", ancestry: "100/101" } },
-    *[301, 302].map { { id: _1, name: "Action group #{_1}", ancestry: "100/102" } },
-    *[229, 80, 81, 82].map { { id: _1, name: "Group #{_1}", ancestry: "100", position: 3 } }
+    { id: 232, name: "Members" }, { id: 101, name: "Branches", ancestry: "232", position: 1 },
+    { id: 102, name: "Action groups", ancestry: "232", position: 2 },
+    *{ 12 => 1, 13 => 2, 11 => 3 }.map { |id, pos| { id:, name: "Branch #{id}", ancestry: "232/101", position: pos } },
+    *{ 302 => 4, 301 => 5 }.map { |id, pos| { id:, name: "Action group #{id}", ancestry: "232/102", position: pos } },
+    { id: 229, name: "Farm Forestry Timbers", ancestry: "232", position: 3 },
+    *[80, 81, 82].map { { id: _1, name: "Magazine #{_1}", ancestry: "232", position: 4 } }
   ].map { Groups::Group.new(**_1) })
 
   # The identifier groups NZFFA's old report had in its code but that now
@@ -53,6 +55,10 @@ class MembersTest < Minitest::Test
   ADDED = %w[status life_member branch_life_member paid_branch_life_member complimentary_magazine direct_debit olsens
              options_only nzffa_members_newsletter fft_newsletter small_scale_forest_grower_newsletter].freeze
 
+  # The marketplace group's own column, new: NZFFA's old report put it at
+  # the start of both branch columns instead.
+  MARKETPLACE_COLUMN = "farm_forestry_timbers_group_ids"
+
   ON = Date.new(2026, 12, 14)
 
   # Groups: id => [position, kind]. Branches 11-13 and action groups
@@ -60,21 +66,18 @@ class MembersTest < Minitest::Test
   GROUPS = { 11 => [3, "branch"], 12 => [1, "branch"], 13 => [2, "branch"], 301 => [5, "action"], 302 => [4, "action"],
              229 => [9, "fft"] }.freeze
 
-  # The branches as the engine would give them: in their groups' order.
-  BRANCHES = GROUPS.select { |_, (_, kind)| %w[branch action].include?(kind) }.sort_by { |_, (pos, _)| pos }.map do |id, (_, kind)|
-    Branch.new(key: "g#{id}", name: "Group #{id}", kind: kind == "branch" ? :branch : :action_group, group_id: id)
-  end
-
   # Readers, in name order: id, member number, forename, surname, email,
   # phone, mobile, fax, address lines, city, province, country, postcode,
   # special cases, bank account, renewal opt-out, group ids, and the
-  # active subscription as [main branch group, group ids] (nil: none).
+  # active subscription as [main branch group, group ids] (nil: none). The
+  # subscriptions include the action groups their readers are in, which the
+  # old report took from the reader.
   READERS = [
     [31, "3001", "Aroha", "Ngata", "aroha@example.org", "04 555 0101", "021 555 0101", "04 555 0102", "12 Rata St", "Kelburn",
      "Wellington", "Wellington", "New Zealand", "6012", "107 204", "12-3456-7890123-00", true,
-     [229, 302, 301, 80, 219, 237, 999], [11, [11, 229, 12]]],
+     [229, 302, 301, 80, 219, 237, 999], [11, [11, 229, 12, 302, 301]]],
     [32, "3002", "Bea", "Smith, Jr", nil, nil, nil, nil, "PO Box 5, \"Rural\"", nil, "Gore", nil, "New Zealand", "9710",
-     nil, nil, false, [301, 203, 211], [13, [13]]],
+     nil, nil, false, [301, 203, 211], [13, [13, 301]]],
     [33, "3003", "Cam", "O'Neil", "cam@example.org", nil, nil, nil, "1 Main Rd", nil, "Perth", "WA", "Australia", "6000",
      "900 1107", nil, nil, [12, 302, 81, 204, 80], nil],
     [34, nil, "Dee", "Lee", "dee@example.org", nil, nil, nil, "2 Side St", nil, "Nelson", nil, "New Zealand", "7010",
@@ -180,25 +183,33 @@ class MembersTest < Minitest::Test
                               post_line1: l1, post_line2: l2, post_city: city, post_province: prov, post_country: country,
                               postcode: code, special_cases: special, bank_account_number: bank,
                               disallow_renewal_mails: optout, group_ids: groups)
-      Member.new(reader:, active_subscription: active && Active.new(main_branch_group_id: active[0], group_ids: active[1]),
+      Member.new(reader:, active_subscription: active && Active.new(main_group_id: active[0], group_ids: active[1]),
                  subscriptions: subs(SUBSCRIPTIONS.fetch(id, [])))
     end
   end
 
-  def report(settings = ORG, kind: Members) = kind.new(organisation: Organisation.from_settings(settings), branches: BRANCHES,
+  def report(settings = ORG, kind: Members) = kind.new(organisation: Organisation.from_settings(settings),
                                                        magazine_group_ids: [80, 81, 82], groups: TREE)
 
-  RENAMED = { "nzffa_membership_id" => "membership_id", "tree_grower_group_ids" => "magazine_group_ids" }.freeze
+  RENAMED = { "nzffa_membership_id" => "membership_id", "tree_grower_group_ids" => "magazine_group_ids",
+              "main_branch_group_id" => "main_group_id", "associated_branch_group_ids_string" => "branches_group_ids",
+              "action_group_group_ids_string" => "action_groups_group_ids" }.freeze
 
   # The new rows without the added columns, and the old rows with the
-  # headings renamed and the identifiers that are no longer roles left out.
+  # headings renamed, the identifiers that are no longer roles left out,
+  # and the marketplace group (now its own column) left out of the branch
+  # and action group columns.
   def comparable(old_csv, new_rows)
-    keep = new_rows.first.each_index.reject { ADDED.include?(new_rows.first[_1]) }
+    keep = new_rows.first.each_index.reject { (ADDED + [MARKETPLACE_COLUMN]).include?(new_rows.first[_1]) }
     old = CSV.parse(old_csv, col_sep: "\t")
     at = old.first.index("identifiers")
+    lists = old.first.each_index.select { %w[associated_branch_group_ids_string action_group_group_ids_string].include?(old.first[_1]) }
     old = old.map.with_index do |row, i|
       row = row.dup
-      row[at] = (row[at].split(" ") - NOT_ROLES).join(" ") if i.positive?
+      if i.positive?
+        row[at] = (row[at].split(" ") - NOT_ROLES).join(" ")
+        lists.each { |c| row[c] = (row[c].split(" ") - %w[229]).join(" ") if row[c] }
+      end
       i.zero? ? row.map { RENAMED.fetch(_1, _1) } : row
     end
     [old, new_rows.map { _1.values_at(*keep) }]
@@ -211,12 +222,13 @@ class MembersTest < Minitest::Test
     old, kept = comparable(old_report["csv"], new)
     assert_equal old.first, kept.first, "only the added columns and the renamed headings differ"
     assert_equal old.drop(1), kept.drop(1)
-    assert_equal ["11", "229 12 11", "229 302 301", "219", "80", "true"],
-                 cells(new, 31, "main_branch_group_id", "associated_branch_group_ids_string", "action_group_group_ids_string",
-                       "identifiers", "magazine_group_ids", "disallow_renewal_mails")
-    assert_equal [nil, nil, nil, "", "81 80"], cells(new, 33, *Members::BRANCH_COLUMNS, "identifiers", "magazine_group_ids"),
+    group_columns = ["main_group_id", "branches_group_ids", "action_groups_group_ids", MARKETPLACE_COLUMN]
+    assert_equal group_columns, new.first & group_columns, "in the tree's order"
+    assert_equal ["11", "12 11", "302 301", "229", "219", "80", "true"],
+                 cells(new, 31, *group_columns, "identifiers", "magazine_group_ids", "disallow_renewal_mails")
+    assert_equal [nil, nil, nil, nil, "", "81 80"], cells(new, 33, *group_columns, "identifiers", "magazine_group_ids"),
                  "no active subscription; group 204 is no longer an identifier"
-    assert_equal [nil, "", "", ""], cells(new, 34, *Members::BRANCH_COLUMNS, "identifiers")
+    assert_equal [nil, "", "", "", ""], cells(new, 34, *group_columns, "identifiers")
   end
 
   def test_the_added_columns
@@ -249,6 +261,7 @@ class MembersTest < Minitest::Test
     assert_equal "past member", status.([[1, "2024-01-01", "2025-01-01", "2024-01-01"]], groups: [237]), "the button's query left out 1 January"
     assert_equal "past member", status.(long_ago, groups: [237])
     assert_equal "past member", status.(long_ago, groups: [12]), "expired, not yet moved by the button: still in a branch group"
+    assert_equal "past member", status.(long_ago, groups: [232]), "or still in the members group itself"
     assert_equal "non-renewed member", status.(last_year, groups: [101]), "a holder group below Subscriptions counts too"
     assert_nil status.(long_ago), "resigned: staff took them out of the status and member-only groups"
     assert_nil status.(last_year, groups: [211, 999]), "a newsletter isn't a member-only group"
@@ -276,11 +289,19 @@ class MembersTest < Minitest::Test
     assert_includes report.csv(members, on: ON).lines[2], "\"PO Box 5, \"\"Rural\"\"\"", "commas, quoted"
   end
 
-  def test_any_of_the_marketplace_groups
-    m = members([READERS.first.dup.tap { _1[-1] = [11, [11, 900]] }])
-    assert_equal [11, "900 11", "900 302 301"], cells(report.rows(m, on: ON), 31, *Members::BRANCH_COLUMNS)
-    no_market = ORG.merge("marketplace.member_group_ids" => nil)
-    assert_equal [11, "12 11", "302 301"], cells(report(no_market).rows(members, on: ON), 31, *Members::BRANCH_COLUMNS)
+  def test_the_subscription_groups_columns_follow_the_tree
+    m = members([READERS.first.dup.tap { _1[-1] = [229, [229, 13]] }])
+    assert_equal [229, "13", "", "229"], cells(report.rows(m, on: ON), 31, "main_group_id", "branches_group_ids",
+                                               "action_groups_group_ids", MARKETPLACE_COLUMN), "the marketplace group can be the main group"
+    tree = Groups.new([{ id: 232, name: "Members" }, { id: 7, name: "Regions", ancestry: "232" },
+                       { id: 8, name: "North", ancestry: "232/7" }, { id: 9, name: "Marketplace", ancestry: "232" },
+                       { id: 229, name: "Farm Forestry Timbers", ancestry: "232/9" }, { id: 900, name: "Specialty Timbers", ancestry: "232/9" }]
+                      .map { Groups::Group.new(**_1) })
+    r = Members.new(organisation: Organisation.from_settings(ORG.merge("membership.features.main_group?" => "false")), groups: tree)
+    rows = r.rows(members([READERS.first.dup.tap { _1[-1] = [nil, [900, 8, 229]] }]), on: ON)
+    assert_equal %w[regions_group_ids marketplace_group_ids], rows.first & %w[main_group_id regions_group_ids marketplace_group_ids],
+                 "a heading for each group above, no main group column"
+    assert_equal ["8", "229 900"], cells(rows, 31, "regions_group_ids", "marketplace_group_ids")
   end
 
   def test_another_organisations_roles_special_cases_and_newsletters
@@ -295,10 +316,11 @@ class MembersTest < Minitest::Test
     refute_includes rows.first, "life_member"
   end
 
-  def test_branch_and_magazine_columns_only_when_switched_on
-    off = ORG.merge("membership.features.branches?" => "false", "membership.features.magazine?" => "false")
+  def test_subscription_group_and_magazine_columns_only_when_set
+    off = ORG.merge("membership.members_group_id" => nil, "membership.features.main_group?" => "false", "membership.features.magazine?" => "false")
     r = report(off)
-    refute_includes r.columns, "main_branch_group_id"
+    refute_includes r.columns, "main_group_id"
+    refute_includes r.columns, "branches_group_ids"
     refute_includes r.columns, "magazine_group_ids"
     rows = r.rows(members, on: ON)
     assert_equal [r.columns.size], rows.map(&:size).uniq
@@ -320,8 +342,8 @@ class MembersTest < Minitest::Test
     assert_equal "nzffa_members_w_subscription_renewal_optout_2026-12-14.csv", report(kind: RenewalOptouts).filename(on: d("2026-12-14"))
   end
 
-  def test_renewal_optouts_without_branches_or_the_magazine
-    off = ORG.merge("membership.features.branches?" => "false", "membership.features.magazine?" => "false")
+  def test_renewal_optouts_without_subscription_groups_or_the_magazine
+    off = ORG.merge("membership.members_group_id" => nil, "membership.features.main_group?" => "false", "membership.features.magazine?" => "false")
     r = report(off, kind: RenewalOptouts)
     assert_equal %w[nzffa_members_newsletter fft_newsletter small_scale_forest_grower_newsletter], r.columns.last(3)
     rows = r.rows(members, on: ON)

@@ -4,15 +4,16 @@ require "radiant_membership_manager/members"
 
 module RadiantMembershipManager
   # The past members report: readers with no active subscription who are
-  # still in a member-only group, so keep access they no longer pay for,
+  # still in the members group or a group below it, so keep access they no
+  # longer pay for,
   # with the expiry date of their last subscription. Ported from NZFFA's
   # Admin::ReportsController#past_members_no_subscription (bf0b6f3, in the
   # extension since its 2015 import).
   #
-  # The member-only groups are every group below the subscriptions group
-  # (membership.subscriptions_group_id), at any depth, as Dean decided;
-  # the old report had 36 group ids in its code. The engine offers the
-  # report only when that setting is set.
+  # The member-only groups are the members group (membership.members_group_id)
+  # and every group below it, at any depth, as Dean decided; the old report
+  # had 36 group ids in its code, NZFFA's members group (232) among them.
+  # The engine offers the report only when that setting is set.
   class PastMembers
     COLUMNS = %w[id membership_id name email expired_on group_ids].freeze
 
@@ -20,12 +21,12 @@ module RadiantMembershipManager
 
     # groups: the reader groups (Groups).
     def initialize(organisation:, groups:)
-      raise ArgumentError, "the past members report needs the subscriptions group" unless organisation.subscriptions_group_id
+      raise ArgumentError, "the past members report needs the members group" unless organisation.members_group_id
       @organisation = organisation
       @groups = groups
     end
 
-    def member_only_group_ids = groups.ids_below(organisation.subscriptions_group_id)
+    def member_only_group_ids = [organisation.members_group_id, *groups.ids_below(organisation.members_group_id)]
 
     # As before: every reader given (Members::Member) without an active
     # subscription who is in any member-only group, in the order given

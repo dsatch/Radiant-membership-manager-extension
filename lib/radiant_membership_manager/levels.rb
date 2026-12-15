@@ -1,8 +1,8 @@
 module RadiantMembershipManager
   # A membership level or add-on as admins will manage it: one record each,
   # replacing the levies written into settings and code (NZFFA's forest
-  # sizes, Specialty Timbers' business sizes, the admin and marketplace
-  # levies). Each has its own price and Xero account codes.
+  # sizes, Specialty Timbers' business sizes, the admin levy). Each has
+  # its own price and Xero account codes.
   #
   # The description says who the level is for, such as "Forest of 11 to
   # 40 hectares" or "Business with 6 to 20 staff", on the membership form.
@@ -67,16 +67,16 @@ module RadiantMembershipManager
       problems
     end
 
-    attr_reader :magazine, :branches, :donations
+    attr_reader :magazine, :subscription_groups, :donations
 
-    # magazine: a Magazine, and branches: Branches, when the organisation
-    # has them.
-    def initialize(levels, multiple_levels: false, magazine: nil, branches: nil, donations: nil)
+    # magazine: a Magazine, and subscription_groups: SubscriptionGroups,
+    # when the organisation has them.
+    def initialize(levels, multiple_levels: false, magazine: nil, subscription_groups: nil, donations: nil)
       problems = self.class.errors(levels, multiple_levels:)
       raise Invalid, problems if problems.any?
       @multiple_levels = multiple_levels
       @magazine = magazine
-      @branches = branches
+      @subscription_groups = subscription_groups
       @donations = donations
       @levels = levels.sort_by { |level| [level.position, level.key] }.freeze
     end
@@ -93,7 +93,7 @@ module RadiantMembershipManager
 
     # Prices new subscriptions from the levels and add-ons on offer.
     def calculator(proration: Proration::Quarterly.new)
-      PriceCalculator.new(fees: offered.map(&:to_fee), proration:, magazine:, branches:, donations:,
+      PriceCalculator.new(fees: offered.map(&:to_fee), proration:, magazine:, subscription_groups:, donations:,
                           default_level: (offered_levels.first.key unless multiple_levels?))
     end
   end

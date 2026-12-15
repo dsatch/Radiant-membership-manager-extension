@@ -6,7 +6,7 @@ module RadiantMembershipManager
   # Settings name parent groups (the subscriptions, member roles and
   # newsletters groups); every group below one, at any depth, belongs to
   # it. So an organisation can arrange and name them as it likes, such as
-  # Subscriptions > Branches > each branch.
+  # Members > Branches > each branch.
   class Groups
     include Enumerable
 
@@ -34,6 +34,10 @@ module RadiantMembershipManager
     end
 
     def ids_below(id) = below(id).map(&:id)
+
+    def find(id) = @groups.find { |g| g.id == id }
+    def parent(group) = group.parent_id && find(group.parent_id)
+    def leaf?(group) = children(group.id).empty?
 
     private
 

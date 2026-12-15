@@ -18,7 +18,7 @@ class OrganisationTest < Minitest::Test
     "membership.placeholder_email_domain" => "example.org",
     "membership.surcharge_percent" => "2.3",
     "membership.financial_year_end" => "03-31",
-    "membership.features.branches?" => "true"
+    "membership.features.main_group?" => "true", "membership.members_group_id" => "232"
   }.freeze
 
   def org(changes = {}) = Organisation.from_settings(SETTINGS.merge(changes))
@@ -69,7 +69,7 @@ class OrganisationTest < Minitest::Test
 
   def test_features_are_off_unless_switched_on
     o = org
-    assert o.feature?(:branches)
+    assert o.feature?(:main_group)
     refute o.levels?, "one level unless switched on"
     refute o.magazine?
     refute o.feature?(:donations)
@@ -87,11 +87,34 @@ class OrganisationTest < Minitest::Test
     refute org("membership.placeholder_email_domain" => "a.b").placeholder_email?("1@axb"), "the dot is a dot"
   end
 
-  def test_branches_settings
-    assert_equal({ tracking_category: "Branch", action_group_tracking_category: "Sub Group" }, org.branches_settings)
-    assert_nil org("membership.features.branches?" => "false").branches_settings
-    branches = RadiantMembershipManager::Branches.new([], **org("membership.branches.tracking_category" => "Region").branches_settings)
-    assert_equal "Region", branches.tracking_category
+  def test_subscription_groups_settings
+    assert_nil org("membership.members_group_id" => nil, "membership.features.main_group?" => "false").subscription_groups_settings,
+               "none without a members group"
+    assert_equal "can't be blank when members choose a main group",
+                 Organisation.errors(SETTINGS.merge("membership.members_group_id" => nil)).to_h["membership.members_group_id"]
+    o = org
+    assert_equal({ members_group_id: 232, main_group: true, tracking_category: "Subscription group" }, o.subscription_groups_settings)
+    assert_equal "main group", o.main_group_label
+    off = org("membership.members_group_id" => "232", "membership.features.main_group?" => "false",
+              "membership.subscription_groups.tracking_category" => "Region", "membership.main_group_label" => "main branch")
+    assert_equal({ members_group_id: 232, main_group: false, tracking_category: "Region" }, off.subscription_groups_settings)
+    assert_equal "main branch", off.main_group_label
+    tree = RadiantMembershipManager::Groups.new([RadiantMembershipManager::Groups::Group.new(id: 232, name: "Members"), RadiantMembershipManager::Groups::Group.new(id: 21, name: "Waikato", ancestry: "232")])
+    groups = RadiantMembershipManager::SubscriptionGroups.new([RadiantMembershipManager::SubscriptionGroup.new(group_id: 21, current_account_code: "1")], tree:, **off.subscription_groups_settings)
+    assert_equal ["Region", false], [groups.tracking_category, groups.main_group]
+  end
+
+  def test_pricing_codes
+    o = org("membership.special_cases" => "Life member = 107\nBranch life member = 101\nPaid branch life member = 111\nNo group levies = 120",
+            "membership.pricing.life_member_codes" => "107 101", "membership.pricing.main_group_levy_waived_codes" => "111",
+            "membership.pricing.group_levies_waived_codes" => "120")
+    assert_equal({ life_member: true, main_group_levy_waived: false, group_levies_waived: false }, o.pricing_for("204 101"))
+    assert_equal({ life_member: false, main_group_levy_waived: true, group_levies_waived: true }, o.pricing_for("111 120"))
+    assert_equal({ life_member: false, main_group_levy_waived: false, group_levies_waived: false }, o.pricing_for("1107"), "whole codes")
+    assert_equal({ life_member: false, main_group_levy_waived: false, group_levies_waived: false }, org.pricing_for("107"), "no codes set")
+    errors = Organisation.errors(SETTINGS.merge("membership.special_cases" => "Life member = 107",
+                                                "membership.pricing.life_member_codes" => "107 101")).to_h
+    assert_equal "has codes that aren't special cases: 101", errors["membership.pricing.life_member_codes"]
   end
 
   def test_magazine_settings
@@ -128,15 +151,16 @@ class OrganisationTest < Minitest::Test
   end
 
   def test_group_settings
-    o = org("membership.roles_group_id" => "300", "membership.subscriptions_group_id" => "100",
+    o = org("membership.roles_group_id" => "300", "membership.members_group_id" => "232",
             "membership.newsletters_group_id" => "400", "membership.past_members_group_id" => "237",
-            "membership.non_renewed_members_group_id" => "238")
-    assert_equal [219, 300, 100, 400, 237, 238],
-                 [o.secretary_group_id, o.roles_group_id, o.subscriptions_group_id, o.newsletters_group_id,
-                  o.past_members_group_id, o.non_renewed_members_group_id]
-    assert_nil org.subscriptions_group_id, "the parent and status groups are optional"
+            "membership.non_renewed_members_group_id" => "238", "membership.resigned_group_id" => "239")
+    assert_equal [219, 300, 232, 400, 237, 238, 239],
+                 [o.secretary_group_id, o.roles_group_id, o.members_group_id, o.newsletters_group_id,
+                  o.past_members_group_id, o.non_renewed_members_group_id, o.resigned_group_id]
+    assert_nil org("membership.members_group_id" => nil, "membership.features.main_group?" => "false").members_group_id,
+               "the parent and status groups are optional"
     assert_nil org.past_members_group_id
-    refute Organisation::SETTINGS.any? { _1.key.include?("resigned") }, "staff take resigned members out of the status groups"
+    assert_nil org.resigned_group_id
   end
 
   def test_special_cases

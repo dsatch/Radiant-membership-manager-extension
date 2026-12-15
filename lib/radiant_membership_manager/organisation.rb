@@ -34,20 +34,31 @@ module RadiantMembershipManager
       Setting.new("membership.roles_group_id", :group_id, nil, false,
                   "The reader group that holds the organisation's other member roles: every group below it, such " \
                   "as Councillors or Treasurers, is a role"),
-      Setting.new("membership.subscriptions_group_id", :group_id, nil, false,
-                  "The reader group that holds the groups a subscription gives: every group below it, at any " \
-                  "depth, such as Branches and each branch, is for members only. Blank leaves the past members " \
-                  "report out"),
+      Setting.new("membership.members_group_id", :group_id, nil, false,
+                  "The members group, such as Members or Subscriptions: every member with an active subscription is " \
+                  "in it, and every group below it, at any depth, is one a subscription can include, such as " \
+                  "Branches and each branch. A group with groups below it is a heading. Blank leaves the past " \
+                  "members report out"),
       Setting.new("membership.newsletters_group_id", :group_id, nil, false,
                   "The reader group that holds the newsletter groups: every group below it is a newsletter readers " \
                   "can opt into"),
       Setting.new("membership.past_members_group_id", :group_id, nil, false,
-                  "The reader group for past members, outside the subscriptions group"),
+                  "The reader group for past members, outside the members group"),
       Setting.new("membership.non_renewed_members_group_id", :group_id, nil, false,
-                  "The reader group for members who didn't renew last year, outside the subscriptions group"),
+                  "The reader group for members who didn't renew last year, outside the members group"),
+      Setting.new("membership.resigned_group_id", :group_id, nil, false,
+                  "The reader group staff add a member to when they resign, outside the members group. Re-applying " \
+                  "subscription groups leaves its readers alone"),
       Setting.new("membership.special_cases", :special_cases, nil, false,
                   "The special cases staff can enter on a reader, one per line as a name and its code, such as " \
                   "Life member = 107 or Complimentary magazine = 102"),
+      Setting.new("membership.pricing.life_member_codes", :codes, nil, false,
+                  "The special cases (codes, separated by spaces) of life members: fees set as free for life members " \
+                  "are free, and so is the main group's levy. Such as 107 101"),
+      Setting.new("membership.pricing.main_group_levy_waived_codes", :codes, nil, false,
+                  "The special cases whose main group's levy alone is free, such as a paid branch life member (111)"),
+      Setting.new("membership.pricing.group_levies_waived_codes", :codes, nil, false,
+                  "Without main groups: the special cases whose subscription groups' levies are all free"),
       Setting.new("membership.reports.group_columns", :group_columns, nil, false,
                   "Extra yes/no columns in the magazine deliveries and expiries reports, one per line as a heading and a " \
                   "reader group's id, such as indigenous_group_member = 209"),
@@ -60,9 +71,12 @@ module RadiantMembershipManager
       Setting.new("membership.surcharge_percent", :percent, "0", true, "The card surcharge on online payments, as a percentage such as 2.3. 0 for none"),
       Setting.new("membership.financial_year_end", :month_day, "12-31", true, "The last day of the financial year, as month-day, such as 03-31"),
       Setting.new("membership.features.levels?", :boolean, "false", true, "Membership levels, such as small, medium and large. Off: there's one level"),
-      Setting.new("membership.features.branches?", :boolean, "false", true, "Branches and action groups, with their levies and admin pages"),
-      Setting.new("membership.branches.tracking_category", :text, "Branch", true, "The Xero tracking category for branch and admin levy lines"),
-      Setting.new("membership.branches.action_group_tracking_category", :text, "Sub Group", true, "The Xero tracking category for action group lines"),
+      Setting.new("membership.features.main_group?", :boolean, "false", true,
+                  "Each member chooses one of their subscription groups as their main group, such as a main branch: " \
+                  "its levy is free for life members, and the admin levy goes to its accounts"),
+      Setting.new("membership.main_group_label", :text, "main group", true, "What a member's main group is called, such as main branch"),
+      Setting.new("membership.subscription_groups.tracking_category", :text, "Subscription group", true,
+                  "The Xero tracking category for subscription group levies and the admin levy, named by group"),
       Setting.new("membership.features.magazine?", :boolean, "false", true, "Magazine subscriptions and deliveries"),
       Setting.new("membership.magazine.name", :text, "Magazine", true, "The magazine's name, as members see it"),
       Setting.new("membership.magazine.member_pricing", :choice, "flat", true,
@@ -82,7 +96,7 @@ module RadiantMembershipManager
       Setting.new("membership.donations.signature_url", :url, nil, false, "An image of the signature for donation receipts")
     ].freeze
 
-    FEATURES = %i[levels branches magazine donations].freeze
+    FEATURES = %i[levels main_group magazine donations].freeze
     MAGAZINE_PRICING = %w[flat tier optional].freeze
     EMAIL = /\A[^@\s,<>]+@[^@\s,<>]+\.[^@\s,<>]+\z/
 
@@ -106,6 +120,17 @@ module RadiantMembershipManager
         next if value.empty?
         message = problem(setting.type, value)
         [setting.key, message] if message
+      end
+      # Main groups are chosen from the groups below the members group.
+      if values["membership.features.main_group?"].to_s.strip == "true" && values["membership.members_group_id"].to_s.strip.empty?
+        problems << ["membership.members_group_id", "can't be blank when members choose a main group"]
+      end
+      # Pricing codes must be special cases.
+      codes = values["membership.special_cases"].to_s.lines.filter_map { |line| line.split("=", 2)[1]&.strip }
+      %w[life_member main_group_levy_waived group_levies_waived].each do |rule|
+        key = "membership.pricing.#{rule}_codes"
+        unknown = values[key].to_s.split - codes
+        problems << [key, "has codes that aren't special cases: #{unknown.join(' ')}"] if unknown.any?
       end
       if values["membership.features.donations?"].to_s.strip == "true"
         problems.concat(Donations.errors(fund_name: values["membership.donations.fund_name"], account_code: values["membership.donations.account_code"]))
@@ -142,6 +167,7 @@ module RadiantMembershipManager
       when :special_cases
         "must be one name and code per line, such as Life member = 107" unless
           value.lines.map(&:strip).reject(&:empty?).all? { |line| line.match?(/\A[^=]*[^=\s][^=]*=\s*\S+\z/) }
+      when :codes then "must be codes separated by spaces" if value.include?(",")
       when :choice then "must be one of #{MAGAZINE_PRICING.join(', ')}" unless MAGAZINE_PRICING.include?(value)
       when :amount then "must be an amount such as 50 or 49.50" unless value.match?(/\A\d+(\.\d{1,2})?\z/)
       when :month_day
@@ -203,13 +229,22 @@ module RadiantMembershipManager
       { fund_name: self[:"donations.fund_name"], account_code: self[:"donations.account_code"],
         signatory: self[:"donations.signatory"], signature_url: self[:"donations.signature_url"] }
     end
-    def branches? = feature?(:branches)
+    def main_group? = feature?(:main_group)
+    def main_group_label = self[:main_group_label]
 
-    # The branches' settings, for Branches. Nil unless branches are on.
-    def branches_settings
-      return unless branches?
-      { tracking_category: self[:"branches.tracking_category"],
-        action_group_tracking_category: self[:"branches.action_group_tracking_category"] }
+    # The settings for SubscriptionGroups. Nil without a members group.
+    def subscription_groups_settings
+      return unless members_group_id
+      { members_group_id:, main_group: main_group?, tracking_category: self[:"subscription_groups.tracking_category"] }
+    end
+
+    # What a reader's special cases (as entered, codes separated by
+    # spaces) mean for pricing, for PriceCalculator#quote.
+    def pricing_for(special_cases)
+      cases = special_cases.to_s.split
+      %i[life_member main_group_levy_waived group_levies_waived].to_h do |rule|
+        [rule, self[:"pricing.#{rule}_codes"].to_s.split.intersect?(cases)]
+      end
     end
     def magazine? = feature?(:magazine)
 
@@ -220,14 +255,16 @@ module RadiantMembershipManager
     def secretary_group_id = Integer(self[:secretary_group_id], 10)
 
     # The parent groups: every group below each is a member role, a
-    # member-only group, or a newsletter. Nil if not set.
+    # subscription group, or a newsletter. Every member is in the members
+    # group itself. Nil if not set.
     def roles_group_id = group_id(:roles_group_id)
-    def subscriptions_group_id = group_id(:subscriptions_group_id)
+    def members_group_id = group_id(:members_group_id)
     def newsletters_group_id = group_id(:newsletters_group_id)
 
-    # The status groups, outside the subscriptions group. Nil if not set.
+    # The status groups, outside the members group. Nil if not set.
     def past_members_group_id = group_id(:past_members_group_id)
     def non_renewed_members_group_id = group_id(:non_renewed_members_group_id)
+    def resigned_group_id = group_id(:resigned_group_id)
 
     # The special cases staff enter on readers: name => code, such as
     # "Life member" => "107".

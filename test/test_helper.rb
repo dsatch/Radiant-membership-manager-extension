@@ -13,7 +13,7 @@ module MembershipFixtures
       Fee.new(key: "large", name: "Large business", annual_price: 200, account_codes: { current: "4-1403", advance: "2-3350" }),
       Fee.new(key: "admin", name: "Admin levy", annual_price: 34, kind: :add_on, required: true,
               waived_for_life_members: true, account_codes: { current: "4-1000", advance: "2-3300" }),
-      Fee.new(key: "marketplace", name: "Marketplace listing", annual_price: 60, kind: :add_on,
+      Fee.new(key: "directory", name: "Directory listing", annual_price: 60, kind: :add_on,
               account_codes: { current: "4-1500", advance: "2-3360" })
     ]
   end
