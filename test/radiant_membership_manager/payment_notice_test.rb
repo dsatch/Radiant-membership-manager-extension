@@ -54,12 +54,13 @@ class PaymentNoticeTest < Minitest::Test
     old = File.read(File.join(OLD, "back_office_mailer.rb"))
     assert_includes old, 'subject    "A member has just paid his subscription renewal online - NZFFA ID #{member.nzffa_membership_id}"'
     assert_includes old, 'subject    "A new member has just paid his registration online - NZFFA ID #{member.nzffa_membership_id}"'
-    renewal = N.new(organisation: organisation("membership.member_id_label" => "NZFFA ID"), kind: :member_renewed_online,
+    # NZFFA's label is "Membership ID", as its old bodies said (Dean, 16 December 2026).
+    renewal = N.new(organisation:, kind: :member_renewed_online,
                     name: "Ann", membership_id: "1234", address: "")
-    assert_equal "A member has just paid their subscription renewal online - NZFFA ID 1234", renewal.subject
-    joined = N.new(organisation: organisation("membership.member_id_label" => "NZFFA ID"), kind: :new_member_paid_registration,
+    assert_equal "A member has just paid their subscription renewal online - Membership ID 1234", renewal.subject
+    joined = N.new(organisation:, kind: :new_member_paid_registration,
                    name: "Ann", membership_id: "1234", address: "")
-    assert_equal "A new member has just paid their registration online - NZFFA ID 1234", joined.subject
+    assert_equal "A new member has just paid their registration online - Membership ID 1234", joined.subject
     assert_equal [["admin@nzffa.org.nz"], "NZFFA <noreply@nzffa.org.nz>"], [renewal.to, renewal.from]
     assert_raises(ArgumentError) { N.new(organisation:, kind: :other, name: "A", membership_id: "1", address: "") }
   end
