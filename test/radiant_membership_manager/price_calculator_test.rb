@@ -44,6 +44,12 @@ class PriceCalculatorTest < Minitest::Test
     draft = calculator.quote(term: Term.year(2026), level: "small", products: { book => 2, Product.new(id: 4, name: "Map", price: 5, account_code: "x") => 0 })
     line = draft.lines.last
     assert_equal [:product, "3", 2, BigDecimal("24.5"), BigDecimal("49")], [line.kind, line.key, line.quantity, line.unit_amount, line.amount]
+    # Charged to the cent, as Dean decided (16 December 2026). NZFFA's
+    # Order#add_extra_products_from_params_hash charged whole dollars,
+    # $24.50 x 2 as $48, on a line named "2x Timber guide (3)".
+    old = File.read(File.expand_path("../legacy/nzffa/order.rb", __dir__))
+    assert_includes old, "amount: (product.price.to_i * actual_amount.to_i))"
+    assert_includes old, 'particular: "#{actual_amount}x #{product.name} (#{idstring.to_i})",'
     refute line.refundable
     assert_equal 133, draft.total
   end
