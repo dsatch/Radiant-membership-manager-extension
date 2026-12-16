@@ -85,7 +85,10 @@ module RadiantMembershipManager
 
     # The old Subscription.next_year_subscription_for: begins on or after
     # 1 January next year, expires on or after 31 December next year, not
-    # cancelled, and its order paid after 1 January 2001.
+    # cancelled, and its order paid after 1 January 2001. The old query
+    # compared the end date with 23:59:59 on that day, which MySQL counts
+    # as later, so it never found one; Dean Satchell decided (17 December
+    # 2026) that the check should work, as here.
     def paid_for_next_year?(member, on)
       year = on.year + 1
       member.subscriptions.any? { |s| s.paid? && s.begins_on >= Date.new(year, 1, 1) && s.expires_on >= Date.new(year, 12, 31) }
