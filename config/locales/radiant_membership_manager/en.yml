@@ -33,6 +33,9 @@ en:
         order_id: "Order ID: %{order_id}"
         products: "Products to be shipped:"
         product: "%{quantity} x %{name}"
+    surcharge:
+      line: "Card surcharge"
+      notice: "If you pay by card, a %{surcharge_percent}% surcharge is added to cover what card payments cost us."
     receipt:
       tax_number: "%{tax_label} %{tax_number}"
     donations:

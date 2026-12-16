@@ -80,7 +80,12 @@ module RadiantMembershipManager
       Setting.new("membership.reports.newsletter_target_group_ids", :group_ids, nil, false,
                   "The groups for the newsletter selection report, as ids separated by commas, such as 232, 237, 255"),
       Setting.new("membership.placeholder_email_domain", :text, nil, false, "Members without an email address are given one like 1234@this-domain, so they can be left out of emails"),
-      Setting.new("membership.surcharge_percent", :percent, "0", true, "The card surcharge on online payments, as a percentage such as 2.3. 0 for none"),
+      Setting.new("membership.surcharge_percent", :percent, "0", true,
+                  "The card surcharge on online payments, as a percentage such as 1.5. 0 for none. It's added to " \
+                  "every card payment, debit or credit. Many countries ban or cap card surcharges (the UK and EU, " \
+                  "Australia, parts of the US and Canada), and where they're allowed they must usually be no more " \
+                  "than what card payments cost you: check the law where you are and your card fees before setting one"),
+      Setting.new("membership.surcharge_account_code", :text, nil, false, "The Xero account for card surcharges, needed when there is one"),
       Setting.new("membership.financial_year_end", :month_day, "12-31", true, "The last day of the financial year, as month-day, such as 03-31"),
       Setting.new("membership.features.levels?", :boolean, "false", true, "Membership levels, such as small, medium and large. Off: there's one level"),
       Setting.new("membership.features.main_group?", :boolean, "false", true,
@@ -159,6 +164,11 @@ module RadiantMembershipManager
         missing = newsletter[set.index(false)]
         problems << [missing, "can't be blank when the other newsletter selection setting is set"]
       end
+      # A surcharge needs an account to go to.
+      percent = values["membership.surcharge_percent"].to_s.strip
+      if problem(:percent, percent).nil? && BigDecimal(percent).positive? && values["membership.surcharge_account_code"].to_s.strip.empty?
+        problems << ["membership.surcharge_account_code", "can't be blank when there's a card surcharge"]
+      end
       # The flat price needs a price and an account, but only when it's used.
       if values["membership.features.magazine?"].to_s.strip == "true" && values["membership.magazine.member_pricing"].to_s.strip == "flat"
         %w[membership.magazine.member_price membership.magazine.member_account_code].each do |key|
@@ -234,6 +244,16 @@ module RadiantMembershipManager
 
     # The surcharge rate as a fraction, as Surcharge takes it: 2.3 is 0.023.
     def surcharge_rate = BigDecimal(self[:surcharge_percent]) / 100
+
+    # The card surcharge for online payments, or nil if there's none.
+    def surcharge
+      return if surcharge_rate.zero?
+      Surcharge.new(rate: surcharge_rate, account_code: self[:surcharge_account_code],
+                    description: I18n.t("radiant_membership_manager.surcharge.line"))
+    end
+
+    # The surcharge as a percentage for member-facing text, such as 1.5.
+    def surcharge_percent = BigDecimal(self[:surcharge_percent]).to_s("F").delete_suffix(".0")
 
     def financial_year
       month, day = self[:financial_year_end].split("-").map { |part| Integer(part, 10) }
@@ -357,7 +377,7 @@ module RadiantMembershipManager
     # "Thanks for registering with %{short_name}."
     def interpolations
       { name:, short_name:, website:, website_host:, sender_email:, member_id_label:,
-        contact_email: contact_email.to_s, tax_label: tax_label.to_s, tax_number: tax_number.to_s }
+        contact_email: contact_email.to_s, tax_label: tax_label.to_s, tax_number: tax_number.to_s, surcharge_percent: }
     end
 
     private

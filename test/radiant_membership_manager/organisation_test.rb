@@ -16,7 +16,7 @@ class OrganisationTest < Minitest::Test
     "membership.tax_label" => "GST#",
     "membership.tax_number" => "00-000-000",
     "membership.placeholder_email_domain" => "example.org",
-    "membership.surcharge_percent" => "2.3",
+    "membership.surcharge_percent" => "2.3", "membership.surcharge_account_code" => "6-2000",
     "membership.financial_year_end" => "03-31",
     "membership.features.main_group?" => "true", "membership.members_group_id" => "232"
   }.freeze
@@ -65,6 +65,27 @@ class OrganisationTest < Minitest::Test
     surcharge = RadiantMembershipManager::Surcharge.new(rate: o.surcharge_rate, account_code: "200")
     assert_equal BigDecimal("0.023"), surcharge.rate
     assert_equal 0, org("membership.surcharge_percent" => "0").surcharge_rate
+  end
+
+  def test_the_surcharge_from_settings
+    I18n.backend = I18n::Backend::Simple.new
+    I18n.load_path = RadiantMembershipManager::LOCALE_FILES
+    I18n.available_locales = [:en]
+    surcharge = org.surcharge
+    assert_equal [BigDecimal("0.023"), "6-2000", "Card surcharge"], [surcharge.rate, surcharge.account_code, surcharge.description]
+    assert_nil org("membership.surcharge_percent" => "0", "membership.surcharge_account_code" => "").surcharge
+    assert_equal "If you pay by card, a 2.3% surcharge is added to cover what card payments cost us.",
+                 I18n.t("radiant_membership_manager.surcharge.notice", **org.interpolations)
+    assert_equal %w[1.5 2 0.25], %w[1.5 2.0 0.25].map { org("membership.surcharge_percent" => _1).surcharge_percent }
+  end
+
+  def test_a_surcharge_needs_an_account
+    errors = Organisation.errors(SETTINGS.merge("membership.surcharge_account_code" => " "))
+    assert_equal [["membership.surcharge_account_code", "can't be blank when there's a card surcharge"]], errors
+    assert_empty Organisation.errors(SETTINGS.merge("membership.surcharge_percent" => "0", "membership.surcharge_account_code" => ""))
+    # A bad percentage is reported as itself, not as a missing account.
+    assert_equal ["membership.surcharge_percent"],
+                 Organisation.errors(SETTINGS.merge("membership.surcharge_percent" => "x", "membership.surcharge_account_code" => "")).map(&:first)
   end
 
   def test_features_are_off_unless_switched_on
