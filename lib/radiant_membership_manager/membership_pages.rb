@@ -19,10 +19,11 @@ module RadiantMembershipManager
   #   example, post is_secretary=1 to join the secretaries group, or set
   #   their own special cases, member number or activation date.
   # - A secretary who registers someone goes on to the conference's page
-  #   for registering a member only when there's a current conference
-  #   (see `register`'s next_for_secretary); otherwise back to the
-  #   registration form, to register someone else. The old page always
-  #   went to the conference's page, which failed without a conference.
+  #   for registering a member only when there's a current conference and
+  #   they're one of its registrars (see `register`'s next_for_secretary);
+  #   otherwise back to the registration form, to register someone else.
+  #   The old page always went to the conference's page, which failed
+  #   without a conference and whose Edit links refuse non-registrars.
   # - The page new readers go to is the membership.after_signup_path
   #   setting, blank for their details page: Specialty Timbers' was page
   #   1284's address, NZFFA's the details page.
@@ -88,7 +89,8 @@ module RadiantMembershipManager
     # newsletter boxes ticked (NewsletterChoices). next_for_secretary: where
     # a secretary goes once they've registered someone, nil for back here;
     # the conference gem gives its member search when there's a current
-    # conference (RadiantConference::RegistrarPages.invite_path).
+    # conference and the secretary is one of its registrars
+    # (RadiantConference::RegistrarPages.invite_path).
     def self.register(posted, signed_in:, secretary:, organisation:, choices:, errors: [], ticked: [], next_for_secretary: nil)
       return Outcome.new(render: :register) if posted.nil?
       attributes = attributes(posted)
