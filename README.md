@@ -38,6 +38,10 @@ To load it from here instead of `vendor/extensions/nzffa`, put this in the site'
 gem "radiant-nzffa-extension", git: "https://github.com/dsatch/Radiant-membership-manager-extension.git"
 ```
 
+### When a secretary registers a reader
+
+A secretary (a reader in the `membership.secretary_group_id` group) who registers someone on the registration page goes on to the conference's "find a member to register" page, but only when the conference gem is installed and a conference is current. That needs three things, which an admin sets up: the `conference.root_group_id` setting names the conference group; that group's "Group home page" is set, on its edit page in the admin's reader groups; and that page is published. Otherwise the secretary comes back to the registration form. The conference gem's README, under "Sending secretaries on to register a reader for the conference", has the details.
+
 ## Porting plan
 
 This is the largest site-specific extension (about 2,600 lines of Ruby, 76 views, 16 migrations). It's in wave 3 of the Rails 8 porting plan, after reader. Expected changes:
