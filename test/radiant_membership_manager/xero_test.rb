@@ -71,6 +71,20 @@ class XeroTest < Minitest::Test
     assert_equal "4-1402", hash[:LineItems].first[:AccountCode]
   end
 
+  # Order#update_xero_invoice: due a month after the order was updated,
+  # or after the next financial year starts for an advance payment; the
+  # lines are replaced and the date kept.
+  def test_updating_an_invoice
+    invoice = XeroRuby::Accounting::Invoice.new(date: d("2026-03-01"), due_date: d("2026-04-01"),
+                                                line_items: [XeroRuby::Accounting::LineItem.new(description: "old")])
+    builder.update(invoice, draft(Term.year(2026)), term: Term.year(2026), updated_on: Time.utc(2026, 6, 20, 23), today: d("2026-06-21"))
+    assert_equal [d("2026-03-01"), d("2026-07-20")], [invoice.date, invoice.due_date]
+    assert_equal ["Medium business", "Admin levy", "Directory listing", "Card surcharge"], invoice.line_items.map(&:description)
+    builder.update(invoice, draft(Term.year(2027)), term: Term.year(2027), updated_on: d("2026-11-20"), today: d("2026-11-21"))
+    assert_equal [d("2026-03-01"), d("2027-02-01")], [invoice.date, invoice.due_date]
+    assert_equal ["2-3350", "2-3300", "2-3360", "6-1180"], invoice.line_items.map(&:account_code)
+  end
+
   def test_payment_methods
     methods = Xero::PaymentMethods.new(by_account_code: { "1-1000" => "Direct Debit", "1-1180" => "Cheque" })
     assert_equal "Direct Debit", methods.for_account("1-1000")

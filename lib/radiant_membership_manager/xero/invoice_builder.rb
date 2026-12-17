@@ -35,6 +35,17 @@ module RadiantMembershipManager
         )
       end
 
+      # Order#update_xero_invoice: an order's invoice changed to match it,
+      # as before: its lines replaced, and due a month after the order was
+      # last updated, or after the start of the next financial year for an
+      # advance payment. Its date is left as it was.
+      def update(invoice, draft, term:, updated_on:, today: Date.today)
+        advance = financial_year.advance?(term, today:)
+        invoice.due_date = (advance ? financial_year.invoice_date(term, today:) : updated_on.to_date) >> due_in_months
+        invoice.line_items = draft.lines.map { |line| line_item(line, advance:) }
+        invoice
+      end
+
       private
 
       # Every line needs an account. The old code silently left out lines
