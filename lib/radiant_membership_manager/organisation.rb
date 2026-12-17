@@ -86,6 +86,10 @@ module RadiantMembershipManager
                   "Australia, parts of the US and Canada), and where they're allowed they must usually be no more " \
                   "than what card payments cost you: check the law where you are and your card fees before setting one"),
       Setting.new("membership.surcharge_account_code", :text, nil, false, "The Xero account for card surcharges, needed when there is one"),
+      Setting.new("membership.after_signup_path", :path, nil, false,
+                  "The page new readers go to once they've registered, such as /join/registered. Blank: their details page"),
+      Setting.new("membership.features.subscription_on_details?", :boolean, "true", true,
+                  "The member's details page shows their subscription, with its options and tax invoices. Off: contact details only"),
       Setting.new("membership.financial_year_end", :month_day, "12-31", true, "The last day of the financial year, as month-day, such as 03-31"),
       Setting.new("membership.features.levels?", :boolean, "false", true, "Membership levels, such as small, medium and large. Off: there's one level"),
       Setting.new("membership.features.main_group?", :boolean, "false", true,
@@ -113,7 +117,7 @@ module RadiantMembershipManager
       Setting.new("membership.donations.signature_url", :url, nil, false, "An image of the signature for donation receipts")
     ].freeze
 
-    FEATURES = %i[levels main_group magazine donations].freeze
+    FEATURES = %i[levels main_group magazine donations subscription_on_details].freeze
     MAGAZINE_PRICING = %w[flat tier optional].freeze
     EMAIL = /\A[^@\s,<>]+@[^@\s,<>]+\.[^@\s,<>]+\z/
 
@@ -181,6 +185,7 @@ module RadiantMembershipManager
     def self.problem(type, value)
       case type
       when :url then "must be a web address starting with http:// or https://" unless value.match?(%r{\Ahttps?://[^\s/]+\.[^\s]+\z})
+      when :path then "must be a page on this site, starting with /, such as /join/registered" unless value.match?(%r{\A/[^\s]*\z})
       when :email then "must be an email address" unless value.match?(EMAIL)
       when :email_list then "must be email addresses separated by commas" unless value.split(",").map(&:strip).all? { |e| e.match?(EMAIL) }
       when :currency then "must be a three-letter code such as NZD" unless value.match?(/\A[A-Z]{3}\z/)
@@ -238,6 +243,7 @@ module RadiantMembershipManager
     def currency = self[:currency]
     def member_id_label = self[:member_id_label]
     def placeholder_email_domain = self[:placeholder_email_domain]
+    def after_signup_path = self[:after_signup_path]
 
     # "Name <address>", for an email's From line.
     def sender = "#{short_name} <#{sender_email}>"

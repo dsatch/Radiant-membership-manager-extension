@@ -5,6 +5,7 @@ en:
   radiant_membership_manager:
     registration:
       thanks: "Thanks for registering with %{short_name}."
+      registered_by_secretary: "Registration of %{name} was successful."
     newsletter:
       subscribed: "Subscribed to newsletter."
       unsubscribed: "Unsubscribed from newsletter."
