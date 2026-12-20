@@ -16,17 +16,15 @@ jobs:
       fail-fast: false
       matrix:
         ruby: [ "3.3", "3.4", "4.0" ]
-        activesupport: [ "~> 8.0.0", "~> 8.1.0" ]
-    env:
-      ACTIVESUPPORT_VERSION: ${{ matrix.activesupport }}
     steps:
       - uses: actions/checkout@v7
+      # The reader gem resizes readers' photos with libvips.
+      - name: Install libvips
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libvips-dev
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: ${{ matrix.ruby }}
-      - name: Install gems for Active Support ${{ matrix.activesupport }}
-        run: |
-          bundle add activesupport --version "$ACTIVESUPPORT_VERSION" --skip-install
-          bundle install
+          bundler-cache: true
+      # The plain-Ruby rules, then the engine inside Radiant.
       - name: Run tests
-        run: bundle exec rake test
+        run: bundle exec rake

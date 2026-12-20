@@ -17,11 +17,14 @@ Gem::Specification.new do |spec|
   spec.metadata["source_code_uri"] = spec.homepage
 
   spec.files = Dir.chdir(File.expand_path(__dir__)) do
-    Dir["lib/radiant_membership_manager.rb", "lib/radiant_membership_manager/**/*", "config/locales/radiant_membership_manager/*.yml", "README.md"]
+    Dir["{app,db}/**/*", "lib/radiant_membership_manager.rb", "lib/radiant_membership_manager/**/*",
+        "config/locales/radiant_membership_manager/*.yml", "README.md"]
   end
 
   spec.add_dependency "activesupport", ">= 8.0", "< 9"
   spec.add_dependency "bigdecimal"
   spec.add_dependency "csv"
   spec.add_dependency "xero-ruby", "~> 20.0"
+  # The engine, inside Radiant: readers and groups come from the reader gem.
+  spec.add_dependency "radiant_reader", ">= 4.0.0.alpha"
 end

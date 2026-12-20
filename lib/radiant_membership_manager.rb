@@ -9,8 +9,9 @@ require "active_support/core_ext/object/blank"
 require "radiant_membership_manager/version"
 
 # Membership rules and Xero invoicing, kept free of Radiant and of any one
-# organisation. The Rails engine that connects them to members, settings and
-# the database comes later, once Radiant's Rails 8 extension API is settled.
+# organisation, and the Rails engine that connects them to members, settings
+# and the database inside Radiant. The old extension stays in legacy/ until
+# the port is done, as the source the tests compare against.
 module RadiantMembershipManager
   class Error < StandardError; end
 
@@ -66,3 +67,24 @@ require "radiant_membership_manager/products_notice"
 require "radiant_membership_manager/member_subscriptions"
 require "radiant_membership_manager/admin_subscriptions"
 require "radiant_membership_manager/membership_pages"
+
+module RadiantMembershipManager
+  # The membership manager's tables keep their old names (subscriptions,
+  # orders, ...), so existing sites keep their data (Dean, 21 Dec 2026).
+  # Defined before the engine's isolate_namespace, which would otherwise
+  # prefix them radiant_membership_manager_.
+  def self.table_name_prefix = ""
+
+  # The organisation, from its settings as they are now. Unlike
+  # Organisation.from_settings it doesn't refuse settings that are missing
+  # or wrong (a new site has none yet); the Settings screen checks them.
+  def self.organisation = Organisation.new(Settings.values)
+end
+
+# The engine only loads inside a Rails app (Radiant); the rules above work
+# without Rails.
+if defined?(Rails::Engine)
+  require "radiant_reader"
+  require "radiant_membership_manager/settings"
+  require "radiant_membership_manager/engine"
+end
