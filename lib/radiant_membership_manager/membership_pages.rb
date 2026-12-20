@@ -125,7 +125,7 @@ module RadiantMembershipManager
     # The details page. reader: its fields by name, as strings.
     def self.details(reader, organisation:)
       rows = DETAIL_FIELDS.map { |field| [field.split("_").map(&:capitalize).join(" "), reader[field]] }
-      Details.new(member_id_label: organisation.member_id_label, member_id: reader["nzffa_membership_id"], rows:,
+      Details.new(member_id_label: organisation.member_id_label, member_id: reader["membership_id"], rows:,
                   subscription: organisation.feature?(:subscription_on_details))
     end
 

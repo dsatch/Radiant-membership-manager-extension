@@ -11,11 +11,13 @@ module RadiantMembershipManager
     module_function
 
     # The definitions, by key. A setting the organisation must give (such as
-    # its name) can't be saved blank; one with a list of choices is a menu.
+    # its name) can't be saved blank, except an on/off one, since off is
+    # false, which Rails counts as blank; one with a list of choices is a
+    # menu.
     def definitions
       Organisation::SETTINGS.to_h do |setting|
         options = { notes: setting.description, default: setting.default, definer: "radiant_membership_manager" }
-        options[:allow_blank] = false if setting.required
+        options[:allow_blank] = false if setting.required && setting.type != :boolean
         options[:type] = :boolean if setting.type == :boolean
         options[:select_from] = Organisation::MAGAZINE_PRICING if setting.type == :choice
         unless %i[boolean choice].include?(setting.type)

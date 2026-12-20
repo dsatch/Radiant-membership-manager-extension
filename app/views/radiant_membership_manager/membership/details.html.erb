@@ -1,0 +1,24 @@
+<table style="width: 100%">
+  <tr>
+    <td style="width: 50%; vertical-align: top">
+      <h2><%= mt "details.heading" %></h2>
+      <p>
+        <b><%= @details.member_id_label %>:</b>
+        <%= @details.member_id %>
+        <br>
+        <% @details.rows.each do |label, value| %>
+          <b><%= label %>:</b>
+          <%= value %>
+          <br>
+        <% end %>
+      </p>
+      <p><%= link_to mt("details.update_link"), update_membership_path %></p>
+    </td>
+    <% if @details.subscription %>
+      <td style="vertical-align: top; width: 50%">
+        <h2><%= mt "details.subscription" %></h2>
+        <%= render "radiant_membership_manager/subscriptions/status" %>
+      </td>
+    <% end %>
+  </tr>
+</table>

@@ -1,0 +1,92 @@
+<%= form_for(:reader, url: url) do |f| %>
+  <p><%= error_messages_for :reader, object: @reader %></p>
+  <% unless @reader.new_record? %>
+    <p><%= mt "reader_form.registered" %></p>
+  <% end %>
+  <p>
+    <%# "forname", as before %>
+    <%= f.label :forname, mt("reader_form.forename"), class: :required %>
+    <br>
+    <%= f.text_field :forename %>
+  </p>
+  <p>
+    <%= f.label :surname, mt("reader_form.surname"), class: :required %>
+    <br>
+    <%= f.text_field :surname %>
+  </p>
+  <p>
+    <%= label_tag :phone, mt("reader_form.phone") %>
+    <br>
+    <%= f.text_field :phone %>
+  </p>
+  <p>
+    <%= f.label :mobile, mt("reader_form.mobile") %>
+    <br>
+    <%= f.text_field :mobile %>
+  </p>
+  <p>
+    <%# The field named email is a trap for spam bots, hidden by the
+        site's styles; people's email address goes in pdnlb. %>
+    <%= f.label :email, mt("reader_form.email"), class: :required %>
+    <br>
+    <%= f.text_field :email, class: :innocuous, value: "" %>
+    <input class="textbox" id="pdnlb" name="reader[pdnlb]" size="30" type="text" value="<%= @reader.email %>">
+  </p>
+  <% unless @reader.new_record? %>
+    <p><%= mt "reader_form.password_note" %></p>
+  <% end %>
+  <p>
+    <%= f.label :password %>
+    <br>
+    <%= f.password_field :password %>
+  </p>
+  <p>
+    <%= f.label :password_confirmation %>
+    <br>
+    <%= f.password_field :password_confirmation %>
+  </p>
+  <h3><%= mt "reader_form.postal_address" %></h3>
+  <p>
+    <%= f.label :post_line1, mt("reader_form.post_line1"), class: :required %>
+    <br>
+    <%= f.text_field :post_line1 %>
+  </p>
+  <p>
+    <%= f.label :post_line2, mt("reader_form.post_line2") %>
+    <br>
+    <%= f.text_field :post_line2 %>
+  </p>
+  <p>
+    <%= f.label :post_city, mt("reader_form.post_city"), class: :required %>
+    <br>
+    <%= f.text_field :post_city %>
+  </p>
+  <p>
+    <%= f.label :post_province, mt("reader_form.post_province") %>
+    <br>
+    <%= f.text_field :post_province %>
+  </p>
+  <p>
+    <%= f.label :country %>
+    <br>
+    <%= f.text_field :post_country %>
+  </p>
+  <p>
+    <%= f.label :postcode, mt("reader_form.postcode"), class: :required %>
+    <br>
+    <%= f.text_field :postcode %>
+  </p>
+  <% boxes = choices.boxes(@reader.new_record? ? :registration : :account, (@reader.group_ids unless @reader.new_record?)) %>
+  <% if boxes.any? %>
+    <h3><%= mt "newsletter_boxes.heading" %></h3>
+    <% boxes.each do |box| %>
+      <p>
+        <%= check_box_tag "newsletter_boxes[]", box.key, box.ticked, id: "newsletter_box_#{box.key}" %>
+        <%= label_tag "newsletter_box_#{box.key}", newsletter_box_label(box) %>
+      </p>
+    <% end %>
+  <% end %>
+  <p>
+    <%= f.submit mt(@reader.new_record? ? "reader_form.signup" : "reader_form.save") %>
+  </p>
+<% end %>

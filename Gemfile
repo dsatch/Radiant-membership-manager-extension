@@ -14,3 +14,6 @@ gem "sqlite3", ">= 2.1"
 
 gem "minitest", "~> 5.25"
 gem "rake"
+
+# The tests compare the new ERB pages with the old Haml ones (in legacy/).
+gem "haml", "~> 6.3", require: false

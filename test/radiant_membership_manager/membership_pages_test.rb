@@ -299,7 +299,7 @@ class MembershipPagesTest < Minitest::Test
   end
 
   def test_the_details_page
-    reader = { "nzffa_membership_id" => 4321, "email" => "sam@example.nz", "post_line1" => "2 Rimu Street", "region" => "Bay of Plenty" }
+    reader = { "membership_id" => 4321, "email" => "sam@example.nz", "post_line1" => "2 Rimu Street", "region" => "Bay of Plenty" }
     details = P.details(reader, organisation: organisation("membership.member_id_label" => "Member number"))
     assert_equal ["Member number", 4321, true], [details.member_id_label, details.member_id, details.subscription]
     # The old page's labels: each field titleized.

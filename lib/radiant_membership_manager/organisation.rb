@@ -88,6 +88,11 @@ module RadiantMembershipManager
       Setting.new("membership.surcharge_account_code", :text, nil, false, "The Xero account for card surcharges, needed when there is one"),
       Setting.new("membership.after_signup_path", :path, nil, false,
                   "The page new readers go to once they've registered, such as /join/registered. Blank: their details page"),
+      Setting.new("membership.help_path", :path, nil, false,
+                  "A page that helps members choose a subscription, linked as Help from the subscription form. Blank: no link"),
+      Setting.new("membership.subscription_form_path", :path, nil, false,
+                  "A printable subscription form, such as a PDF, for people who'd rather post it in, linked from the " \
+                  "registration page. Blank: no link"),
       Setting.new("membership.features.subscription_on_details?", :boolean, "true", true,
                   "The member's details page shows their subscription, with its options and tax invoices. Off: contact details only"),
       Setting.new("membership.xero.invoices_since", :date, nil, false,
@@ -247,6 +252,8 @@ module RadiantMembershipManager
     def member_id_label = self[:member_id_label]
     def placeholder_email_domain = self[:placeholder_email_domain]
     def after_signup_path = self[:after_signup_path]
+    def help_path = self[:help_path]
+    def subscription_form_path = self[:subscription_form_path]
 
     # The first day whose orders are sent to Xero, or nil for every order.
     def xero_invoices_since = self[:"xero.invoices_since"]&.then { Date.iso8601(_1) }

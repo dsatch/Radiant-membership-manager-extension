@@ -43,6 +43,17 @@ module RadiantMembershipManager
       assert accepts?("membership.phone", "")
     end
 
+    test "a required on/off setting can be turned off and on" do
+      key = "membership.features.subscription_on_details?"
+      assert accepts?(key, "false")
+      assert_equal false, Radiant::Config[key]
+      assert accepts?(key, "true")
+      assert_equal true, Radiant::Config[key]
+      assert RadiantMembershipManager.organisation.feature?(:subscription_on_details), "the organisation reads it as on"
+      Radiant::Config[key] = "false"
+      refute RadiantMembershipManager.organisation.feature?(:subscription_on_details)
+    end
+
     test "the organisation is read from the settings" do
       Radiant::Config["membership.name"] = "Example Growers"
       Radiant::Config["membership.placeholder_email_domain"] = "example.org"

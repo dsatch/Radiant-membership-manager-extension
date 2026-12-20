@@ -8,9 +8,9 @@ module RadiantMembershipManager
   # can't clash with Radiant's, the reader's or another extension's classes.
   #
   # The rules are the plain Ruby in lib/radiant_membership_manager; the
-  # engine stores and finds what they work on. This first part has the
-  # tables, models and settings; the member pages, admin pages, branch admin,
-  # emails and the Xero sync follow.
+  # engine stores and finds what they work on. So far it has the tables,
+  # models, settings and membership pages; the subscription and payment
+  # pages, admin pages, branch admin, emails and the Xero sync follow.
   class Engine < Rails::Engine
     include Radiant::Extension
     isolate_namespace RadiantMembershipManager
@@ -31,6 +31,18 @@ module RadiantMembershipManager
     #   groups (RadiantReader::Group).
     # - The membership.* settings are added to Radiant's (Settings), with
     #   their checks, and their defaults stored by a migration.
+    # - The member pages are the reader's (RadiantReader::ApplicationController):
+    #   its signed-in reader, sign-in checks and layout setting.
+    # - The routes go ahead of Radiant's, mounted at the root from here.
+
+    # The membership pages' routes go ahead of Radiant's, since Radiant's
+    # last route serves every other address as a page, as the reader's do.
+    initializer "radiant_membership_manager.routes" do |app|
+      app.routes.prepend do
+        mount RadiantMembershipManager::Engine, at: "/", as: :membership_manager
+      end
+    end
+
     config.to_prepare do
       unless RadiantReader::Reader < RadiantMembershipManager::ReaderMembership
         RadiantReader::Reader.include(RadiantMembershipManager::ReaderMembership)

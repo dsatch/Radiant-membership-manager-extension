@@ -1,0 +1,27 @@
+<h2><%= mt "registration.heading" %></h2>
+<% unless current_reader %>
+  <p><%= mt "registration.intro" %></p>
+  <p>
+    <%= mt "registration.already_registered" %>
+    <%= link_to mt("registration.sign_in_here"), membership_details_path + "/" %>
+    <%= mt "registration.to_manage" %>
+  </p>
+  <% if (form = organisation.subscription_form_path) %>
+    <p>
+      <%= mt "registration.print_form" %>
+      <a href="<%= form %>" target="_blank"><%= mt "registration.download_pdf" %></a>
+      <%= mt "registration.post_it" %>
+    </p>
+  <% end %>
+<% else %>
+  <p>
+    <%= mt "registration.logged_in" %> [<a href="<%= membership_details_path %>/"><%= mt "registration.manage_subscription" %></a>]
+  </p>
+<% end %>
+<hr>
+<% if (about = mt("registration.about_html", default: "")).present? %>
+  <div class="px2 floatbox"><%= about.html_safe %></div>
+<% end %>
+<p><%= mt "registration.required_note" %></p>
+<%= render "reader_form", url: register_membership_path %>
+<p style="clear:both"></p>
