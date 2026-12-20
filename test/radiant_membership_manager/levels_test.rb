@@ -63,10 +63,10 @@ class LevelsTest < Minitest::Test
       end; end
       module Radiant; module Config; class << self; attr_accessor :values; def [](key) = values[key]; end; end; end
       Radiant::Config.values = settings
-      load File.join(root, "lib/stnz_settings.rb")
-      load File.join(root, "lib/calculates_subscription_levy.rb")
-      load File.join(root, "app/models/order.rb")
-      load File.join(root, "lib/create_order.rb")
+      load File.join(root, "legacy/lib/stnz_settings.rb")
+      load File.join(root, "legacy/lib/calculates_subscription_levy.rb")
+      load File.join(root, "legacy/app/models/order.rb")
+      load File.join(root, "legacy/lib/create_order.rb")
       OrderLine = Struct.new(:kind, :particular, :amount, keyword_init: true)
       class Order
         attr_accessor :subscription, :amount, :advance

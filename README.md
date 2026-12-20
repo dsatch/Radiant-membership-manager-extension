@@ -94,4 +94,4 @@ The port is under way on the `rails8` branch, as a new gem, `radiant_membership_
   - the connection's tokens are kept encrypted in the database, not written into `config/application.yml`; the Xero app's client id and secret go in Rails' encrypted credentials;
   - the first day whose orders go to Xero is a setting (`membership.xero.invoices_since`, such as 2020-01-01; blank for every order), where the old code had 2020 written in. NZFFA should set it to 2020-01-01 at cutover to keep sending the same orders.
 
-Run the tests with `bundle install` and `bundle exec rake`. The Rails engine that connects these to members, settings and the database comes next, once Radiant's Rails 8 extension API is settled. Until then, the Rails 2.3 code is still on this branch for reference.
+Run the tests with `bundle install` and `bundle exec rake`. The Rails engine that connects these to members, settings and the database comes next. The Rails 2.3 extension is in `legacy/`, as the source the side-by-side tests compare against.
