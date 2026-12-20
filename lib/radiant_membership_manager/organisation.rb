@@ -25,6 +25,9 @@ module RadiantMembershipManager
       Setting.new("membership.fax", :text, nil, false, "Fax number for forms and receipts, if any"),
       Setting.new("membership.tax_label", :text, nil, false, "What the tax number is called, such as GST#"),
       Setting.new("membership.tax_number", :text, nil, false, "The organisation's tax number"),
+      Setting.new("membership.tax_name", :text, "GST", true, "What the tax in prices is called, such as GST or VAT, as in \"GST Inclusive Total\""),
+      Setting.new("membership.bank_account", :text, nil, false,
+                  "The bank account members can pay into by direct credit, printed on invoices and renewal forms. Blank: no direct credit"),
       Setting.new("membership.charity_statement", :multiline, nil, false, "Printed on donation receipts, if the organisation is a registered charity"),
       Setting.new("membership.logo_url", :url, nil, false, "The logo for printed forms and emails"),
       Setting.new("membership.currency", :currency, "NZD", true, "The three-letter currency code for prices and invoices"),
@@ -65,6 +68,11 @@ module RadiantMembershipManager
                   "The special cases whose main group's levy alone is free, such as a paid branch life member (111)"),
       Setting.new("membership.pricing.group_levies_waived_codes", :codes, nil, false,
                   "Without main groups: the special cases whose subscription groups' levies are all free"),
+      Setting.new("membership.pricing.complimentary_magazine_codes", :codes, nil, false,
+                  "The special cases who get the magazine free, such as a complimentary copy (102)"),
+      Setting.new("membership.print_notes", :code_notes, nil, false,
+                  "Notes printed on the invoices and renewal forms of members with a special case, one per line as " \
+                  "the code and the note, such as 107 = As you are a Life Member, your base subscription is paid by the association."),
       Setting.new("membership.group_roles", :group_roles, nil, false,
                   "The roles a group's secretary can give its members on the branch admin pages, one per line as the " \
                   "field on the group's home page (without _reader_id) and the role's reader group, such as " \
@@ -207,6 +215,9 @@ module RadiantMembershipManager
       when :group_roles
         "must be one field and group id per line, such as newsletter_editor = 214" unless
           value.lines.map(&:strip).reject(&:empty?).all? { |line| line.match?(/\A[a-z][a-z0-9_]*\s*=\s*\d+\z/) }
+      when :code_notes
+        "must be one code and note per line, such as 107 = As you are a Life Member..." unless
+          value.lines.map(&:strip).reject(&:empty?).all? { |line| line.match?(/\A\d+\s*=\s*\S/) }
       when :special_cases
         "must be one name and code per line, such as Life member = 107" unless
           value.lines.map(&:strip).reject(&:empty?).all? { |line| line.match?(/\A[^=]*[^=\s][^=]*=\s*\S+\z/) }
@@ -243,6 +254,18 @@ module RadiantMembershipManager
     def back_office_emails = self[:back_office_emails].to_s.split(",").map(&:strip).reject(&:empty?)
     def postal_address_lines = self[:postal_address].to_s.lines.map(&:strip).reject(&:empty?)
     def phone = self[:phone]
+    def tax_name = self[:tax_name]
+    def bank_account = self[:bank_account]
+
+    # The notes printed for a member's special cases (membership.print_notes),
+    # in the setting's order.
+    def print_notes_for(special_cases)
+      cases = special_cases.to_s.split
+      self[:print_notes].to_s.lines.map(&:strip).reject(&:empty?).filter_map do |line|
+        code, note = line.split("=", 2).map(&:strip)
+        note if cases.include?(code)
+      end
+    end
     def fax = self[:fax]
     def tax_label = self[:tax_label]
     def tax_number = self[:tax_number]
@@ -301,7 +324,7 @@ module RadiantMembershipManager
     # spaces) mean for pricing, for PriceCalculator#quote.
     def pricing_for(special_cases)
       cases = special_cases.to_s.split
-      %i[life_member main_group_levy_waived group_levies_waived].to_h do |rule|
+      %i[life_member main_group_levy_waived group_levies_waived complimentary_magazine].to_h do |rule|
         [rule, self[:"pricing.#{rule}_codes"].to_s.split.intersect?(cases)]
       end
     end
@@ -396,7 +419,8 @@ module RadiantMembershipManager
     # "Thanks for registering with %{short_name}."
     def interpolations
       { name:, short_name:, website:, website_host:, sender_email:, member_id_label:,
-        contact_email: contact_email.to_s, tax_label: tax_label.to_s, tax_number: tax_number.to_s, surcharge_percent: }
+        contact_email: contact_email.to_s, tax_label: tax_label.to_s, tax_number: tax_number.to_s, surcharge_percent:,
+        tax_name: tax_name.to_s }
     end
 
     private

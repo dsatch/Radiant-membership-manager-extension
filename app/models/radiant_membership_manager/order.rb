@@ -10,8 +10,8 @@ module RadiantMembershipManager
   # orders list newest first.
   #
   # Still to come, with the pages and the Xero sync that use them: paid!
-  # (which sends the donation receipt and products notice), building lines
-  # from a quote, and creating and updating the Xero invoice. The
+  # (which sends the donation receipt and products notice), and creating
+  # and updating the Xero invoice. The
   # NZFFA-only levy helpers (admin_and_forest_size_levy and the like) aren't
   # ported: lines carry their own keys now.
   class Order < ActiveRecord::Base
@@ -46,7 +46,15 @@ module RadiantMembershipManager
       total.negative? ? 0 : total
     end
 
-    def extra_product_order_lines = order_lines.select { |line| line.kind == "extra_product" }
+    # Product lines: "product" from the rules, "extra_product" on old orders.
+    def extra_product_order_lines = order_lines.select { |line| %w[product extra_product].include?(line.kind) }
+
+    # Replaces the lines with a priced draft's (OrderDraft) and sets the
+    # amount from them.
+    def lines_from(lines)
+      self.order_lines = lines.map { |line| OrderLine.new(OrderLine.attributes_for(line)) }
+      self.amount = calculate_amount
+    end
     def has_extra_products? = extra_product_order_lines.any?
 
     private

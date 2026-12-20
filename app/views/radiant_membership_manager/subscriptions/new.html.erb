@@ -1,0 +1,5 @@
+<h1><%= mt "subscription_form.new_heading" %></h1>
+<% if organisation.help_path %>
+  <span class="help" style="float: right"><%= link_to mt("subscription_form.help"), organisation.help_path %></span>
+<% end %>
+<%= render "radiant_membership_manager/subscriptions/membership_form" %>

@@ -9,8 +9,8 @@ module RadiantMembershipManager
   #
   # The rules are the plain Ruby in lib/radiant_membership_manager; the
   # engine stores and finds what they work on. So far it has the tables,
-  # models, settings and membership pages; the subscription and payment
-  # pages, admin pages, branch admin, emails and the Xero sync follow.
+  # models, settings, membership pages and subscription pages; online
+  # payment, admin pages, branch admin, emails and the Xero sync follow.
   class Engine < Rails::Engine
     include Radiant::Extension
     isolate_namespace RadiantMembershipManager

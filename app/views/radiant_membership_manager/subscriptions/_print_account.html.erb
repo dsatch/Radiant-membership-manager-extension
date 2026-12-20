@@ -1,0 +1,66 @@
+<table style="width: 100%">
+  <tr>
+    <td style="width: 70%">
+      <% if renewal && pricing.levels.multiple_levels? %>
+        <%= mt "print.amend" %>
+        <br>
+        <% others = pricing.levels.offered_levels.reject { _1.key == @subscription.level.to_s } %>
+        <%= mt "print.other_levels", levels: others.map { "#{_1.name} (#{number_to_currency(_1.annual_price, precision: 0)})" }.join(mt("print.and")) %>
+      <% end %>
+    </td>
+    <td class="price" style="width: 15%"><%= mt "print.rate" %></td>
+    <td class="price" style="width: 15%"><%= mt "print.total" %></td>
+  </tr>
+  <% @order.order_lines.reject { _1.kind == "product" }.each do |line| %>
+    <tr>
+      <td><b><%= line.particular %></b></td>
+      <td class="price"><%= number_to_currency(line.unit_amount) if line.quantity.to_i > 1 && line.unit_amount %></td>
+      <td class="price"><%= number_to_currency(line.amount) %></td>
+    </tr>
+  <% end %>
+  <% if renewal && pricing.donations %>
+    <tr>
+      <td colspan="3">
+        <%= check_box_tag :box %>
+        <%= mt "print.donation_tick", fund_name: pricing.donations.fund_name %>
+      </td>
+    </tr>
+  <% end %>
+  <% if pricing.products.any? %>
+    <tr>
+      <td colspan="3"><b><%= mt "print.other_products" %></b></td>
+    </tr>
+    <% pricing.products.each_value do |product| %>
+      <% line = @order.order_lines.find { _1.kind == "product" && _1.key.to_s == product.id.to_s } %>
+      <tr>
+        <td><%= product.name %></td>
+        <td class="price"><%= number_to_currency product.price %></td>
+        <td class="price"><%= number_to_currency(line.amount) if line %></td>
+      </tr>
+    <% end %>
+  <% end %>
+  <% unless action_name == "print" %>
+    <tr>
+      <td class="subtotal"><b><%= mt "print.subtotal" %></b></td>
+      <td></td>
+      <td class="price"><%= number_to_currency(@order.amount) %></td>
+    </tr>
+  <% end %>
+  <% if (notes = print_notes(reader)).any? %>
+    <tr>
+      <td colspan="3">
+        <% notes.each do |note| %>
+          <p><%= note %></p>
+        <% end %>
+      </td>
+    </tr>
+  <% end %>
+</table>
+<h3 class="gst-total" style="text-align: right">
+  <%= mt(tax_free?(@subscription) ? "print.total_tax_free" : "print.total_tax_inclusive") %>
+  <% if action_name == "print" %>
+    <%= ": #{number_to_currency(@order.amount)}" %>
+  <% else %>
+    <span class="spacer" style="display: inline-block; width: 15%"></span>
+  <% end %>
+</h3>

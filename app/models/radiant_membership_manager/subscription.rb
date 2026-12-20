@@ -80,6 +80,42 @@ module RadiantMembershipManager
     # The magazine choice, as PriceCalculator#quote takes it, or nil.
     def magazine_choice = (Magazine::Choice.new(tier: magazine_tier, copies: magazine_copies) if magazine_tier.present?)
 
+    # The form's ticks: the magazine, and a contribution.
+    def receive_magazine = magazine_tier.present?
+    def contribute = contribution_amount.present?
+
+    # The groups chosen: the main group (if any) and the others.
+    def chosen_group_ids = group_subscriptions.map(&:group_id)
+
+    # What the member chose, as MemberSubscriptions and
+    # PriceCalculator#quote take it, plus whether a contribution is a
+    # donation.
+    def choices
+      { level: level.presence, add_ons: add_on_keys, magazine: magazine_choice, magazine_only: magazine_only?,
+        main_group: main_group_id, groups: chosen_group_ids - [main_group_id], contribution: contribution_amount,
+        contribution_is_donation: contribution_is_donation? }
+    end
+
+    def choices=(chosen)
+      self.level = chosen[:level].presence
+      self.add_on_keys = chosen[:add_ons]
+      magazine = chosen[:magazine]
+      self.magazine_tier = magazine&.tier
+      self.magazine_copies = magazine&.copies || 1
+      self.magazine_only = chosen[:magazine_only] ? true : false
+      self.main_group_id = chosen[:main_group]
+      self.contribution_amount = chosen[:contribution]
+      self.contribution_is_donation = chosen[:contribution_is_donation] ? true : false
+      ids = ([chosen[:main_group]] + Array(chosen[:groups])).compact.map(&:to_i).uniq
+      self.group_subscriptions = ids.map { GroupSubscription.new(group_id: _1) }
+    end
+
+    # The subscription as MemberSubscriptions takes it.
+    def to_rule
+      MemberSubscriptions::Subscription.new(id:, begins_on:, expires_on:, cancelled_on:, paid_on: order&.paid_on,
+                                            order_id: order&.id, xero_id: order&.xero_id, choices:)
+    end
+
     private
 
     def default_term

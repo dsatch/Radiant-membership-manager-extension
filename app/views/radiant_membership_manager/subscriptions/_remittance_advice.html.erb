@@ -1,0 +1,15 @@
+<b><%= mt "print.pay_online" %> <%= mt "mail.remittance_advice" %></b>
+<% if organisation.bank_account %>
+  <p>
+    <b><%= mt "print.direct_credit", account: organisation.bank_account %> <%= reader.membership_id %> <%= reader.name %></b>
+  </p>
+<% end %>
+<% if organisation.surcharge %>
+  <p><%= mt "surcharge.notice" %></p>
+<% end %>
+<p>
+  <%= organisation.member_id_label %> <%= reader.membership_id %>
+  &nbsp;
+  <%= mt "print.invoice", year: @subscription.begins_on.year, membership_id: reader.membership_id %>
+</p>
+<p class="if-you-make-changes"><%= mt "print.if_you_make_changes" %></p>

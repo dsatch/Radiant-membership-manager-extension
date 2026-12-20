@@ -1,0 +1,81 @@
+<%# The form's script, needing no library (the old pages' was jQuery's):
+    - when the form changes, its quote fills the price, surcharge, credit
+      and date spans;
+    - the contribution's and the magazine's fields show only when ticked;
+    - the main group's menu lists the groups ticked, shows when more than
+      one is, and must be chosen then before buying;
+    - with main groups, buying needs at least one group or the magazine.
+    As NZFFA's old script did; Specialty Timbers' only quoted. %>
+<script>
+  (function () {
+    var form = document.querySelector("form.<%= upgrading ? "edit_subscription" : "new_subscription" %>");
+    if (!form) return;
+    var buying = <%= upgrading ? "false" : "true" %>;
+    var needsGroup = <%= organisation.main_group? ? "true" : "false" %>;
+    var url = "<%= upgrading ? quote_upgrade_subscriptions_path : quote_new_subscriptions_path %>";
+    var fields = ["price", "credit_card_fee", "credit", "upgrade_price", "begins_on", "expires_on"];
+    var texts = <%= raw({ choose: mt("subscription_form.please_select"), none: mt("subscription_form.choose_something") }.to_json) %>;
+
+    function quote() {
+      var data = new FormData(form);
+      data.delete("_method");
+      fetch(url, { method: "POST", body: data, headers: { "Accept": "application/json" }, credentials: "same-origin" })
+        .then(function (response) { return response.json(); })
+        .then(function (answer) {
+          fields.forEach(function (field) {
+            var span = form.querySelector("span#" + field);
+            if (span && answer[field] !== undefined) span.textContent = answer[field];
+          });
+        });
+    }
+
+    // Shows a part of the form, with its fields, only while a box is ticked.
+    function showWhenTicked(boxId, partId) {
+      var box = document.getElementById(boxId), part = document.getElementById(partId);
+      if (!box || !part) return;
+      function update() {
+        part.style.display = box.checked ? "" : "none";
+        part.querySelectorAll("input").forEach(function (input) { input.disabled = !box.checked; });
+      }
+      box.addEventListener("change", update);
+      update();
+    }
+    showWhenTicked("subscription_contribute", "contribution");
+    showWhenTicked("subscription_receive_magazine", "magazine_delivery");
+
+    var groupBoxes = form.querySelectorAll("input.sgt");
+    var mainGroup = document.getElementById("main_group_selection");
+    var menu = form.querySelector("select#subscription_main_group_id");
+    function ticked() { return Array.prototype.filter.call(groupBoxes, function (box) { return box.checked; }); }
+    function updateMainGroup() {
+      if (!menu) return;
+      var chosen = menu.value;
+      menu.innerHTML = "";
+      menu.add(new Option(texts.choose, ""));
+      ticked().forEach(function (box) {
+        menu.add(new Option(box.dataset.name, box.value, false, box.value === chosen));
+      });
+      mainGroup.style.display = ticked().length > 1 ? "" : "none";
+    }
+    groupBoxes.forEach(function (box) { box.addEventListener("change", updateMainGroup); });
+    if (menu) menu.addEventListener("change", function () { menu.style.border = ""; });
+    updateMainGroup();
+
+    if (buying) {
+      form.addEventListener("submit", function (event) {
+        if (menu && ticked().length > 1 && menu.value === "") {
+          menu.style.border = "3px solid red";
+          location.hash = "#main_group_selection";
+          event.preventDefault();
+          return;
+        }
+        var magazine = document.getElementById("subscription_receive_magazine");
+        if (needsGroup && ticked().length < 1 && !(magazine && magazine.checked)) {
+          alert(texts.none);
+          event.preventDefault();
+        }
+      });
+    }
+    form.addEventListener("change", quote);
+  })();
+</script>

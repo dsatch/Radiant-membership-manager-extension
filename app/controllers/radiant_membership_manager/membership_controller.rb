@@ -4,7 +4,7 @@ module RadiantMembershipManager
   # layout; the details and update pages need a signed-in reader. Asked for
   # by script, a page comes without the layout, as before.
   class MembershipController < RadiantReader::ApplicationController
-    helper RadiantMembershipManager::MembershipHelper
+    helper RadiantMembershipManager::MembershipHelper, RadiantMembershipManager::SubscriptionsHelper
 
     skip_before_action :require_reader, only: :register
     before_action :require_reader, only: %i[details update]
@@ -15,6 +15,7 @@ module RadiantMembershipManager
       @reader = current_reader
       @details = MembershipPages.details(@reader.attributes, organisation:)
       @subscription = Subscription.active_subscription_for(@reader)
+      @invoices = Subscription.active_anytime.where(reader_id: @reader.id).order(:id)
     end
 
     def register
@@ -38,7 +39,8 @@ module RadiantMembershipManager
 
     def organisation = RadiantMembershipManager.organisation
     def choices = @choices ||= NewsletterChoices.new(organisation:)
-    helper_method :choices
+    def pricing = @pricing ||= Pricing.new
+    helper_method :choices, :pricing
 
     def posted = (params[:reader].respond_to?(:to_unsafe_h) ? params[:reader].to_unsafe_h : nil)
     def posted_attributes = posted && MembershipPages.attributes(posted)

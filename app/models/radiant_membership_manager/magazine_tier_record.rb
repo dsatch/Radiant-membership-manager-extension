@@ -9,7 +9,7 @@ module RadiantMembershipManager
 
     def to_rule
       MagazineTier.new(key:, name:, price_per_copy:, current_account_code:, advance_account_code:,
-                       group_id:, position:, active:)
+                       group_id:, position:, active:, tax_free:)
     end
   end
 end

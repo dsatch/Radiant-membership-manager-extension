@@ -1,0 +1,50 @@
+<% chosen = subscription.chosen_group_ids %>
+<% own_heading_sections.each do |heading, _groups| %>
+  <p>
+    <b><%= mt "subscription.in_group", group: heading.name %></b>
+    <%= mt(chosen.include?(heading.id) ? "subscription.yes" : "subscription.no") %>
+  </p>
+<% end %>
+<% if pricing.magazine %>
+  <p>
+    <b><%= mt "subscription.magazine", magazine: pricing.magazine.name %></b>
+    <%= mt(subscription.magazine_tier.present? ? "subscription.yes" : "subscription.no") %>
+    <% if subscription.magazine_tier.present? %>
+      <%= mt "subscription.copies", count: subscription.magazine_copies %>
+    <% end %>
+  </p>
+<% end %>
+<p>
+  <b><%= mt "subscription.begins_on" %></b>
+  <%= l subscription.begins_on %>
+</p>
+<p>
+  <b><%= mt "subscription.expires_on" %></b>
+  <%= l subscription.expires_on %>
+</p>
+<% if pricing.levels.multiple_levels? %>
+  <p>
+    <b><%= mt "subscription.level" %></b>
+    <%= level_name(subscription.level) if subscription.level %>
+  </p>
+<% end %>
+<% shared_heading_sections.each do |heading, groups| %>
+  <p>
+    <b><%= mt "subscription.group_list", heading: heading.name %></b>
+    <ul>
+      <% groups.select { chosen.include?(_1.id) }.each do |group| %>
+        <li><%= group.name %></li>
+      <% end %>
+    </ul>
+  </p>
+<% end %>
+<% if organisation.main_group? && subscription.main_group_id.present? %>
+  <p>
+    <b><%= organisation.main_group_label.upcase_first %>:</b>
+    <%= group_name(subscription.main_group_id) %>
+  </p>
+<% end %>
+<p>
+  <%= link_to mt("subscription.print_receipt"), print_subscriptions_path %>
+  <%= link_to mt("subscription.print_renewal"), print_renewal_subscriptions_path %>
+</p>

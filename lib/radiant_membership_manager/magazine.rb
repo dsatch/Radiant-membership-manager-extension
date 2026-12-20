@@ -2,12 +2,14 @@ module RadiantMembershipManager
   # A delivery tier of the magazine, such as New Zealand, Australia or the
   # rest of the world, with its yearly price per copy, Xero accounts, and
   # the reader group its subscribers join (NZFFA's old tgm groups).
+  # tax_free: no tax is charged on it (NZFFA's overseas deliveries), so a
+  # printed total isn't called tax-inclusive.
   MagazineTier = Data.define(:key, :name, :price_per_copy, :current_account_code, :advance_account_code,
-                             :group_id, :position, :active) do
+                             :group_id, :position, :active, :tax_free) do
     def initialize(key:, name:, price_per_copy: nil, current_account_code: nil, advance_account_code: nil,
-                   group_id: nil, position: 0, active: true)
+                   group_id: nil, position: 0, active: true, tax_free: false)
       super(key: key.to_s, name: name.to_s, price_per_copy:, current_account_code:, advance_account_code:,
-            group_id:, position: Integer(position), active:)
+            group_id:, position: Integer(position), active:, tax_free:)
     end
 
     def account_codes = { current: current_account_code, advance: advance_account_code }.reject { |_, c| c.to_s.strip.empty? }

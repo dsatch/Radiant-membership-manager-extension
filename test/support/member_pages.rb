@@ -1,6 +1,7 @@
 require "haml"
 require "haml/rails_template"
 require_relative "../legacy/actionpack/error_messages"
+require_relative "old_subscription"
 
 module RadiantMembershipManager
   # What the member pages' tests share: a Radiant layout showing each part,
@@ -38,7 +39,25 @@ module RadiantMembershipManager
 
     # NZFFA's wording, as its site's locale gives it (its cutover list has
     # the same file).
+    # Specialty Timbers' wording, as its site's locale gives it.
+    STNZ_TEXTS = {
+      subscription_form: { level: "What is the size of your business?", own_group_heading: "%{group} Marketplace" },
+      subscription: { in_group: "Listing in %{group} Marketplace?", level: "Forest Area:" }
+    }.freeze
+
     NZFFA_TEXTS = {
+      subscription_form: { level: "How many hectares of planted trees do you have?",
+                           group_heading: "Select the %{heading} that you want to be a member of",
+                           own_group_heading: "%{group} Marketplace",
+                           main_group: "Select the main Branch or Action Group you want to belong to",
+                           main_group_note: "Your primary branch Councillor participates in Association decision making.",
+                           magazine_heading: "%{magazine} Magazine",
+                           magazine_about: "This Quarterly publication is the official Journal of the NZ Farm Forestry " \
+                                           "Association. Get it delivered.",
+                           magazine_subscribe: "Subscribe to %{magazine} Magazine",
+                           magazine_copies_question: "Do you want more than 1 copy of each edition? If so, how many copies " \
+                                                     "of each edition of %{magazine} would you like?" },
+      subscription: { in_group: "Listing in %{group} Marketplace?", level: "Forest Area:", magazine: "Receive %{magazine} Magazine?" },
       registration: {
         intro: "Registration with NZFFA is free. Once registered you have many choices... sign up for free e-newsletters " \
                "or choose from a range of subscription options.",
@@ -87,13 +106,86 @@ module RadiantMembershipManager
       I18n.reload!
       I18n.backend.eager_load! # so the locale files don't later replace what's stored here
       I18n.backend.store_translations(:en, activerecord: RAILS23_ERRORS)
+      I18n.backend.store_translations(:en, radiant_membership_manager: STNZ_TEXTS)
     end
 
     def like_nzffa
       like_stnz
+      I18n.reload!
+      I18n.backend.eager_load!
+      I18n.backend.store_translations(:en, activerecord: RAILS23_ERRORS)
       @site = :nzffa
       settings(NZFFA)
       I18n.backend.store_translations(:en, radiant_membership_manager: NZFFA_TEXTS)
+    end
+
+    def group(name, parent = nil, **attrs) = RadiantReader::Group.create!(name:, parent_id: parent&.id, **attrs)
+
+    FFT_ABOUT = "Farm Forestry Timbers is a society representing producers of specialty timbers. Joining means you can " \
+                "list your products or services and create adverts."
+
+    def level(key, name, price, kind: "level", **attrs)
+      LevelRecord.create!(key:, name:, annual_price: price, current_account_code: "4-1400", kind:, **attrs)
+    end
+
+    # Specialty Timbers' prices: three business sizes, the admin levy, the
+    # marketplace group, and a product.
+    def stnz_pricing
+      like_stnz
+      @members = group("Members")
+      @fft = group("Farm Forestry Timbers", @members, description: FFT_ABOUT)
+      settings("membership.members_group_id" => @members.id.to_s, "membership.surcharge_percent" => "2.3",
+               "membership.surcharge_account_code" => "6-1180")
+      level("small", "small", 50, position: 1)
+      level("medium", "medium", 100, position: 2)
+      level("large", "large", 200, position: 3)
+      level("admin", "Admin levy", 20, kind: "add_on", required: true)
+      SubscriptionGroupRecord.create!(group_id: @fft.id, annual_levy: 30, current_account_code: "4-1600")
+      @book = ProductRecord.create!(name: "Pruning guide", price: 15, xero_account: "4-1700")
+    end
+
+    # NZFFA's: forest sizes, the admin levy, branches and action groups
+    # with a main branch, the magazine by tier, and the research fund.
+    def nzffa_pricing
+      like_nzffa
+      @members = group("Members")
+      branches = group("Branches", @members)
+      actions = group("Special Interest Groups", @members)
+      @northland = group("Northland", branches, position: 1)
+      @waikato = group("Waikato", branches, position: 2)
+      @eucalypts = group("Eucalypt Action Group", actions)
+      @fft = group("Farm Forestry Timbers", @members, description: FFT_ABOUT)
+      @tgm = { "new_zealand" => group("TGM NZ"), "australia" => group("TGM Australia"), "everywhere_else" => group("TGM elsewhere") }
+      settings("membership.members_group_id" => @members.id.to_s, "membership.surcharge_percent" => "2.3",
+               "membership.surcharge_account_code" => "6-1180", "membership.magazine.name" => "NZ Tree Grower",
+               "membership.magazine.member_pricing" => "optional", "membership.donations.fund_name" => "Research Fund",
+               "membership.donations.account_code" => "4-2030")
+      level("0-10", "0 - 10ha", 61, position: 1)
+      level("11-40", "11 - 40ha", 81, position: 2)
+      level("41-plus", "40+ ha", 101, position: 3)
+      level("admin", "Admin levy", 40, kind: "add_on", required: true)
+      { @waikato => 25, @northland => 20, @eucalypts => 10, @fft => 30 }.each do |g, levy|
+        SubscriptionGroupRecord.create!(group_id: g.id, annual_levy: levy, current_account_code: "4-1610")
+      end
+      { "new_zealand" => [58, false], "australia" => [68, true], "everywhere_else" => [78, true] }.each_with_index do |(key, (price, free)), i|
+        MagazineTierRecord.create!(key:, name: { "new_zealand" => "New Zealand", "australia" => "Australia",
+                                                 "everywhere_else" => "Everywhere else" }[key],
+                                   price_per_copy: price, current_account_code: "4-1500", group_id: @tgm[key].id,
+                                   position: i, tax_free: free)
+      end
+      @book = ProductRecord.create!(name: "Pruning guide", price: 15, xero_account: "4-1700")
+    end
+
+    # A paid subscription for Ann, priced as the pages would.
+    def paid_subscription(begins_on:, expires_on:, paid_on:, **choices)
+      sub = Subscription.new(reader: @ann, begins_on:, expires_on:)
+      sub.choices = choices
+      sub.save!
+      form = MemberSubscriptions::Form.new(begins_on:, expires_on:, choices: sub.choices)
+      order = Order.new(subscription: sub)
+      order.lines_from(Pricing.new.quote(@ann, form).lines)
+      order.update!(paid_on:, payment_method: paid_on && "Cheque")
+      sub
     end
 
     def sign_in(email = "ann@example.nz", password = "Pinewood7")
@@ -105,7 +197,13 @@ module RadiantMembershipManager
     # engine needs it (blocks that make forms are output, names in full)
     # and where Dean decided (see each change).
     OLD_VIEWS = %w[membership/register.html.haml membership/details.html.haml membership/update.html.haml
-                   membership/_reader_form.html.haml].freeze
+                   membership/_reader_form.html.haml
+                   subscriptions/index.html.haml subscriptions/_status.html.haml subscriptions/_subscription.html.haml
+                   subscriptions/new.html.haml subscriptions/modify.html.haml subscriptions/_membership_form.html.haml
+                   subscriptions/_subscription_term_choices.html.haml subscriptions/_expiry_date.html.haml
+                   subscriptions/_amount_to_pay.html.haml subscriptions/_quote_js.html.haml
+                   subscriptions/_load_js_libs.html.haml
+                   subscriptions/print.html.haml subscriptions/_print.html.haml subscriptions/_print_css.html.haml].freeze
 
     def self.old_views(site)
       (@old_views ||= {})[site] ||= begin
@@ -113,11 +211,12 @@ module RadiantMembershipManager
         Minitest.after_run { FileUtils.remove_entry(dir) }
         OLD_VIEWS.each do |view|
           source = old_view_source(site, view)
-                   .gsub("- form_for", "= form_for")
+                   .gsub("- form_for", "= form_for").gsub(/^(\s*)-form_for/, "\\1= form_for")
+                   .gsub(/(?<![\w:])Group\./, "RadiantMembershipManager::MemberPages::OldViewGroups.").gsub("Product.all", "RadiantMembershipManager::ProductRecord.order(:id)")
                    .gsub("=f.error_messages", "= old_error_messages_for(:reader, :object => @reader)")
-                   .gsub(%r{render '(subscriptions)/}, "render 'radiant_membership_manager/\\1/")
+                   .gsub(%r{(render (?::partial => )?)'subscriptions/}, "\\1'radiant_membership_manager/subscriptions/")
           source = changes(site, view).reduce(source) do |text, (from, to)|
-            changed = text.sub(from) { to }
+            changed = from.is_a?(Regexp) ? text.gsub(from, to) : text.sub(from) { to }
             raise "#{site} #{view}: #{from.inspect} not found" if changed == text
 
             changed
@@ -130,10 +229,43 @@ module RadiantMembershipManager
       end
     end
 
+    # NZFFA's view where it differs, otherwise the one both sites had.
     def self.old_view_source(site, view)
-      root = site == :stnz ? "../../legacy/app/views" : "../legacy/nzffa_views"
-      File.read(File.expand_path(File.join(root, view), __dir__))
+      nzffa = File.expand_path(File.join("../legacy/nzffa_views", view), __dir__)
+      return File.read(nzffa) if site == :nzffa && File.exist?(nzffa)
+
+      File.read(File.expand_path(File.join("../../legacy/app/views", view), __dir__))
     end
+
+    WRAP = "- @subscription = RadiantMembershipManager::MemberPages::OldSubscription.new(@subscription) if @subscription\n"
+
+    # The levels, drawn as Specialty Timbers' form drew them, for NZFFA too.
+    LEVELS = <<~'HAML'.gsub(/^/, "  ")
+      %h3 How many hectares of planted trees do you have?
+      %div#level{style: "display: flex; flex-direction: row"}
+        - RadiantMembershipManager::LevelRecord.where(kind: "level").order(:position).each do |level|
+          %div
+            =f.radio_button :level, level.key
+            =f.label "level_#{level.key}", level.name
+    HAML
+
+    # A group's tick, as one list of groups (decided 21 December 2026:
+    # the marketplace, branches and action groups are all subscription
+    # groups).
+    def self.group_tick(group, checked) = "= check_box_tag \"subscription[group_ids][]\", #{group}.id, #{checked}, " \
+                                          ":id => \"subscription_group_ids_\#{#{group}.id}\", :class => \"sgt\", :data => {:name => #{group}.name}"
+
+    FFT_TICK = ["= f.check_box :belongs_to_fft, {class: 'sgt', checked: f.object.belongs_to_fft}, Group.fft_group.id"
+                  .sub("Group.", "RadiantMembershipManager::MemberPages::OldViewGroups."),
+                group_tick("RadiantMembershipManager::MemberPages::OldViewGroups.fft_group", "f.object.belongs_to_fft")].freeze
+
+    MAGAZINE_AND_CONTRIBUTION = [
+      [/:receive_tree_grower_magazine/, ":receive_magazine"], ["#tree_grower_delivery_location", "#magazine_delivery"],
+      [/:tree_grower_delivery_location/, ":magazine_tier"], [/:nz_tree_grower_copies/, ":magazine_copies"],
+      [/:contribute_to_research_fund/, ":contribute"], ["#research_fund_contribution_amount", "#contribution_amount"],
+      ["#research_fund_contribution\n", "#contribution\n"], [/research_fund_contribution_amount/, "contribution_amount"],
+      [/:research_fund_contribution_is_donation/, ":contribution_is_donation"]
+    ].freeze
 
     # The newsletter boxes (NewsletterChoices), as Dean decided on 17
     # December 2026, in the old form's Haml.
@@ -153,15 +285,78 @@ module RadiantMembershipManager
     # The decided changes, view by view, each checked to apply.
     def self.changes(site, view)
       case [site, view]
+      in [_, "subscriptions/index.html.haml" | "subscriptions/new.html.haml" | "subscriptions/modify.html.haml"]
+        common = [[/\A/, WRAP]]
+        case view
+        when "subscriptions/new.html.haml"
+          # The Help link: the membership.help_path setting (Dean, 21 December 2026).
+          common + [["- help_page = Page.find(4307)\n", ""],
+                    [/%span\.help\{style: "float: right"\}\n  = link_to "Help", help_page\.path\n/,
+                     "- if organisation.help_path\n  %span.help{style: \"float: right\"}\n    = link_to \"Help\", organisation.help_path\n"]]
+        when "subscriptions/modify.html.haml"
+          # No select2: nothing used it.
+          [[/\A/, WRAP.sub("OldSubscription.new(@subscription)", "OldSubscription.new(@subscription, :running => true)")],
+           ["=stylesheet_link_tag 'select2'\n", ""]]
+        else common
+        end
+      in [_, "subscriptions/_status.html.haml"]
+        # Rails 2.3 gave a partial the instance variable of its name; Rails 8
+        # needs it passed. Cancelling is a form, so it works without
+        # scripts in any layout.
+        [["=render 'radiant_membership_manager/subscriptions/subscription'",
+          "=render 'radiant_membership_manager/subscriptions/subscription', :subscription => @subscription"],
+         ["=link_to 'Cancel Subscription', cancel_subscriptions_path, :method => :post",
+          "=button_to 'Cancel Subscription', cancel_subscriptions_path"]]
+      in [_, "subscriptions/_print.html.haml"]
+        # The letterhead from the organisation's settings, and the member
+        # number by its label (Dean, 21 December 2026). The account and
+        # payment sections changed more, and are tested on their own.
+        [["=image_tag 'admin/nzffa_print_logo.png', :class => 'nzffa-logo'", "=image_tag organisation.logo_url, :class => 'logo'"],
+         [".nzffa-logo-box", ".logo-box"],
+         ["%h2 New Zealand Farm Forestry Association (Inc)", "%h2= organisation.name"],
+         [/      %td\.nzffa-address\n.*?(?=      %td\.nzffa-contact-details)/m,
+          "      %td.org-address= safe_join(organisation.postal_address_lines, tag.br)\n"],
+         [/      %td\.nzffa-contact-details\n.*?(?=\n\.section)/m,
+          "      %td.org-contact-details= safe_join(invoice_letterhead[:contact], tag.br)\n"],
+         ["Membership id:\n        \#{@reader.nzffa_membership_id}",
+          "\#{organisation.member_id_label}:\n        \#{@reader.membership_id}"],
+         ["-if !@reader.receive_nzffa_members_newsletter?",
+          "-if !@reader.group_ids.include?(organisation.newsletter_group_id)"],
+         ["=check_box_tag :subscribe_to_nzffa_newsletter", "=check_box_tag :subscribe_to_newsletter"],
+         [/\n=render 'radiant_membership_manager\/subscriptions\/print_account'.*\z/m, "\n"]]
+      in [_, "subscriptions/_subscription.html.haml"]
+        # The level's name, where it was the old column's value.
+        [["=subscription.ha_of_planted_trees", "=subscription.level_name"]]
+      in [:stnz, "subscriptions/_membership_form.html.haml"]
+        [["%div#business_size", "%div#level"], [/:business_size, '(\w+)'/, ":level, '\\1'"], [/:business_size_(\w+), /, ":level_\\1, "],
+         ["%p#join_marketplace", "%p{:id => \"groups_\#{RadiantMembershipManager::MemberPages::OldViewGroups.fft_group.id}\"}"], FFT_TICK]
+      in [:nzffa, "subscriptions/_membership_form.html.haml"]
+        [[/  %h3 How many hectares.*?(?=\n  %h3 Select the Branches)/m, LEVELS.chomp],
+         ["%p#associated_branches{", "%p{:id => \"groups_\#{RadiantReader::Group.find_by!(name: 'Branches').id}\", "],
+         ["%p#special_interest_groups{", "%p{:id => \"groups_\#{RadiantReader::Group.find_by!(name: 'Special Interest Groups').id}\", "],
+         ["= f.check_box :branches, {multiple: true, checked: f.object.branch_ids.include?(b.id), class: \"sgt\"}, b.id, nil",
+          group_tick("b", "f.object.branch_ids.include?(b.id)")],
+         ["= f.check_box :action_groups, {multiple: true, checked: f.object.action_group_ids.include?(b.id), class: \"sgt\"}, b.id, nil",
+          group_tick("b", "f.object.action_group_ids.include?(b.id)")],
+         ["%p#join_marketplace", "%p{:id => \"groups_\#{RadiantMembershipManager::MemberPages::OldViewGroups.fft_group.id}\"}"], FFT_TICK,
+         ["#main_branch_selection", "#main_group_selection"],
+         # The menu lists the groups chosen in the form's order, with the
+         # member's main group chosen. The old one listed the marketplace,
+         # action groups, then branches with none chosen; its script then
+         # rebuilt it in the form's order keeping the first, so a renewal
+         # came with the marketplace as main group, not the member's own.
+         [/    - select_opt_ids = .*\n    - select_opt_ids \+= .*\n    - options = .*\n/,
+          "    - options = options_for_select(chosen_in_form_order(f.object.chosen_group_ids).map { |id| [group_name(id), id] }, f.object.main_group_id)\n"],
+         ["f.select :main_branch_id", "f.select :main_group_id"], *MAGAZINE_AND_CONTRIBUTION]
       in [:stnz, "membership/_reader_form.html.haml"]
         [["  %p\n    -if @reader.new_record?\n      =f.submit 'Signup'", "#{BOXES}  %p\n    -if @reader.new_record?\n      =f.submit 'Signup'"]]
       in [:nzffa, "membership/_reader_form.html.haml"]
         [[/  %h3 Email Newsletters\n.*?(?=  %p\n    -if @reader.new_record\?)/m, BOXES]]
+      in [:nzffa, "membership/details.html.haml"]
+        [[/\A/, WRAP], ["-cols = %w[nzffa_membership_id email", "#{MEMBER_ID}        -cols = %w[email"]]
       in [:stnz, "membership/details.html.haml"]
         [["%b Membership ID:\n        = @reader.nzffa_membership_id\n        %br\n", MEMBER_ID],
          ["- if false", "- if Radiant::Config['membership.features.subscription_on_details?'] == 'true'"]]
-      in [:nzffa, "membership/details.html.haml"]
-        [["-cols = %w[nzffa_membership_id email", "#{MEMBER_ID}        -cols = %w[email"]]
       in [:nzffa, "membership/register.html.haml"]
         [["Asset.find_by_id(Radiant::Config['nzffa.subscription_form_asset_id']).try(:asset).try(:url)",
           "Radiant::Config['membership.subscription_form_path'].presence"]]
@@ -174,7 +369,7 @@ module RadiantMembershipManager
       def old_error_messages_for(*args) = OldErrorMessages.instance_method(:error_messages_for).bind_call(self, *args)
     end
 
-    def self.old_controllers = [RadiantMembershipManager::MembershipController]
+    def self.old_controllers = [RadiantMembershipManager::MembershipController, RadiantMembershipManager::SubscriptionsController]
 
     def with_old_views
       controllers = MemberPages.old_controllers
@@ -193,6 +388,7 @@ module RadiantMembershipManager
       walk = lambda do |node|
         case node
         when Nokogiri::XML::Comment then nil
+        when ->(n) { n.element? && n.name == "script" } then nil # compared on their own
         when Nokogiri::XML::Text then node.text.squish.presence
         when Nokogiri::XML::Element
           attributes = node.attribute_nodes.map { [_1.name, _1.value] }

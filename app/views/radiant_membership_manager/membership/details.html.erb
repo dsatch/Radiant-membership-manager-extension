@@ -17,7 +17,8 @@
     <% if @details.subscription %>
       <td style="vertical-align: top; width: 50%">
         <h2><%= mt "details.subscription" %></h2>
-        <%= render "radiant_membership_manager/subscriptions/status" %>
+        <%= render "radiant_membership_manager/subscriptions/status", subscription: @subscription,
+                   options: (@subscription ? %i[modify renew] : []), invoices: @invoices %>
       </td>
     <% end %>
   </tr>

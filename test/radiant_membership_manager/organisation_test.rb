@@ -128,11 +128,12 @@ class OrganisationTest < Minitest::Test
   def test_pricing_codes
     o = org("membership.special_cases" => "Life member = 107\nBranch life member = 101\nPaid branch life member = 111\nNo group levies = 120",
             "membership.pricing.life_member_codes" => "107 101", "membership.pricing.main_group_levy_waived_codes" => "111",
-            "membership.pricing.group_levies_waived_codes" => "120")
-    assert_equal({ life_member: true, main_group_levy_waived: false, group_levies_waived: false }, o.pricing_for("204 101"))
-    assert_equal({ life_member: false, main_group_levy_waived: true, group_levies_waived: true }, o.pricing_for("111 120"))
-    assert_equal({ life_member: false, main_group_levy_waived: false, group_levies_waived: false }, o.pricing_for("1107"), "whole codes")
-    assert_equal({ life_member: false, main_group_levy_waived: false, group_levies_waived: false }, org.pricing_for("107"), "no codes set")
+            "membership.pricing.group_levies_waived_codes" => "120", "membership.pricing.complimentary_magazine_codes" => "102")
+    assert_equal({ life_member: true, main_group_levy_waived: false, group_levies_waived: false, complimentary_magazine: false }, o.pricing_for("204 101"))
+    assert_equal({ life_member: false, main_group_levy_waived: true, group_levies_waived: true, complimentary_magazine: false }, o.pricing_for("111 120"))
+    assert_equal({ life_member: false, main_group_levy_waived: false, group_levies_waived: false, complimentary_magazine: false }, o.pricing_for("1107"), "whole codes")
+    assert o.pricing_for("102")[:complimentary_magazine]
+    assert_equal({ life_member: false, main_group_levy_waived: false, group_levies_waived: false, complimentary_magazine: false }, org.pricing_for("107"), "no codes set")
     errors = Organisation.errors(SETTINGS.merge("membership.special_cases" => "Life member = 107",
                                                 "membership.pricing.life_member_codes" => "107 101")).to_h
     assert_equal "has codes that aren't special cases: 101", errors["membership.pricing.life_member_codes"]
@@ -240,7 +241,8 @@ class OrganisationTest < Minitest::Test
             %w[fund_name fund_name_in_sentence fund_name_lowercase amount date phone fax] + # given by DonationReceipt
             %w[name login signup] + # given by AccountTags
             %w[membership_id order_id address quantity] + # given by ProductsNotice
-            %w[group count model] # given by the member pages: a newsletter box's group, a form's errors
+            %w[group count model] + # given by the member pages: a newsletter box's group, a form's errors
+            %w[year magazine main_group levels account heading] # given by the subscription pages
     RadiantMembershipManager::LOCALE_FILES.each do |file|
       File.read(file).scan(/%\{(\w+)\}/).flatten.each { |key| assert_includes known, key, file }
     end

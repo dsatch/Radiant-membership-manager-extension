@@ -1,0 +1,159 @@
+<% upgrading = @action_path == upgrade_subscriptions_path %>
+<% chosen = @subscription.chosen_group_ids %>
+<%= form_for(@subscription, as: :subscription, url: @action_path,
+             html: { class: upgrading ? "edit_subscription" : "new_subscription", method: upgrading ? :put : :post }) do |f| %>
+  <% if @subscription.errors.any? %>
+    <p><%= error_messages_for :subscription, object: @subscription %></p>
+  <% end %>
+  <%= f.hidden_field :reader_id %>
+  <% if pricing.levels.multiple_levels? %>
+    <h3><%= mt "subscription_form.level" %></h3>
+    <div id="level" style="display: flex; flex-direction: row">
+      <% pricing.levels.offered_levels.each do |level| %>
+        <div>
+          <%= f.radio_button :level, level.key %>
+          <%= f.label "level_#{level.key}", level.name %>
+          <% if level.description.present? %><br><small><%= level.description %></small><% end %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+  <% optional = pricing.levels.offered_add_ons.reject(&:required) %>
+  <% if optional.any? %>
+    <h3><%= mt "subscription_form.add_ons" %></h3>
+    <p id="add_ons">
+      <% optional.each do |add_on| %>
+        <label>
+          <%= check_box_tag "subscription[add_ons][]", add_on.key, @subscription.add_on_keys.include?(add_on.key), id: "subscription_add_ons_#{add_on.key}" %>
+          <%= add_on.name %>
+          (<%= number_to_currency add_on.annual_price, precision: 0 %>)
+        </label>
+      <% end %>
+    </p>
+  <% end %>
+  <% group_sections.each do |heading, groups| %>
+    <% own = groups.map(&:id) == [heading.id] %>
+    <h3><%= own ? mt("subscription_form.own_group_heading", group: heading.name) : mt("subscription_form.group_heading", heading: heading.name) %></h3>
+    <% if (description = group_description(heading)) %>
+      <p><%= description %></p>
+    <% end %>
+    <% if own %>
+      <p id="groups_<%= heading.id %>">
+        <label>
+          <%= check_box_tag "subscription[group_ids][]", heading.id, chosen.include?(heading.id), id: "subscription_group_ids_#{heading.id}", class: "sgt", data: { name: heading.name } %>
+          <%= heading.name %>
+        </label>
+      </p>
+    <% else %>
+      <p id="groups_<%= heading.id %>" style="display: flex; flex-wrap: wrap;">
+        <% groups.each do |group| %>
+          <span style="width: 33%">
+            <label>
+              <%= check_box_tag "subscription[group_ids][]", group.id, chosen.include?(group.id), id: "subscription_group_ids_#{group.id}", class: "sgt", data: { name: group.name } %>
+              <%= group.name %>
+              (<%= group_levy(group) %>)
+            </label>
+          </span>
+        <% end %>
+      </p>
+    <% end %>
+  <% end %>
+  <% if organisation.main_group? && pricing.subscription_groups %>
+    <div id="main_group_selection">
+      <h3><%= mt "subscription_form.main_group", main_group: organisation.main_group_label %></h3>
+      <p><%= f.select :main_group_id, options_for_select(chosen_in_form_order(chosen).map { [group_name(_1), _1] }, @subscription.main_group_id) %></p>
+      <% if (note = mt("subscription_form.main_group_note", default: "")).present? %>
+        <p><%= note %></p>
+      <% end %>
+    </div>
+  <% end %>
+  <% if (magazine = pricing.magazine) %>
+    <h3><%= mt "subscription_form.magazine_heading", magazine: magazine.name %></h3>
+    <% if (about = mt("subscription_form.magazine_about", magazine: magazine.name, default: "")).present? %>
+      <p><%= about %></p>
+    <% end %>
+    <% if magazine.member_pricing == :optional %>
+      <%= f.check_box :receive_magazine %>
+      <%= f.label :receive_magazine, mt("subscription_form.magazine_subscribe", magazine: magazine.name) %>
+    <% end %>
+    <div id="magazine_delivery">
+      <p><%= mt "subscription_form.magazine_where" %></p>
+      <% magazine.offered_tiers.each_with_index do |tier, i| %>
+        <% if i.positive? %><br><% end %>
+        <%= f.radio_button :magazine_tier, tier.key %>
+        <%= f.label "magazine_tier_#{tier.key}", tier.name %>
+      <% end %>
+      <% unless magazine.member_pricing == :flat %>
+        <p><%= mt "subscription_form.magazine_copies_question", magazine: magazine.name %></p>
+        <%= f.label :magazine_copies, mt("subscription_form.magazine_copies") %>
+        <%= f.text_field :magazine_copies %>
+      <% end %>
+    </div>
+  <% end %>
+  <% if (donations = pricing.donations) %>
+    <h3><%= mt "subscription_form.contribution", fund_name: donations.fund_name %></h3>
+    <p>
+      <%= f.check_box :contribute %>
+      <%= f.label :contribute, mt("subscription_form.contribute", fund_name: donations.fund_name) %>
+    </p>
+    <div id="contribution">
+      <div id="contribution_amount">
+        <%= f.label :contribution_amount, mt("subscription_form.contribution_amount") %>
+        <%# Empty, as before: a renewal starts with no contribution. %>
+        <input id="subscription_contribution_amount" min="0" name="subscription[contribution_amount]" type="number">
+        <p><%= mt "subscription_form.donation_note" %></p>
+        <%= f.check_box :contribution_is_donation %>
+        <%= f.label :contribution_is_donation, mt("subscription_form.donation") %>
+      </div>
+    </div>
+  <% end %>
+  <% if pricing.products.any? %>
+    <h3><%= mt "subscription_form.products" %></h3>
+    <% pricing.products.each_value do |product| %>
+      <p>
+        <%= product.name %>
+        <%= number_to_currency product.price %>
+        <span style="float: right">
+          <%= text_field_tag "products_#{product.id}_amount", 0, type: "number", size: 2, name: "products[#{product.id}_amount]" %>
+        </span>
+      </p>
+    <% end %>
+  <% end %>
+  <h3><%= mt "subscription_form.expiry_heading" %></h3>
+  <div id="subscription_term">
+    <%= f.hidden_field :begins_on %>
+    <%= f.hidden_field :expires_on %>
+  </div>
+  <p>
+    <%= mt "subscription_form.begins_on" %>
+    <span id="begins_on"><%= @subscription.begins_on.present? ? l(@subscription.begins_on) : mt("subscription_form.choose_term") %></span>
+  </p>
+  <p>
+    <%= mt "subscription_form.expires_on" %>
+    <span id="expires_on"><%= @subscription.expires_on.present? ? l(@subscription.expires_on) : mt("subscription_form.choose_term") %></span>
+  </p>
+  <p>
+    <%= mt "subscription_form.price" %>
+    <span id="price"></span>
+  </p>
+  <% if upgrading %>
+    <p>
+      <%= mt "subscription_form.credit" %>
+      <span id="credit"></span>
+    </p>
+    <p>
+      <%= mt "subscription_form.upgrade_price" %>
+      <span id="upgrade_price"></span>
+    </p>
+  <% end %>
+  <% if organisation.surcharge %>
+    <p>
+      <%= surcharge_label %>
+      <span id="credit_card_fee"></span>
+    </p>
+  <% end %>
+  <%= f.submit mt("subscription_form.pay_by_card") %>
+  <%= mt "subscription_form.or" %>
+  <%= f.submit RadiantMembershipManager::MemberSubscriptions::BY_DIRECT_CREDIT %>
+<% end %>
+<%= render "radiant_membership_manager/subscriptions/quote_script", upgrading: %>
