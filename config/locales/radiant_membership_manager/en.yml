@@ -79,6 +79,13 @@ en:
   radiant_membership_manager:
     admin:
       groups:
+        members:
+          name: "Name"
+          email: "Email"
+          phone: "Phone"
+          address: "Address"
+          groups: "Groups"
+          none: "No members"
         heading: "Levy"
         annual_levy: "Levy a year"
         current_account_code: "Xero account"
@@ -119,6 +126,15 @@ en:
         form_particular: "particular"
         form_amount: "amount"
         save: "Save"
+      readers:
+        disallow_renewal_mails: "Disallow subscription renewal emails"
+        membership_id_label: "%{organisation} membership ID"
+        membership_id_column: "%{organisation} ID"
+        membership_id_group_column: "%{organisation}_id"
+        id: "ID"
+        xero_id: "Xero Contact ID"
+        subscriptions: "Subscriptions"
+        orders: "Orders"
       reports:
         heading: "Reports"
         main_group_counts: "Active subscriptions by main group"

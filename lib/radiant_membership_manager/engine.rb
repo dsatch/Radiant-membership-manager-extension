@@ -79,14 +79,33 @@ module RadiantMembershipManager
     ADMIN_REGIONS = [
       [:reader_configuration, :edit, :form, "radiant_membership_manager/admin/settings/edit", { after: "edit_sender" }],
       [:reader_configuration, :show, :settings, "radiant_membership_manager/admin/settings/show", {}],
-      [:group, :edit, :form, "radiant_membership_manager/admin/groups/levy", { after: "edit_group" }]
+      [:group, :edit, :form, "radiant_membership_manager/admin/groups/levy", { after: "edit_group" }],
+      # The reader's membership fields, subscriptions and orders, and the
+      # ID and member number columns, as before.
+      [:reader, :edit, :form, "radiant_membership_manager/admin/readers/form_additions", { after: "edit_notes" }],
+      [:reader, :edit, :form_bottom, "radiant_membership_manager/admin/readers/form_bottom_additions", { before: "edit_timestamp" }],
+      [:reader, :index, :thead, "radiant_membership_manager/admin/readers/ids_ths", { before: "title_header" }],
+      [:reader, :index, :tbody, "radiant_membership_manager/admin/readers/ids_tds", { before: "title_cell" }],
+      # NZFFA's group page: the way to the group's pages and a table of its
+      # members, in place of the reader extension's boxes, which list every
+      # page and every reader.
+      [:group, :show, :main, "radiant_membership_manager/admin/groups/existing_pages", {}],
+      [:group, :show, :main, "radiant_membership_manager/admin/groups/members", {}]
     ].freeze
+
+    # The reader extension's group page parts NZFFA's page left out.
+    REMOVED_REGIONS = [[:group, :show, :main, "pages"], [:group, :show, :main, "members"],
+                       [:group, :show, :footer, "notes"], [:group, :show, :footer, "javascript"]].freeze
 
     def self.add_admin_regions(admin = ::Radiant::AdminUI.instance)
       RadiantReader::Regions.install(admin)
       ADMIN_REGIONS.each do |set, view, region, partial, options|
         regions = admin.public_send(set).public_send(view)
         regions.add(region, partial, options) unless regions[region].include?(partial)
+      end
+      REMOVED_REGIONS.each { |set, view, region, partial| admin.public_send(set).public_send(view)[region].delete(partial) }
+      [RadiantReader::Admin::ReadersController, RadiantReader::Admin::GroupsController].each do |pages|
+        pages.helper(RadiantMembershipManager::Admin::ReaderPagesHelper, RadiantMembershipManager::SubscriptionsHelper)
       end
       controller = RadiantReader::Admin::ReaderConfigurationController
       controller.helper(RadiantMembershipManager::Admin::SettingsHelper)

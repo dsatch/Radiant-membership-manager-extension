@@ -1,0 +1,10 @@
+<% rt = ->(key) { t("radiant_membership_manager.admin.readers.#{key}") } %>
+<% if @reader.persisted? %>
+  <div class="clear" style="clear: both"></div>
+  <h1><%= rt["subscriptions"] %></h1>
+  <%= render "radiant_membership_manager/admin/subscriptions/index_table",
+             subscriptions: @reader.subscriptions.includes(:order).order(:id) %>
+  <h1><%= rt["orders"] %></h1>
+  <%= render "radiant_membership_manager/admin/orders/index_table",
+             orders: RadiantMembershipManager::Order.where(subscription_id: @reader.subscriptions.select(:id)).includes(subscription: :reader) %>
+<% end %>

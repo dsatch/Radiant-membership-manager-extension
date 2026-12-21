@@ -1,0 +1,35 @@
+<% include_stylesheet("admin/reader") %>
+<% content_for :page_css do %>
+  <%= css_for_readers_groups @group.readers %>
+<% end %>
+<div class="clear" style="clear: both; margin-bottom: 52px;"></div>
+<h1><%= t("reader_extension.group_members").titlecase %></h1>
+<div class="outset">
+  <table class="index" id="orders" style=" background-color: white; color: black" summary="Orders">
+    <thead>
+      <tr>
+        <th><%= membership_id_heading("membership_id_group_column") %></th>
+        <% %w[name email phone address groups].each do |key| %>
+          <th><%= t "radiant_membership_manager.admin.groups.members.#{key}" %></th>
+        <% end %>
+      </tr>
+    </thead>
+    <tbody>
+      <% @group.readers.each do |reader| %>
+        <tr>
+          <td class="nzffa_id"><%= reader.membership_id %></td>
+          <td class="name"><%= link_to reader.name, edit_admin_reader_path(reader) %></td>
+          <td><%= reader.email %></td>
+          <td><%= safe_join([reader.phone, reader.mobile].select(&:present?), tag.br) %></td>
+          <td><%= safe_join([reader.post_line1, reader.post_line2, "#{reader.post_city} #{reader.postcode}", reader.post_province, reader.post_country].select(&:present?), tag.br) %></td>
+          <td><%= pretty_group_links(reader.groups) %></td>
+        </tr>
+      <% end %>
+      <% if @group.readers.empty? %>
+        <tr>
+          <td colspan="9"><%= t "radiant_membership_manager.admin.groups.members.none" %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

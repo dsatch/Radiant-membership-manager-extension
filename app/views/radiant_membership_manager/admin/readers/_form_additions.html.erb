@@ -1,0 +1,18 @@
+<% rt = ->(key) { t("radiant_membership_manager.admin.readers.#{key}") } %>
+<p>
+  <%= f.label :special_cases %>
+  <%= f.text_field :special_cases %>
+</p>
+<p>
+  <%= f.check_box :disallow_renewal_mails %>
+  <%= f.label :disallow_renewal_mails, rt["disallow_renewal_mails"], class: "checkbox" %>
+</p>
+<p>
+  <%= f.label :membership_id, membership_id_heading("membership_id_label") %>
+  <%= f.text_field :membership_id, disabled: true %>
+</p>
+<p>
+  <%= f.label :xero_id, rt["xero_id"] %>
+  <%= f.text_field :xero_id, disabled: true %>
+  <%# The old "Fetch from Xero.." link comes back with the Xero pages. %>
+</p>

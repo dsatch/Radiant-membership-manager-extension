@@ -1,0 +1,21 @@
+<% permitted_pages = group.permissions.select { |permission| permission.permitted_type == ::Page.name || permission.permitted.is_a?(::Page) }.filter_map(&:permitted) %>
+<% leads_to_permitted = ->(p) { permitted_pages.any? { |permitted| permitted.ancestors.include?(p) } } %>
+<% if page.has_inherited_group?(group) %>
+  <span class="fake_checkbox inherited">
+    <%= page.title %>
+  </span>
+<% elsif page.has_group?(group) || leads_to_permitted[page] %>
+  <% cssclass = "fake_checkbox" %>
+  <% cssclass += " checked" if page.has_group?(group) %>
+  <%= button_to page.title, toggle_admin_permissions_url, params: { group_id: group.id, page_id: page.id }, class: cssclass, id: "toggle_page_#{page.id}" %>
+<% end %>
+<% children_to_show = page.children.select { |c| c.has_group?(group) || leads_to_permitted[page] } %>
+<% if children_to_show.any? %>
+  <ul>
+    <% children_to_show.each do |child| %>
+      <li id="page_holder_<%= child.id %>">
+        <%= render "radiant_membership_manager/admin/groups/existing_page", page: child, group: %>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

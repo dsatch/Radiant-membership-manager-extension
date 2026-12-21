@@ -1,0 +1,14 @@
+<%# The group's pages: only the way down to the pages the group may see,
+    from the home page, as NZFFA's page had it (the reader extension's
+    lists every page). %>
+<div class="box" id="group_pages">
+  <h3><%= t("reader_extension.private_pages").titlecase %></h3>
+  <ul>
+    <% page = ::Page.respond_to?(:homepage) ? ::Page.homepage : ::Page.find_by(parent_id: nil) %>
+    <% if page %>
+      <li id="page_holder_<%= page.id %>">
+        <%= render "radiant_membership_manager/admin/groups/existing_page", page:, group: @group %>
+      </li>
+    <% end %>
+  </ul>
+</div>
