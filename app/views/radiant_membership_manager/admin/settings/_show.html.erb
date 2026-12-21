@@ -36,4 +36,16 @@
       <% end %>
     <% end %>
   <% end %>
+  <%# The old settings page's button, here rather than on the edit page,
+      whose section is inside the settings form. %>
+  <% if RadiantMembershipManager.organisation.members_group_id %>
+    <% rt = ->(key) { t("radiant_membership_manager.admin.settings.reapply.#{key}") } %>
+    <fieldset id="reapply_subscription_groups">
+      <h3><%= rt["heading"] %></h3>
+      <p><%= rt["about"] %></p>
+      <p><%= rt["slow"] %></p>
+      <%= button_to rt["button"], reapply_subscription_groups_admin_subscriptions_path, method: :post,
+                    style: "background-color: red; color: white; padding: 5px 15px; font-size: 110%; font-weight: bold" %>
+    </fieldset>
+  <% end %>
 </div>

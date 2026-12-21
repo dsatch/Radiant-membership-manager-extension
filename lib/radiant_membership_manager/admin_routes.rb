@@ -21,6 +21,7 @@ module RadiantMembershipManager
           map.post :quote_upgrade, on: :member
           map.get :batches_to_print, on: :collection
           map.get :print_batch, on: :collection
+          map.post :reapply_subscription_groups, on: :collection
         end
         map.resources :readers, only: [] do
           map.resources :subscriptions, only: %i[new create] do

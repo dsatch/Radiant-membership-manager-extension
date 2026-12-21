@@ -126,6 +126,27 @@ module RadiantMembershipManager
         render json: { error: e.message }, status: :unprocessable_entity
       end
 
+      # The "Re-apply subscription groups" button (ReapplyGroups): every
+      # reader's subscription groups taken away and, with an active
+      # subscription, given back, and the non-renewed members group
+      # rebuilt, answered with the log as plain text, as before. Saved all
+      # or nothing. Needs the members group setting, as the button does.
+      def reapply_subscription_groups
+        organisation = pricing.organisation
+        return head(:not_found) unless organisation.members_group_id
+
+        result = ReapplyGroups.new(organisation:, groups: pricing.tree,
+                                   magazine_group_ids: pricing.magazine&.magazine_group_ids || [])
+                              .call(ReportData.members(on: today), on: today)
+        RadiantReader::Reader.transaction do
+          RadiantReader::Reader.where(id: result.group_ids.keys).find_each do |reader|
+            ids = result.group_ids.fetch(reader.id)
+            reader.group_ids = ids unless reader.group_ids.sort == ids.sort
+          end
+        end
+        render plain: result.log
+      end
+
       private
 
       def model_name = "Subscription"
