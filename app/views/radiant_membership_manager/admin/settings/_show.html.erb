@@ -1,0 +1,28 @@
+<div class="box" id="membership_settings">
+  <h3>
+    <div class="actions">
+      <%= button_to t("edit"), edit_admin_reader_settings_url, method: :get %>
+    </div>
+    <%= t "radiant_membership_manager.admin.settings.heading" %>
+  </h3>
+  <%# What the organisation's checks across settings find, such as a card
+      surcharge with no account for it: Radiant checks each setting only
+      on its own as it saves. %>
+  <% problems = RadiantMembershipManager::Organisation.errors(RadiantMembershipManager::Settings.values) %>
+  <% if problems.any? %>
+    <div class="warning" id="membership_setting_problems">
+      <p><%= t "radiant_membership_manager.admin.settings.problems" %></p>
+      <ul>
+        <% problems.each do |key, message| %>
+          <li><%= t("config.#{key}", default: key).titlecase %> <%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+  <% RadiantMembershipManager::Settings::SECTIONS.each do |section, keys| %>
+    <h4><%= membership_section_heading(section) %></h4>
+    <% keys.each do |key| %>
+      <p class="ruled"><%= show_membership_config key %></p>
+    <% end %>
+  <% end %>
+</div>

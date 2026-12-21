@@ -35,6 +35,8 @@ module RadiantMembershipManager
     # - The member pages are the reader's (RadiantReader::ApplicationController):
     #   its signed-in reader, sign-in checks and layout setting.
     # - The routes go ahead of Radiant's, mounted at the root from here.
+    # - Its settings and admin pages are added to the reader's admin
+    #   (RadiantReader::Regions and the Readers tab).
     # - Online payments go through the payment provider extension the
     #   membership.payment_provider setting names (OnlinePayments).
 
@@ -57,6 +59,23 @@ module RadiantMembershipManager
         RadiantReader::Reader.include(RadiantMembershipManager::ReaderMembership)
       end
       RadiantMembershipManager::Settings.register
+      RadiantMembershipManager::Engine.add_admin_regions
+    end
+
+    # The membership settings on the reader's settings page, after its own
+    # (Dean, 21 December 2026), with their helper.
+    ADMIN_REGIONS = [
+      [:reader_configuration, :edit, :form, "radiant_membership_manager/admin/settings/edit", { after: "edit_sender" }],
+      [:reader_configuration, :show, :settings, "radiant_membership_manager/admin/settings/show", {}]
+    ].freeze
+
+    def self.add_admin_regions(admin = ::Radiant::AdminUI.instance)
+      RadiantReader::Regions.install(admin)
+      ADMIN_REGIONS.each do |set, view, region, partial, options|
+        regions = admin.public_send(set).public_send(view)
+        regions.add(region, partial, options) unless regions[region].include?(partial)
+      end
+      RadiantReader::Admin::ReaderConfigurationController.helper(RadiantMembershipManager::Admin::SettingsHelper)
     end
   end
 end

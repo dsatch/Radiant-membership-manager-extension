@@ -2,7 +2,93 @@
 # (RadiantMembershipManager::Organisation#interpolations), so nothing here
 # names any one organisation.
 en:
+  config:
+    membership:
+      "name": "Organisation name"
+      "short_name": "Short name"
+      "website": "Website"
+      "contact_email": "Contact email"
+      "sender_email": "Sender email"
+      "reply_to_email": "Reply-to email"
+      "back_office_emails": "Back-office emails"
+      "postal_address": "Postal address"
+      "phone": "Phone"
+      "fax": "Fax"
+      "logo_url": "Logo address"
+      "member_id_label": "Member number label"
+      "placeholder_email_domain": "Placeholder email domain"
+      "after_signup_path": "Page after registering"
+      "help_path": "Subscription help page"
+      "subscription_form_path": "Printable subscription form"
+      "marketplace_listing_path": "Marketplace listing page"
+      "currency": "Currency"
+      "financial_year_end": "Financial year end"
+      "tax_name": "Tax name"
+      "tax_label": "Tax number label"
+      "tax_number": "Tax number"
+      "special_cases": "Special cases"
+      "surcharge_percent": "Card surcharge percent"
+      "surcharge_account_code": "Card surcharge account"
+      "secretary_group_id": "Secretaries group"
+      "roles_group_id": "Member roles group"
+      "members_group_id": "Members group"
+      "newsletter_group_id": "Newsletter group"
+      "non_members_group_id": "Non-members group"
+      "past_members_group_id": "Past members group"
+      "non_renewed_members_group_id": "Non-renewed members group"
+      "resigned_group_id": "Resigned group"
+      "group_roles": "Group roles"
+      "main_group_label": "Main group label"
+      "payment_provider": "Payment provider"
+      "bank_account": "Bank account"
+      "direct_credit_note": "Direct credit line"
+      "print_notes": "Printed notes for special cases"
+      "charity_statement": "Charity statement"
+      features:
+        "levels?": "Membership levels"
+        "main_group?": "Members choose a main group"
+        "magazine?": "Magazine"
+        "donations?": "Donations"
+        "subscription_on_details?": "Subscription on the details page"
+      pricing:
+        "life_member_codes": "Life member codes"
+        "main_group_levy_waived_codes": "Main group levy waived codes"
+        "group_levies_waived_codes": "Group levies waived codes"
+        "complimentary_magazine_codes": "Complimentary magazine codes"
+      subscription_groups:
+        "tracking_category": "Xero tracking category"
+      reports:
+        "group_columns": "Report group columns"
+        "newsletter_group_id": "Report newsletter group"
+        "newsletter_target_group_ids": "Report newsletter target groups"
+      magazine:
+        "name": "Magazine name"
+        "member_pricing": "Members' magazine pricing"
+        "member_price": "Members' magazine price"
+        "member_account_code": "Members' magazine account"
+        "member_advance_account_code": "Members' magazine advance account"
+        "free_for_life_members?": "Free for life members"
+        "without_membership?": "Magazine without membership"
+      donations:
+        "fund_name": "Fund name"
+        "account_code": "Fund account"
+        "signatory": "Receipt signatory"
+        "signature_url": "Signature image address"
+      xero:
+        "invoices_since": "Xero invoices since"
   radiant_membership_manager:
+    admin:
+      settings:
+        heading: "Membership administration"
+        problems: "These settings need attention before membership works properly:"
+        sections:
+          organisation: "Organisation"
+          features: "Features"
+          prices: "Prices"
+          groups: "Groups"
+          magazine: "Magazine"
+          donations: "Donations"
+          payments_and_printing: "Payments and printing"
     registration:
       thanks: "Thanks for registering with %{short_name}."
       registered_by_secretary: "Registration of %{name} was successful."

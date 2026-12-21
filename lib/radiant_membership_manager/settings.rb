@@ -53,6 +53,37 @@ module RadiantMembershipManager
       (defaults.keys - have).each { |key| table.create!(key:, value: defaults[key]) }
     end
 
+    # The "Membership administration" section of the reader's settings
+    # page: the settings in fieldsets (Dean, 21 December 2026).
+    SECTIONS = {
+      organisation: %w[membership.name membership.short_name membership.website membership.contact_email membership.sender_email
+                       membership.reply_to_email membership.back_office_emails membership.postal_address membership.phone
+                       membership.fax membership.logo_url membership.member_id_label membership.placeholder_email_domain
+                       membership.after_signup_path membership.help_path membership.subscription_form_path
+                       membership.marketplace_listing_path],
+      features: %w[membership.features.levels? membership.features.main_group? membership.features.magazine?
+                   membership.features.donations? membership.features.subscription_on_details?],
+      prices: %w[membership.currency membership.financial_year_end membership.tax_name membership.tax_label membership.tax_number
+                 membership.special_cases membership.pricing.life_member_codes membership.pricing.main_group_levy_waived_codes
+                 membership.pricing.group_levies_waived_codes membership.pricing.complimentary_magazine_codes
+                 membership.surcharge_percent membership.surcharge_account_code],
+      groups: %w[membership.secretary_group_id membership.roles_group_id membership.members_group_id membership.newsletter_group_id
+                 membership.non_members_group_id membership.past_members_group_id membership.non_renewed_members_group_id
+                 membership.resigned_group_id membership.group_roles membership.main_group_label
+                 membership.subscription_groups.tracking_category membership.reports.group_columns
+                 membership.reports.newsletter_group_id membership.reports.newsletter_target_group_ids],
+      magazine: %w[membership.magazine.name membership.magazine.member_pricing membership.magazine.member_price
+                   membership.magazine.member_account_code membership.magazine.member_advance_account_code
+                   membership.magazine.free_for_life_members? membership.magazine.without_membership?],
+      donations: %w[membership.donations.fund_name membership.donations.account_code membership.donations.signatory
+                    membership.donations.signature_url membership.charity_statement],
+      payments_and_printing: %w[membership.payment_provider membership.bank_account membership.direct_credit_note
+                                membership.print_notes membership.xero.invoices_since]
+    }.freeze
+
+    # Settings edited in a box of several lines, one item per line.
+    MULTILINE = %i[multiline special_cases code_notes group_columns group_roles].freeze
+
     # Other gems' settings the organisation reads by name, without
     # depending on those gems (Organisation#marketplace_group_ids).
     OTHER_KEYS = %w[marketplace.member_group_ids].freeze
