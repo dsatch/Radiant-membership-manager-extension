@@ -1,0 +1,18 @@
+<%= form_for @product, as: :product, url: @product.persisted? ? admin_product_path(@product) : admin_products_path do |f| %>
+  <div style="display: flex">
+    <p>
+      <%= f.label :name, t("radiant_membership_manager.admin.products.description") %>
+      <%= f.text_field :name %>
+    </p>
+    <p style="margin: 1em">
+      <%= f.label :price, t("radiant_membership_manager.admin.products.price") %>
+      $
+      <%= text_field_tag :product_price, @product.price&.to_s("F"), type: "number", size: 4, name: "product[price]", step: "0.01", min: "0" %>
+    </p>
+    <p>
+      <%= f.label :xero_account, t("radiant_membership_manager.admin.products.xero_account") %>
+      <%= f.text_field :xero_account %>
+    </p>
+  </div>
+  <%= f.submit submit %>
+<% end %>

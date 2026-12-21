@@ -44,8 +44,15 @@ module RadiantMembershipManager
     # last route serves every other address as a page, as the reader's do.
     initializer "radiant_membership_manager.routes" do |app|
       app.routes.prepend do
+        RadiantMembershipManager::AdminRoutes.draw(self)
         mount RadiantMembershipManager::Engine, at: "/", as: :membership_manager
       end
+    end
+
+    # The membership admin pages are in the reader's tab, as before (Dean,
+    # 21 December 2026); each is added as it's ported.
+    nav "Readers" do |tab|
+      tab.add_item "Products", "/admin/products"
     end
 
     # Payments go through the provider the setting names, read when a
@@ -63,10 +70,12 @@ module RadiantMembershipManager
     end
 
     # The membership settings on the reader's settings page, after its own
-    # (Dean, 21 December 2026), with their helper.
+    # (Dean, 21 December 2026), with their helper; a group's levy on its
+    # edit page, as before.
     ADMIN_REGIONS = [
       [:reader_configuration, :edit, :form, "radiant_membership_manager/admin/settings/edit", { after: "edit_sender" }],
-      [:reader_configuration, :show, :settings, "radiant_membership_manager/admin/settings/show", {}]
+      [:reader_configuration, :show, :settings, "radiant_membership_manager/admin/settings/show", {}],
+      [:group, :edit, :form, "radiant_membership_manager/admin/groups/levy", { after: "edit_group" }]
     ].freeze
 
     def self.add_admin_regions(admin = ::Radiant::AdminUI.instance)
@@ -78,6 +87,8 @@ module RadiantMembershipManager
       controller = RadiantReader::Admin::ReaderConfigurationController
       controller.helper(RadiantMembershipManager::Admin::SettingsHelper)
       controller.prepend(RadiantMembershipManager::Admin::SetupTablesUpdate) unless controller < RadiantMembershipManager::Admin::SetupTablesUpdate
+      groups = RadiantReader::Admin::GroupsController
+      groups.prepend(RadiantMembershipManager::Admin::GroupLevyUpdate) unless groups < RadiantMembershipManager::Admin::GroupLevyUpdate
     end
   end
 end

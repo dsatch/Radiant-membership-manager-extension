@@ -78,6 +78,26 @@ en:
         "invoices_since": "Xero invoices since"
   radiant_membership_manager:
     admin:
+      groups:
+        heading: "Levy"
+        annual_levy: "Levy a year"
+        current_account_code: "Xero account"
+        advance_account_code: "Advance account"
+        admin_current_account_code: "Admin levy account"
+        admin_advance_account_code: "Admin levy advance account"
+        admin_note: "Where the admin levy goes for members whose main group this is."
+        active: "Offered with subscriptions"
+      products:
+        name: "Name"
+        description: "Description"
+        price: "Price"
+        xero_account: "Xero account"
+        none: "No products"
+        create: "Create Product"
+        update: "Update Product"
+        new: "New Product"
+        edit: "Edit Product"
+        really_delete: "Are you sure you want to delete this product?"
       settings:
         heading: "Membership administration"
         problems: "These settings need attention before membership works properly:"

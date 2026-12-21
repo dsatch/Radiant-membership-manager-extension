@@ -1,0 +1,30 @@
+<div class="outset">
+  <table class="index" id="products" style=" background-color: white; color: black">
+    <thead>
+      <th><%= t "radiant_membership_manager.admin.products.name" %></th>
+      <th><%= t "radiant_membership_manager.admin.products.price" %></th>
+      <th><%= t "radiant_membership_manager.admin.products.xero_account" %></th>
+      <th class="actions"></th>
+    </thead>
+    <tbody>
+      <% @products.each do |product| %>
+        <tr>
+          <td class="name"><%= link_to product.name, admin_product_path(product) %></td>
+          <td><%= number_to_currency product.price %></td>
+          <td><%= product.xero_account %></td>
+          <td><%= link_to image("minus") + " " + t("remove"), admin_product_path(product), class: "action",
+                          data: { turbo_method: :delete, turbo_confirm: t("radiant_membership_manager.admin.products.really_delete") } %></td>
+        </tr>
+      <% end %>
+      <% if @products.empty? %>
+        <tr>
+          <td colspan="4"><%= t "radiant_membership_manager.admin.products.none" %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>
+<div id="actions">
+  <p><%= link_to image("plus") + " " + t("radiant_membership_manager.admin.products.create"), new_admin_product_path,
+                 class: "action_button", style: "color: #000" %></p>
+</div>

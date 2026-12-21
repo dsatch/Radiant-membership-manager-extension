@@ -9,8 +9,57 @@ module RadiantMembershipManager
   # and the copies of the old Haml views each page is compared with:
   # Specialty Timbers' (legacy/, from its production branch) and NZFFA's
   # (from its master branch at bf0b6f3, in test/legacy/nzffa_views).
+  # Comparing a new page with the old one: each drawn from the same start,
+  # as nested tags. The test defines with_old_views.
+  module ComparedPages
+    # The page as nested tags, attributes sorted, whitespace collapsed,
+    # empty class and style attributes and form tokens left out.
+    def canonical(html)
+      walk = lambda do |node|
+        case node
+        when Nokogiri::XML::Comment then nil
+        when ->(n) { n.element? && n.name == "script" } then nil # compared on their own
+        when Nokogiri::XML::Text then node.text.squish.presence
+        when Nokogiri::XML::Element
+          attributes = node.attribute_nodes.map { [_1.name, _1.value] }
+                           .reject { |name, value| %w[class style].include?(name) && value.blank? }
+                           .map { |name, value| name == "value" && node["name"] == "authenticity_token" ? [name, "-"] : [name, value] }
+                           .sort.map { " #{_1}=#{_2.inspect}" }.join
+          "<#{node.name}#{attributes}>#{node.children.filter_map(&walk).join(' ')}</#{node.name}>"
+        else node.children.filter_map(&walk).join(" ")
+        end
+      end
+      walk.(Nokogiri::HTML.fragment(html))
+    end
+
+    def assert_same_page(new, old)
+      return pass if old == new
+
+      at = old.last.chars.zip(new.last.chars).index { _1 != _2 } || [old.last.size, new.last.size].min
+      flunk "status #{old.first} and #{new.first}; first difference at #{at}:\n" \
+            "old: ...#{old.last[[at - 200, 0].max, 400]}\nnew: ...#{new.last[[at - 200, 0].max, 400]}"
+    end
+
+    # Runs the requests from the same start with each set of views: the
+    # new views' page first.
+    def both_ways(&requests)
+      [false, true].map do |old|
+        body = nil
+        ActiveRecord::Base.transaction(requires_new: true) do
+          reset!
+          instance_variables.map { instance_variable_get(_1) }.grep(ActiveRecord::Base).select(&:persisted?).each(&:reload)
+          old ? with_old_views { instance_exec(&requests) } : instance_exec(&requests)
+          body = [response.status, canonical(response.body)]
+          raise ActiveRecord::Rollback
+        end
+        body
+      end
+    end
+  end
+
   module MemberPages
     extend ActiveSupport::Concern
+    include ComparedPages
 
     LAYOUT = <<~RADIUS.freeze
       <div id="page"><h1><r:title /></h1>
@@ -412,50 +461,6 @@ module RadiantMembershipManager
       yield
     ensure
       saved&.each { |controller, paths| controller._view_paths = paths }
-    end
-
-    # The page as nested tags, attributes sorted, whitespace collapsed,
-    # empty class and style attributes and form tokens left out.
-    def canonical(html)
-      walk = lambda do |node|
-        case node
-        when Nokogiri::XML::Comment then nil
-        when ->(n) { n.element? && n.name == "script" } then nil # compared on their own
-        when Nokogiri::XML::Text then node.text.squish.presence
-        when Nokogiri::XML::Element
-          attributes = node.attribute_nodes.map { [_1.name, _1.value] }
-                           .reject { |name, value| %w[class style].include?(name) && value.blank? }
-                           .map { |name, value| name == "value" && node["name"] == "authenticity_token" ? [name, "-"] : [name, value] }
-                           .sort.map { " #{_1}=#{_2.inspect}" }.join
-          "<#{node.name}#{attributes}>#{node.children.filter_map(&walk).join(' ')}</#{node.name}>"
-        else node.children.filter_map(&walk).join(" ")
-        end
-      end
-      walk.(Nokogiri::HTML.fragment(html))
-    end
-
-    def assert_same_page(new, old)
-      return pass if old == new
-
-      at = old.last.chars.zip(new.last.chars).index { _1 != _2 } || [old.last.size, new.last.size].min
-      flunk "status #{old.first} and #{new.first}; first difference at #{at}:\n" \
-            "old: ...#{old.last[[at - 200, 0].max, 400]}\nnew: ...#{new.last[[at - 200, 0].max, 400]}"
-    end
-
-    # Runs the requests from the same start with each set of views: the
-    # new views' page first.
-    def both_ways(&requests)
-      [false, true].map do |old|
-        body = nil
-        ActiveRecord::Base.transaction(requires_new: true) do
-          reset!
-          instance_variables.map { instance_variable_get(_1) }.grep(ActiveRecord::Base).select(&:persisted?).each(&:reload)
-          old ? with_old_views { instance_exec(&requests) } : instance_exec(&requests)
-          body = [response.status, canonical(response.body)]
-          raise ActiveRecord::Rollback
-        end
-        body
-      end
     end
   end
 end

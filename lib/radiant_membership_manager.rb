@@ -86,5 +86,6 @@ end
 if defined?(Rails::Engine)
   require "radiant_reader"
   require "radiant_membership_manager/settings"
+  require "radiant_membership_manager/admin_routes"
   require "radiant_membership_manager/engine"
 end

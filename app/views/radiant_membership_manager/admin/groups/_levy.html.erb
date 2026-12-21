@@ -1,0 +1,38 @@
+<%# The group's levy and Xero accounts, for a group a subscription can
+    include (GroupLevy). %>
+<% levy = @group_levy || RadiantMembershipManager::GroupLevy.new(@group) %>
+<% if levy.offered? %>
+  <% record = levy.record %>
+  <% t_ = ->(key) { t("radiant_membership_manager.admin.groups.#{key}") } %>
+  <fieldset id="group_levy">
+    <h3><%= t_["heading"] %></h3>
+    <% if levy.errors.any? %>
+      <div class="error"><% levy.errors.each do |message| %><p><%= t_["heading"] %> <%= message %></p><% end %></div>
+    <% end %>
+    <p class="group_levy">
+      <%= label_tag :subscription_group_annual_levy, t_["annual_levy"] %>
+      $ <%= text_field_tag "subscription_group[annual_levy]", (record.annual_levy.to_s("F") if record.persisted?), id: "subscription_group_annual_levy",
+                           class: "textbox", type: "number", step: "0.01", min: "0" %>
+    </p>
+    <p class="account_codes">
+      <%= label_tag :subscription_group_current_account_code, t_["current_account_code"] %>
+      <%= text_field_tag "subscription_group[current_account_code]", record.current_account_code, id: "subscription_group_current_account_code", class: "textbox" %>
+      <%= label_tag :subscription_group_advance_account_code, t_["advance_account_code"] %>
+      <%= text_field_tag "subscription_group[advance_account_code]", record.advance_account_code, id: "subscription_group_advance_account_code", class: "textbox" %>
+    </p>
+    <% if levy.main_group? %>
+      <p class="admin_account_codes">
+        <%= label_tag :subscription_group_admin_current_account_code, t_["admin_current_account_code"] %>
+        <%= text_field_tag "subscription_group[admin_current_account_code]", record.admin_current_account_code, id: "subscription_group_admin_current_account_code", class: "textbox" %>
+        <%= label_tag :subscription_group_admin_advance_account_code, t_["admin_advance_account_code"] %>
+        <%= text_field_tag "subscription_group[admin_advance_account_code]", record.admin_advance_account_code, id: "subscription_group_admin_advance_account_code", class: "textbox" %>
+        <span class="note"><%= t_["admin_note"] %></span>
+      </p>
+    <% end %>
+    <p class="active">
+      <%= hidden_field_tag "subscription_group[active]", "0", id: nil %>
+      <%= check_box_tag "subscription_group[active]", "1", record.new_record? || record.active, id: "subscription_group_active" %>
+      <%= label_tag :subscription_group_active, t_["active"], class: "checkbox" %>
+    </p>
+  </fieldset>
+<% end %>
