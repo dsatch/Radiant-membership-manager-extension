@@ -111,6 +111,27 @@ module RadiantMembershipManager
     end
 
     # The subscription as MemberSubscriptions takes it.
+    # Puts the reader in the groups this subscription gives, once it's
+    # active, as AppliesSubscriptionGroups did when an order was paid
+    # online: out of the past, non-renewed, resigned and non-members
+    # groups, and into the members group, its subscription groups and its
+    # magazine tier's group (ReapplyGroups#apply). Without a members group
+    # setting, it adds the subscription's groups alone.
+    def apply_groups!(pricing = Pricing.new)
+      return unless active?
+
+      tier = pricing.magazine&.tiers&.find { _1.key == magazine_tier }
+      given = [*chosen_group_ids, tier&.group_id].compact
+      organisation = pricing.organisation
+      ids = if organisation.members_group_id
+              ReapplyGroups.new(organisation:, groups: pricing.tree, magazine_group_ids: pricing.magazine&.magazine_group_ids || [])
+                           .apply(reader.group_ids, given)
+            else
+              reader.group_ids | given
+            end
+      reader.update!(group_ids: ids.uniq)
+    end
+
     def to_rule
       MemberSubscriptions::Subscription.new(id:, begins_on:, expires_on:, cancelled_on:, paid_on: order&.paid_on,
                                             order_id: order&.id, xero_id: order&.xero_id, choices:)

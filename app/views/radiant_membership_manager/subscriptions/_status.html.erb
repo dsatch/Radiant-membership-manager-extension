@@ -25,7 +25,11 @@
     </ul>
   <% else %>
     <p><%= mt "subscriptions.unpaid" %></p>
-    <%= link_to mt("subscriptions.pay_link"), make_payment_order_path(subscription.order) %>
+    <% if RadiantMembershipManager::OnlinePayments.available? %>
+      <%= link_to mt("subscriptions.pay_link"), make_payment_order_path(subscription.order) %>
+    <% else %>
+      <%= link_to mt("subscriptions.payment_info_link"), show_payment_info_order_path(subscription.order) %>
+    <% end %>
     <p><%= mt "subscriptions.cancel_note" %></p>
     <%# A form, so cancelling works in any site layout, with or without scripts. %>
     <%= button_to mt("subscriptions.cancel_button"), cancel_subscriptions_path %>

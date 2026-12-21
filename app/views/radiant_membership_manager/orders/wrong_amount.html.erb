@@ -1,0 +1,8 @@
+<%# The payment went through for a different amount from the order's, so
+    the order isn't marked paid (OnlinePayments.outcome); the old page
+    took any amount. %>
+<p><%= mt "orders.wrong_amount" %></p>
+<% if organisation.contact_email %>
+  <p><%= mail_to organisation.contact_email %></p>
+<% end %>
+<p><%= link_to mt("orders.account_page"), membership_details_path %></p>

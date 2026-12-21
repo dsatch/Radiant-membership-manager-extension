@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta content="text/html; charset=UTF-8" http-equiv="Content-Type" />
+  </head>
+  <body>
+    <% letterhead = @receipt.letterhead %>
+    <% if @receipt.logo_url %><%= image_tag @receipt.logo_url %><% end %>
+
+    <h2><%= letterhead[:name] %></h2>
+    <p><%= safe_join(letterhead[:address], tag.br) %></p>
+    <p><%= safe_join(letterhead[:contact], tag.br) %></p>
+    <h1><%= @receipt.heading %></h1>
+    <%= simple_format @receipt.recipient_lines.join("\n") %>
+
+    <p><%= @receipt.acknowledgement %></p>
+
+    <p><% if @receipt.signature_url %><%= image_tag @receipt.signature_url %><br/><% end %>
+      <%= safe_join(@receipt.signatory_lines, tag.br) %></p>
+
+    <% if @receipt.charity_statement %>
+      <p><%= @receipt.charity_statement %></p>
+    <% end %>
+  </body>
+</html>

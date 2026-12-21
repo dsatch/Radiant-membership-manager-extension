@@ -142,7 +142,10 @@ module RadiantMembershipManager
       flash[:error] = outcome.error if outcome.error
       redirect_to(
         case outcome.redirect
-        when :payment then make_payment_order_path(saved.last)
+        # Without online payments the card button isn't shown; a card
+        # purchase posted anyway is printed to pay by direct credit.
+        when :payment
+          OnlinePayments.available? ? make_payment_order_path(saved.last) : print_subscriptions_path(id: saved.first.id)
         when :print then print_subscriptions_path(id: saved.first.id)
         else subscriptions_path
         end

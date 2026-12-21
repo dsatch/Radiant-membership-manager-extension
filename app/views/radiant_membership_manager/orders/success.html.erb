@@ -1,0 +1,14 @@
+<p>
+  <%= mt "orders.success" %>
+</p>
+
+<%# The marketplace's last step, for its members, when the site gives
+    the listing's address (membership.marketplace_listing_path). %>
+<% marketplace = organisation.marketplace_listing_path && RadiantReader::Group.where(id: @subscription.chosen_group_ids & organisation.marketplace_group_ids).first %>
+<% if marketplace %>
+  <%= mt "orders.final_step" %>
+  <%= link_to mt("orders.update_listing", group: marketplace.name), organisation.marketplace_listing_path %>
+<% end %>
+
+<p><%= link_to mt("orders.print_receipt"), print_subscriptions_url %></p>
+<p><%= link_to mt("orders.account_page"), membership_details_path %></p>

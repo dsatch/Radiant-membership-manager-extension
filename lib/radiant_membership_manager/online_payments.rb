@@ -13,9 +13,16 @@ module RadiantMembershipManager
   #     what the provider says happened, from the parameters it sends the
   #     member back with (or notifies the site with): returns a Result.
   #
-  # radiant-windcave is the provider NZFFA and Specialty Timbers use. With
-  # none installed, the site takes no online payments (None).
+  # A provider gem registers itself when the site loads it (register), and
+  # the membership.payment_provider setting picks one of those registered,
+  # or none (Dean, 21 December 2026). radiant-windcave is the provider
+  # NZFFA and Specialty Timbers use. With none chosen, the site takes no
+  # online payments (None).
   module OnlinePayments
+    # key: what the setting stores, such as "windcave". name: what the
+    # Settings screen's menu shows. build: makes the provider when a
+    # payment needs it, so it reads its settings and credentials then.
+    Provider = Data.define(:key, :name, :build)
     # id: the provider's own id for the payment, if it has one.
     Start = Data.define(:url, :id)
 
@@ -37,10 +44,43 @@ module RadiantMembershipManager
     end
 
     class << self
-      # The provider the site uses, set by its gem or an initializer.
+      # A provider set directly, in place of the setting's (for tests).
       attr_writer :gateway
 
-      def gateway = (@gateway ||= None.new)
+      # Gives the key of the provider the site chose: the engine reads the
+      # membership.payment_provider setting.
+      attr_writer :choice
+
+      # Adds a provider the site can choose. A provider gem calls this when
+      # it loads, with a block that makes the provider.
+      def register(key, name:, &build)
+        key = key.to_s
+        raise ArgumentError, "a payment provider's key is lowercase letters, digits and _, not #{key.inspect}" unless key.match?(/\A[a-z0-9_]+\z/)
+        raise ArgumentError, "#{name} needs a block that makes the provider" unless build
+
+        providers[key] = Provider.new(key:, name:, build:)
+      end
+
+      # The registered providers, by key.
+      def providers = (@providers ||= {})
+
+      # The chosen provider's key, or nil for none.
+      def chosen = @choice&.call.to_s.strip.then { _1.empty? ? nil : _1 }
+
+      # The provider to pay through: one set directly, else the chosen
+      # one, made afresh so a change of setting counts at once. None if
+      # nothing is chosen, or what's chosen isn't installed (anymore).
+      def gateway
+        return @gateway if @gateway
+
+        provider = providers[chosen]
+        provider ? provider.build.call : None.new
+      end
+
+      # Forgets what was set directly, chosen and registered (for tests).
+      def reset!
+        @gateway = @choice = @providers = nil
+      end
 
       def available? = gateway.respond_to?(:available?) ? gateway.available? : true
 

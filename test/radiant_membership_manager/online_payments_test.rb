@@ -13,7 +13,31 @@ class OnlinePaymentsTest < Minitest::Test
     def result(_params) = @answer
   end
 
-  def teardown = P.gateway = nil
+  def teardown = P.reset!
+
+  def test_the_chosen_provider_is_made_when_a_payment_needs_it
+    made = 0
+    P.register(:windcave, name: "Windcave") { made += 1; Recorder.new }
+    P.register("other_pay", name: "Other") { raise "not chosen" }
+    assert_equal({ "windcave" => "Windcave", "other_pay" => "Other" }, P.providers.transform_values(&:name))
+    refute P.available?, "registered but not chosen: no online payments"
+
+    choice = "windcave"
+    P.choice = -> { choice }
+    assert P.available?
+    assert_equal "https://pay.example/1", P.start_order(7, amount: 10, return_url: "x").url
+    assert_equal 2, made, "made afresh each time, so a changed setting counts at once"
+
+    choice = "paypal"
+    refute P.available?, "chosen but not installed: no online payments"
+    choice = " "
+    assert_instance_of P::None, P.gateway
+  end
+
+  def test_a_provider_needs_a_plain_key_and_a_maker
+    assert_raises(ArgumentError) { P.register("Windcave", name: "Windcave") { 1 } }
+    assert_raises(ArgumentError) { P.register(:windcave, name: "Windcave") }
+  end
 
   def test_no_online_payments_without_a_provider
     refute P.available?

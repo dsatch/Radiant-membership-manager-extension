@@ -26,7 +26,12 @@ RadiantMembershipManager::Engine.routes.draw do
       get :make_payment
       get :show_payment_info
     end
-    collection { get :payment_finished }
+    collection do
+      get :payment_finished
+      # The provider's background notice, in case the member never comes
+      # back; providers send it by GET or POST.
+      match :payment_notification, via: %i[get post]
+    end
   end
 
   # Was named new_reader, which is the reader gem's own route's name.

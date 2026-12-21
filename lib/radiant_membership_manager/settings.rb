@@ -20,7 +20,9 @@ module RadiantMembershipManager
         options[:allow_blank] = false if setting.required && setting.type != :boolean
         options[:type] = :boolean if setting.type == :boolean
         options[:select_from] = Organisation::MAGAZINE_PRICING if setting.type == :choice
-        unless %i[boolean choice].include?(setting.type)
+        # The installed providers, when the Settings screen is shown.
+        options[:select_from] = -> { OnlinePayments.providers.values.map { [_1.name, _1.key] } } if setting.type == :payment_provider
+        unless %i[boolean choice payment_provider].include?(setting.type)
           options[:validate_with] = lambda do |config|
             value = config.value.to_s.strip
             message = Organisation.send(:problem, setting.type, value) unless value.empty?
@@ -51,8 +53,16 @@ module RadiantMembershipManager
       (defaults.keys - have).each { |key| table.create!(key:, value: defaults[key]) }
     end
 
-    # The membership.* settings as Radiant holds them, with their defaults.
-    def values = Organisation.defaults.merge(Organisation::SETTINGS.to_h { |s| [s.key, ::Radiant::Config[s.key]] }.compact)
+    # Other gems' settings the organisation reads by name, without
+    # depending on those gems (Organisation#marketplace_group_ids).
+    OTHER_KEYS = %w[marketplace.member_group_ids].freeze
+
+    # The membership.* settings as Radiant holds them, with their defaults,
+    # and the other gems' settings the organisation reads.
+    def values
+      keys = Organisation::SETTINGS.map(&:key) + OTHER_KEYS
+      Organisation.defaults.merge(keys.to_h { [_1, ::Radiant::Config[_1]] }.compact)
+    end
 
     # The config table, without Radiant::Config's validation and cache.
     class ConfigRow < ::ActiveRecord::Base

@@ -152,8 +152,10 @@
       <span id="credit_card_fee"></span>
     </p>
   <% end %>
-  <%= f.submit mt("subscription_form.pay_by_card") %>
-  <%= mt "subscription_form.or" %>
+  <% if RadiantMembershipManager::OnlinePayments.available? %>
+    <%= f.submit mt("subscription_form.pay_by_card") %>
+    <%= mt "subscription_form.or" %>
+  <% end %>
   <%= f.submit RadiantMembershipManager::MemberSubscriptions::BY_DIRECT_CREDIT %>
 <% end %>
 <%= render "radiant_membership_manager/subscriptions/quote_script", upgrading: %>

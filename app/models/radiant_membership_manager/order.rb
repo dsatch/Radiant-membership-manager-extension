@@ -9,9 +9,9 @@ module RadiantMembershipManager
   # deleted; marking an order paid cancels the subscription it replaces;
   # orders list newest first.
   #
-  # Still to come, with the pages and the Xero sync that use them: paid!
-  # (which sends the donation receipt and products notice), and creating
-  # and updating the Xero invoice. The
+  # paid! marks it paid and sends the donation receipt and products notice.
+  # Still to come, with the Xero sync: creating and updating the Xero
+  # invoice. The
   # NZFFA-only levy helpers (admin_and_forest_size_levy and the like) aren't
   # ported: lines carry their own keys now.
   class Order < ActiveRecord::Base
@@ -56,6 +56,38 @@ module RadiantMembershipManager
       self.amount = calculate_amount
     end
     def has_extra_products? = extra_product_order_lines.any?
+
+    # Marks the order paid by a method on a day, as Order#paid! did: the
+    # subscription it replaces is cancelled (after_save), and the member's
+    # donation receipt and the office's products notice are sent when
+    # due. Saved without its checks, as the old update_attribute was.
+    def paid!(method, on: Date.current, pricing: Pricing.new)
+      paid = OrderPayment.pay(method, on:, replaces_subscription: old_subscription.present?,
+                                      donation_receipt: !donation_receipt(pricing, on).nil?,
+                                      products: ProductsNotice.due?(order_lines.map(&:to_rule)))
+      self.payment_method = paid.payment_method
+      self.paid_on = paid.paid_on
+      save!(validate: false)
+      MembershipMailer.donation_receipt(donation_receipt(pricing, on)).deliver_now if paid.donation_receipt
+      MembershipMailer.notice(products_notice(pricing.organisation)).deliver_now if paid.products_notice
+      paid
+    end
+
+    # The receipt due for the subscription's donation, or nil.
+    def donation_receipt(pricing, paid_on = self.paid_on)
+      donations = pricing.donations
+      sub = subscription
+      return unless donations && sub && reader
+
+      donations.receipt_for(organisation: pricing.organisation, amount: sub.contribution_amount, donation: sub.contribution_is_donation,
+                            name: reader.name, address_lines: reader.postal_address.to_s.lines.map(&:strip),
+                            email: reader.email, paid_on:)
+    end
+
+    def products_notice(organisation)
+      ProductsNotice.new(organisation:, order_id: id, name: reader.name, membership_id: reader.membership_id,
+                         address: reader.postal_address.to_s, products: order_lines.map(&:to_rule))
+    end
 
     private
 

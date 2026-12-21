@@ -1,0 +1,30 @@
+<h3><%= mt "orders.options_heading" %></h3>
+
+<%# One row per order line, as the printed account (decided 21 December
+    2026); the old page added up each site's own levies. %>
+<table style="width: 100%">
+  <tr>
+    <td style="width: 80%"></td>
+    <td class="price" style="width: 20%"></td>
+  </tr>
+  <% @order.order_lines.each do |line| %>
+    <tr>
+      <td><b><%= line.particular %></b></td>
+      <td class="price"><%= number_to_currency(line.amount) %></td>
+    </tr>
+  <% end %>
+  <tr>
+    <td class="subtotal"><b><%= mt "orders.total" %></b></td>
+    <td class="price" style="border-top: 1px solid rgb(0, 153, 0)"><%= number_to_currency(@order.amount) %></td>
+  </tr>
+</table>
+
+<%# The bank account and wording from Settings (membership.bank_account,
+    membership.direct_credit_note), as on the printed invoice; the old
+    page had NZFFA's account written in. %>
+<% if (line = organisation.direct_credit_line) %>
+  <div class="section">
+    <h3><%= mt "orders.direct_credit_heading" %></h3>
+    <p><%= line %> <%= @reader.membership_id %> <%= @reader.name %></p>
+  </div>
+<% end %>

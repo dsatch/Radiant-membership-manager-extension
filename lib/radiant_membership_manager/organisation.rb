@@ -28,6 +28,8 @@ module RadiantMembershipManager
       Setting.new("membership.tax_name", :text, "GST", true, "What the tax in prices is called, such as GST or VAT, as in \"GST Inclusive Total\""),
       Setting.new("membership.bank_account", :text, nil, false,
                   "The bank account members can pay into by direct credit, printed on invoices and renewal forms. Blank: no direct credit"),
+      Setting.new("membership.payment_provider", :payment_provider, nil, false,
+                  "Who takes online payments, from the payment provider extensions installed. Blank: no online payments"),
       Setting.new("membership.direct_credit_note", :direct_credit_note,
                   "For Direct Crediting - Account No. %{account} - give your %{member_id_label} and name for reference:", true,
                   "The direct-credit line on invoices and renewal forms, followed by the member's number and name. " \
@@ -100,6 +102,8 @@ module RadiantMembershipManager
       Setting.new("membership.surcharge_account_code", :text, nil, false, "The Xero account for card surcharges, needed when there is one"),
       Setting.new("membership.after_signup_path", :path, nil, false,
                   "The page new readers go to once they've registered, such as /join/registered. Blank: their details page"),
+      Setting.new("membership.marketplace_listing_path", :path, nil, false,
+                  "Where marketplace members update their listing, offered as a last step after paying online. Blank: not offered"),
       Setting.new("membership.help_path", :path, nil, false,
                   "A page that helps members choose a subscription, linked as Help from the subscription form. Blank: no link"),
       Setting.new("membership.subscription_form_path", :path, nil, false,
@@ -221,6 +225,7 @@ module RadiantMembershipManager
       when :group_roles
         "must be one field and group id per line, such as newsletter_editor = 214" unless
           value.lines.map(&:strip).reject(&:empty?).all? { |line| line.match?(/\A[a-z][a-z0-9_]*\s*=\s*\d+\z/) }
+      when :payment_provider then "must be a payment provider's key, such as windcave" unless value.match?(/\A[a-z0-9_]+\z/)
       when :direct_credit_note
         names = value.scan(/%\{([^}]*)\}/).flatten
         if !names.include?("account") then "must include %{account}, where the bank account goes"
@@ -267,6 +272,8 @@ module RadiantMembershipManager
     def phone = self[:phone]
     def tax_name = self[:tax_name]
     def bank_account = self[:bank_account]
+    def payment_provider = self[:payment_provider]
+    def marketplace_listing_path = self[:marketplace_listing_path]
 
     # The direct-credit line (membership.direct_credit_note) with the bank
     # account and member number label filled in; nil without an account.

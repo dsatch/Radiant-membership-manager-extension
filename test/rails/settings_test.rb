@@ -63,6 +63,23 @@ module RadiantMembershipManager
       assert_equal "NZD", organisation.currency
     end
 
+    test "the payment provider is picked from those installed, or none" do
+      providers = OnlinePayments.providers.dup
+      OnlinePayments.register(:windcave, name: "Windcave") { :windcave_gateway }
+      definition = Radiant::Config.definitions["membership.payment_provider"]
+      assert_equal [["", ""], %w[Windcave windcave]], definition.selection
+      assert_equal "Windcave", definition.selected("windcave")
+
+      refute OnlinePayments.available?, "none chosen"
+      Radiant::Config["membership.payment_provider"] = "windcave"
+      assert_equal :windcave_gateway, OnlinePayments.gateway
+      assert_raises(ActiveRecord::RecordInvalid) { Radiant::Config["membership.payment_provider"] = "paypal" }
+      Radiant::Config["membership.payment_provider"] = ""
+      assert_instance_of OnlinePayments::None, OnlinePayments.gateway
+    ensure
+      OnlinePayments.providers.replace(providers)
+    end
+
     test "defaults are stored once, leaving a site's own values" do
       Settings::ConfigRow.where(key: Settings.defaults.keys).delete_all
       Settings::ConfigRow.create!(key: "membership.currency", value: "AUD")

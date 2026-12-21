@@ -42,6 +42,7 @@ module RadiantMembershipManager
     # Specialty Timbers' wording, as its site's locale gives it.
     STNZ_TEXTS = {
       subscription_form: { level: "What is the size of your business?", own_group_heading: "%{group} Marketplace" },
+      orders: { update_listing: "Please update your %{group} Marketplace Listing" },
       subscription: { in_group: "Listing in %{group} Marketplace?", level: "Forest Area:" }
     }.freeze
 
@@ -58,6 +59,7 @@ module RadiantMembershipManager
                            magazine_copies_question: "Do you want more than 1 copy of each edition? If so, how many copies " \
                                                      "of each edition of %{magazine} would you like?" },
       subscription: { in_group: "Listing in %{group} Marketplace?", level: "Forest Area:", magazine: "Receive %{magazine} Magazine?" },
+      orders: { update_listing: "Please update your %{group} Marketplace Listing" },
       registration: {
         intro: "Registration with NZFFA is free. Once registered you have many choices... sign up for free e-newsletters " \
                "or choose from a range of subscription options.",
@@ -65,8 +67,29 @@ module RadiantMembershipManager
       }
     }.freeze
 
+    # A payment provider for the tests: start sends the member to a fake
+    # payment page, remembering what it was asked; result answers with
+    # what the test said the provider would (answer), for the session id
+    # the member comes back with.
+    class FakeProvider
+      attr_reader :started
+      attr_accessor :answer
+
+      def start(**args)
+        (@started ||= []) << args
+        OnlinePayments::Start.new(url: "https://pay.example/session/s#{@started.size}", id: "s#{@started.size}")
+      end
+
+      def result(params)
+        raise ArgumentError, "no session" unless params["sessionId"]
+
+        answer
+      end
+    end
+
     included do
       setup do
+        OnlinePayments.gateway = @provider = FakeProvider.new
         @show_exceptions = Rails.application.env_config["action_dispatch.show_exceptions"]
         Rails.application.env_config["action_dispatch.show_exceptions"] = :none # errors raise in the tests
         Layout.create!(name: "Member", content: ERB.new(LAYOUT).result)
@@ -87,6 +110,7 @@ module RadiantMembershipManager
       end
 
       teardown do
+        OnlinePayments.gateway = nil
         Rails.application.env_config["action_dispatch.show_exceptions"] = @show_exceptions
         I18n.reload!
       end
@@ -203,7 +227,8 @@ module RadiantMembershipManager
                    subscriptions/_subscription_term_choices.html.haml subscriptions/_expiry_date.html.haml
                    subscriptions/_amount_to_pay.html.haml subscriptions/_quote_js.html.haml
                    subscriptions/_load_js_libs.html.haml
-                   subscriptions/print.html.haml subscriptions/_print.html.haml subscriptions/_print_css.html.haml].freeze
+                   subscriptions/print.html.haml subscriptions/_print.html.haml subscriptions/_print_css.html.haml
+                   orders/success.html.haml orders/failure.html.haml].freeze
 
     def self.old_views(site)
       (@old_views ||= {})[site] ||= begin
@@ -324,6 +349,12 @@ module RadiantMembershipManager
           "-if !@reader.group_ids.include?(organisation.newsletter_group_id)"],
          ["=check_box_tag :subscribe_to_nzffa_newsletter", "=check_box_tag :subscribe_to_newsletter"],
          [/\n=render 'radiant_membership_manager\/subscriptions\/print_account'.*\z/m, "\n"]]
+      in [_, "orders/success.html.haml"]
+        # The marketplace step needs the listing's address from Settings
+        # (membership.marketplace_listing_path), as the marketplace is its
+        # own gem now (Dean, 21 December 2026).
+        [[/\A/, WRAP], ["-if @subscription.belongs_to_fft", "-if @subscription.belongs_to_fft && organisation.marketplace_listing_path"],
+         ["'/adverts/edit_company_listing'", "organisation.marketplace_listing_path"]]
       in [_, "subscriptions/_subscription.html.haml"]
         # The level's name, where it was the old column's value.
         [["=subscription.ha_of_planted_trees", "=subscription.level_name"]]
@@ -369,7 +400,8 @@ module RadiantMembershipManager
       def old_error_messages_for(*args) = OldErrorMessages.instance_method(:error_messages_for).bind_call(self, *args)
     end
 
-    def self.old_controllers = [RadiantMembershipManager::MembershipController, RadiantMembershipManager::SubscriptionsController]
+    def self.old_controllers = [RadiantMembershipManager::MembershipController, RadiantMembershipManager::SubscriptionsController,
+                                RadiantMembershipManager::OrdersController]
 
     def with_old_views
       controllers = MemberPages.old_controllers

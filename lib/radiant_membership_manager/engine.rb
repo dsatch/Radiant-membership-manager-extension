@@ -9,8 +9,9 @@ module RadiantMembershipManager
   #
   # The rules are the plain Ruby in lib/radiant_membership_manager; the
   # engine stores and finds what they work on. So far it has the tables,
-  # models, settings, membership pages and subscription pages; online
-  # payment, admin pages, branch admin, emails and the Xero sync follow.
+  # models, settings, and the membership, subscription and online payment
+  # pages; admin pages, branch admin, the other emails and the Xero sync
+  # follow.
   class Engine < Rails::Engine
     include Radiant::Extension
     isolate_namespace RadiantMembershipManager
@@ -34,6 +35,8 @@ module RadiantMembershipManager
     # - The member pages are the reader's (RadiantReader::ApplicationController):
     #   its signed-in reader, sign-in checks and layout setting.
     # - The routes go ahead of Radiant's, mounted at the root from here.
+    # - Online payments go through the payment provider extension the
+    #   membership.payment_provider setting names (OnlinePayments).
 
     # The membership pages' routes go ahead of Radiant's, since Radiant's
     # last route serves every other address as a page, as the reader's do.
@@ -41,6 +44,12 @@ module RadiantMembershipManager
       app.routes.prepend do
         mount RadiantMembershipManager::Engine, at: "/", as: :membership_manager
       end
+    end
+
+    # Payments go through the provider the setting names, read when a
+    # payment starts.
+    initializer "radiant_membership_manager.online_payments" do
+      RadiantMembershipManager::OnlinePayments.choice = -> { ::Radiant::Config["membership.payment_provider"] }
     end
 
     config.to_prepare do
