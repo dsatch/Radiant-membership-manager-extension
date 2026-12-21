@@ -170,6 +170,22 @@ module RadiantMembershipManager
       assert_select "#page", 0, "without the layout"
     end
 
+    # Each site prints its own account from its settings; the number is
+    # in no code or locale file. (A made-up number for Specialty Timbers.)
+    test "the printed invoice's bank account is the site's own setting" do
+      stnz_pricing
+      paid_subscription(begins_on: Date.new(2026, 1, 1), expires_on: Date.new(2026, 12, 31), paid_on: Date.new(2026, 1, 5), level: "small")
+      settings("membership.bank_account" => "12 3456 7890123 00")
+      sign_in
+      get "/subscriptions/print"
+      assert_select "b", /Account No\. 12 3456 7890123 00 /
+      assert_no_match(/0145507/, response.body)
+
+      settings("membership.bank_account" => "")
+      get "/subscriptions/print"
+      assert_no_match(/Direct Crediting|Account No/, response.body, "no account set: no direct-credit line")
+    end
+
     test "the printed renewal form signs the reader in from their emailed link" do
       stnz_pricing
       paid_subscription(begins_on: Date.new(2026, 1, 1), expires_on: Date.new(2026, 12, 31), paid_on: Date.new(2026, 1, 5), level: "small")
