@@ -1,0 +1,80 @@
+<% xt = ->(key, **opts) { t("radiant_membership_manager.admin.xero.#{key}", **opts) } %>
+<% stamp = ->(time) { time&.strftime("%d %b %Y at %H:%M\"%S") } %>
+<h1><%= xt["heading"] %></h1>
+
+<h2><%= xt["connection"] %></h2>
+<div id="xero_connection">
+  <% if !@configured %>
+    <p class="error"><%= xt["not_configured", callback: "#{request.base_url}#{RadiantMembershipManager::XeroApi::CALLBACK_PATH}"] %></p>
+  <% elsif @status.active %>
+    <p><%= xt["active"] %></p>
+  <% else %>
+    <p>
+      <%= xt["timed_out"] %>
+      <br>
+      <%= xt["please_html", link: link_to(xt["reauthorise"], @status.auth_url, data: { turbo: false })] %>
+    </p>
+  <% end %>
+</div>
+
+<h2><%= xt["orders_heading"] %></h2>
+<div class="outset">
+  <table class="index" id="orders" style=" background-color: white; color: black" summary="<%= xt["orders_summary"] %>">
+    <thead>
+      <tr>
+        <% %w[id reader amount created_on].each do |key| %>
+          <th><%= xt["orders.#{key}"] %></th>
+        <% end %>
+      </tr>
+    </thead>
+    <tbody>
+      <% @unsynced_orders.each do |order| %>
+        <tr>
+          <td class="name"><%= link_to order.id, admin_order_path(order) %></td>
+          <td><%= order.reader.name if order.reader %></td>
+          <td><%= RadiantMembershipManager::AdminOrders.money(order.amount) %></td>
+          <td><%= l order.created_at.to_date if order.created_at %></td>
+        </tr>
+      <% end %>
+      <% if @unsynced_orders.empty? %>
+        <tr>
+          <td colspan="4"><%= xt["orders.none"] %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>
+<div class="actions" id="send_orders">
+  <%= button_to xt["send_orders"], send_orders_admin_xero_index_path, class: "button" %>
+</div>
+
+<h2><%= xt["syncs_heading"] %></h2>
+<div class="outset">
+  <table class="index" id="xero_syncs" style=" background-color: white; color: black" summary="<%= xt["syncs_summary"] %>">
+    <thead>
+      <tr>
+        <% %w[id started completed marked].each do |key| %>
+          <th><%= xt["syncs.#{key}"] %></th>
+        <% end %>
+      </tr>
+    </thead>
+    <tbody>
+      <% @xero_syncs.each do |xero_sync| %>
+        <tr>
+          <td class="name"><%= link_to xero_sync.id, admin_xero_path(xero_sync) %></td>
+          <td><%= stamp[xero_sync.created_at] %></td>
+          <td><%= stamp[xero_sync.completed_at] %></td>
+          <td><%= xero_sync.xero_order_syncs.size %></td>
+        </tr>
+      <% end %>
+      <% if @xero_syncs.empty? %>
+        <tr>
+          <td colspan="4"><%= xt["syncs.none"] %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>
+<div class="actions" id="sync_payments">
+  <%= button_to xt["sync_payments"], sync_payments_admin_xero_index_path, class: "button" %>
+</div>

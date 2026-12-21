@@ -17,7 +17,7 @@ Gem::Specification.new do |spec|
   spec.metadata["source_code_uri"] = spec.homepage
 
   spec.files = Dir.chdir(File.expand_path(__dir__)) do
-    Dir["{app,db}/**/*", "lib/radiant_membership_manager.rb", "lib/radiant_membership_manager/**/*",
+    Dir["{app,db}/**/*", "lib/radiant_membership_manager.rb", "lib/radiant_membership_manager/**/*", "lib/tasks/*.rake",
         "config/locales/radiant_membership_manager/*.yml", "README.md"]
   end
 

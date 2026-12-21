@@ -387,4 +387,17 @@ class XeroSyncTest < Minitest::Test
     assert_equal "must be a date as year-month-day, such as 2020-01-01", org.("2020-02-30")
     assert_equal "must be a date as year-month-day, such as 2020-01-01", org.("1/1/2020")
   end
+
+  def test_the_payment_methods_setting
+    org = ->(v) { RadiantMembershipManager::Organisation.errors({ "membership.xero.payment_methods" => v }).to_h["membership.xero.payment_methods"] }
+    assert_nil org.("1-1000 = Direct Debit\n\n 1-1180=Cheque \n")
+    assert_nil org.("")
+    assert_match(/\Amust be one Xero account code and payment method per line/, org.("1-1000 = Paypal"))
+    assert_match(/\Amust be one Xero account code/, org.("= Cheque"))
+    assert_match(/\Amust be one Xero account code/, org.("1-1000 Cheque"))
+
+    methods = RadiantMembershipManager::Organisation.new("membership.xero.payment_methods" => "1-1000 = Direct Debit\n1-1180 = Cheque").xero_payment_methods
+    assert_equal ["Direct Debit", "Cheque", "Credit Card"], %w[1-1000 1-1180 4-0100].map { methods.for_account(_1) }
+    assert_equal "Credit Card", RadiantMembershipManager::Organisation.new({}).xero_payment_methods.for_account("1-1000")
+  end
 end

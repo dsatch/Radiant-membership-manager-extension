@@ -10,8 +10,8 @@ module RadiantMembershipManager
   # orders list newest first.
   #
   # paid! marks it paid and sends the donation receipt and products notice.
-  # Still to come, with the Xero sync: creating and updating the Xero
-  # invoice. The
+  # A new order is sent to Xero as an invoice as it's made, as before
+  # (XeroInvoicing); one that can't be waits on the Xero page. The
   # NZFFA-only levy helpers (admin_and_forest_size_levy and the like) aren't
   # ported: lines carry their own keys now.
   class Order < ActiveRecord::Base
@@ -36,6 +36,7 @@ module RadiantMembershipManager
     validate { OrderPayment.errors(paid_on:, payment_method:).each { |attribute, message| errors.add(attribute, message) } }
     after_save :cancel_replaced_subscription, if: -> { OrderPayment.just_paid?(paid_on_was: paid_on_before_last_save, paid_on:) && saved_change_to_paid_on? }
     before_destroy :check_deletable
+    after_create_commit :send_to_xero
 
     def paid? = paid_on.present?
     def deletable? = OrderPayment.deletable?(paid_on:, payment_method:)
@@ -97,6 +98,17 @@ module RadiantMembershipManager
     end
 
     def cancel_replaced_subscription = old_subscription&.cancel!
+
+    # As the old after_create :create_xero_invoice: only with a Xero
+    # connection, and never stopping the order being made.
+    def send_to_xero
+      return unless XeroApi.configured? && XeroConnection.current
+
+      invoicing = XeroInvoicing.new
+      invoicing.send_order(self) if invoicing.to_send?(self)
+    rescue StandardError => e
+      Rails.logger.warn("Order #{id} wasn't sent to Xero: #{e.message}")
+    end
 
     def check_deletable
       return if deletable?

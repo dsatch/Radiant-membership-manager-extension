@@ -1,3 +1,4 @@
+require "radiant_membership_manager/xero/payment_methods"
 require "uri"
 
 module RadiantMembershipManager
@@ -113,6 +114,10 @@ module RadiantMembershipManager
                   "The member's details page shows their subscription, with its options and tax invoices. Off: contact details only"),
       Setting.new("membership.xero.invoices_since", :date, nil, false,
                   "The first day whose orders are sent to Xero as invoices, such as 2020-01-01. Blank: every order"),
+      Setting.new("membership.xero.payment_methods", :payment_methods, nil, false,
+                  "How a payment recorded in Xero was made, by the bank account it went into: one Xero account code " \
+                  "and payment method per line, such as 1-1000 = Direct Debit. Payments into other accounts count as " \
+                  "Credit Card. Methods: #{Xero::PaymentMethods::METHODS.join(', ')}"),
       Setting.new("membership.financial_year_end", :month_day, "12-31", true, "The last day of the financial year, as month-day, such as 03-31"),
       Setting.new("membership.features.levels?", :boolean, "false", true, "Membership levels, such as small, medium and large. Off: there's one level"),
       Setting.new("membership.features.main_group?", :boolean, "false", true,
@@ -225,6 +230,12 @@ module RadiantMembershipManager
       when :group_roles
         "must be one field and group id per line, such as newsletter_editor = 214" unless
           value.lines.map(&:strip).reject(&:empty?).all? { |line| line.match?(/\A[a-z][a-z0-9_]*\s*=\s*\d+\z/) }
+      when :payment_methods
+        "must be one Xero account code and payment method per line, such as 1-1000 = Direct Debit, the method one of " \
+        "#{Xero::PaymentMethods::METHODS.join(', ')}" unless value.lines.map(&:strip).reject(&:empty?).all? do |line|
+          code, method = line.split("=", 2).map(&:strip)
+          !code.to_s.empty? && Xero::PaymentMethods::METHODS.include?(method)
+        end
       when :payment_provider then "must be a payment provider's key, such as windcave" unless value.match?(/\A[a-z0-9_]+\z/)
       when :direct_credit_note
         names = value.scan(/%\{([^}]*)\}/).flatten
@@ -306,6 +317,16 @@ module RadiantMembershipManager
 
     # The first day whose orders are sent to Xero, or nil for every order.
     def xero_invoices_since = self[:"xero.invoices_since"]&.then { Date.iso8601(_1) }
+
+    # How payments recorded in Xero were made, by the account they went
+    # into. The old code had one organisation's accounts written in; every
+    # other account counted as Credit Card, as it still does.
+    def xero_payment_methods
+      by_account_code = self[:"xero.payment_methods"].to_s.lines.map(&:strip).reject(&:empty?).to_h do |line|
+        line.split("=", 2).map(&:strip)
+      end
+      Xero::PaymentMethods.new(by_account_code:)
+    end
 
     # "Name <address>", for an email's From line.
     def sender = "#{short_name} <#{sender_email}>"

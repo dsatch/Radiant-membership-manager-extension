@@ -24,7 +24,7 @@ module RadiantMembershipManager
   #   are given on the branch admin pages.
   #
   # Not ported here: has_many :adverts (the marketplace gem's), the Xero
-  # contact (Xero::Sync, with the sync), the old identifiers list (the
+  # contact (XeroInvoicing#contact_id_for), the old identifiers list (the
   # members report's) and with_membership (Subscription.active).
   module ReaderMembership
     extend ActiveSupport::Concern

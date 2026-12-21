@@ -1,7 +1,7 @@
 module RadiantMembershipManager
   # One run of the weekly payment sync, from the old XeroSync: when it
-  # finished, and the orders it marked paid. Running it is Xero::Sync's,
-  # wired up with the sync task.
+  # finished, and the payments it matched to orders. XeroInvoicing runs
+  # it, from the Xero page or the weekly task.
   class XeroSync < ActiveRecord::Base
     has_many :xero_order_syncs
     default_scope { order(created_at: :desc) }

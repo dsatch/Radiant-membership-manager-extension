@@ -76,7 +76,12 @@ en:
         "signature_url": "Signature image address"
       xero:
         "invoices_since": "Xero invoices since"
+        "payment_methods": "Xero payment methods"
   radiant_membership_manager:
+    # Each invoice's reference in Xero, as before (not the member ID
+    # label, so references stay the same).
+    xero:
+      invoice_reference: "Member ID %{id}"
     admin:
       groups:
         members:
@@ -133,8 +138,58 @@ en:
         membership_id_group_column: "%{organisation}_id"
         id: "ID"
         xero_id: "Xero Contact ID"
+        fetch_from_xero: "Fetch from Xero.."
         subscriptions: "Subscriptions"
         orders: "Orders"
+      xero:
+        heading: "Xero"
+        connection: "Connection status"
+        active: "There is an active connection with the Xero API. \"All systems are go!\""
+        timed_out: "The access token has timed out and could not be restored from the refresh token."
+        please_html: "Please %{link} to re-establish the connection to the Xero API."
+        reauthorise: "re-authorize the MMS"
+        not_configured: "The Xero app's client id and secret aren't in the site's credentials (xero: client_id, client_secret). The Xero app's redirect URI must be %{callback}."
+        no_state: "the sign-in didn't come from this page"
+        sign_in_failed: "Signing in to Xero failed: %{reason}"
+        connected: "Connected to Xero."
+        orders_heading: "Order synchronisation"
+        orders_summary: "Orders not yet synced to Xero"
+        orders:
+          id: "id"
+          reader: "reader"
+          amount: "amount"
+          created_on: "created on"
+          none: "There are currently no orders that are not synced to Xero"
+        send_orders: "Sync orders to Xero"
+        syncs_heading: "Payment synchronisation"
+        syncs_summary: "Xero synchronisations"
+        syncs:
+          id: "ID"
+          started: "Started"
+          completed: "Completed"
+          marked: "Number of orders marked as paid"
+          none: "No syncs yet..."
+        sync_payments: "New synchronisation"
+        synced:
+          one: "Payment synchronisation finished: 1 payment matched an order."
+          other: "Payment synchronisation finished: %{count} payments matched orders."
+        sync_failed: "The payment synchronisation stopped: %{reason}"
+        sync_heading: "Xero synchronisation"
+        started_on: "Started on"
+        completed_on: "Completed on:"
+        not_completed: "not completed"
+        marked_paid: "Orders marked as paid:"
+        sync_summary: "Orders updated by this sync"
+        sync:
+          id: "ID"
+          reader: "reader"
+          amount: "amount"
+          created_on: "created on"
+          invoice: "Xero invoice ID"
+          payment: "Xero payment ID"
+        back: "Back to Xero"
+        contact_found: "Xero contact ID fetched."
+        contact_failed: "Fetching the Xero contact failed: %{reason}"
       reports:
         heading: "Reports"
         main_group_counts: "Active subscriptions by main group"

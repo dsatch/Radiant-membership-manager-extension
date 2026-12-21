@@ -14,5 +14,8 @@
 <p>
   <%= f.label :xero_id, rt["xero_id"] %>
   <%= f.text_field :xero_id, disabled: true %>
-  <%# The old "Fetch from Xero.." link comes back with the Xero pages. %>
+  <% if @reader.xero_id.blank? && @reader.persisted? %>
+    <%# A link that posts (Turbo), as it sits inside the reader's form. %>
+    <%= link_to rt["fetch_from_xero"], admin_reader_xero_contact_path(@reader), data: { turbo_method: :post } %>
+  <% end %>
 </p>

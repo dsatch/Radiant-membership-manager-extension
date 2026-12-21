@@ -1,0 +1,33 @@
+<% xt = ->(key, **opts) { t("radiant_membership_manager.admin.xero.#{key}", **opts) } %>
+<% stamp = ->(time) { time&.strftime("%d %b %Y at %H:%M\"%S") } %>
+<% body_classes << "reversed" %>
+<h1><%= xt["sync_heading"] %></h1>
+
+<p><%= xt["started_on"] %> <%= stamp[@xero_sync.created_at] %></p>
+<p><%= xt["completed_on"] %> <%= stamp[@xero_sync.completed_at] || xt["not_completed"] %></p>
+
+<h1 style="margin-top: 1em"><%= xt["marked_paid"] %></h1>
+<div class="outset">
+  <table class="index" id="orders" style=" background-color: white; color: black" summary="<%= xt["sync_summary"] %>">
+    <thead>
+      <tr>
+        <% %w[id reader amount created_on invoice payment].each do |key| %>
+          <th><%= xt["sync.#{key}"] %></th>
+        <% end %>
+      </tr>
+    </thead>
+    <tbody>
+      <% @xero_sync.xero_order_syncs.includes(order: { subscription: :reader }).each do |sync| %>
+        <tr>
+          <td><%= link_to sync.order.id, admin_order_path(sync.order) %></td>
+          <td><%= sync.order.reader&.name %></td>
+          <td><%= RadiantMembershipManager::AdminOrders.money(sync.order.calculate_amount) %></td>
+          <td><%= sync.order.created_at.to_date if sync.order.created_at %></td>
+          <td><%= link_to sync.xero_invoice_id, "https://go.xero.com/AccountsReceivable/View.aspx?InvoiceID=#{sync.xero_invoice_id}" %></td>
+          <td><%= link_to sync.xero_payment_id, "https://go.xero.com/Bank/ViewTransaction.aspx?bankTransactionID=#{sync.xero_payment_id}" %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>
+<p><%= link_to xt["back"], admin_xero_index_path %></p>

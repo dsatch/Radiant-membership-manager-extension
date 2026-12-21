@@ -57,6 +57,7 @@ module RadiantMembershipManager
       tab.add_item "Products", "/admin/products"
       tab.add_item "Reports", "/admin/reports"
       tab.add_item "Print Subscriptions", "/admin/subscriptions/batches_to_print"
+      tab.add_item "Xero", "/admin/readers/xero"
     end
 
     # Payments go through the provider the setting names, read when a

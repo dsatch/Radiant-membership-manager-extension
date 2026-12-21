@@ -78,11 +78,12 @@ module RadiantMembershipManager
       donations: %w[membership.donations.fund_name membership.donations.account_code membership.donations.signatory
                     membership.donations.signature_url membership.charity_statement],
       payments_and_printing: %w[membership.payment_provider membership.bank_account membership.direct_credit_note
-                                membership.print_notes membership.xero.invoices_since]
+                                membership.print_notes membership.xero.invoices_since
+                                membership.xero.payment_methods]
     }.freeze
 
     # Settings edited in a box of several lines, one item per line.
-    MULTILINE = %i[multiline special_cases code_notes group_columns group_roles].freeze
+    MULTILINE = %i[multiline special_cases code_notes group_columns group_roles payment_methods].freeze
 
     # Other gems' settings the organisation reads by name, without
     # depending on those gems (Organisation#marketplace_group_ids).
