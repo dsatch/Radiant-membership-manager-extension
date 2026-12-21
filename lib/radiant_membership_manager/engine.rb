@@ -117,11 +117,14 @@ module RadiantMembershipManager
 
     # NZFFA's delivery options on a message's page (MessageRecipients),
     # through the reader extension's hook, each offered when its settings
-    # allow and sending to the readers its rules give, as before.
+    # allow and sending to the readers its rules give, as before: after
+    # "Selected groups...", and saying "No readers matched the given
+    # targetting rules" when one finds no one (Dean, 21 December 2026).
     def self.add_delivery_options
       RadiantMembershipManager::MessageRecipients::OPTIONS.each do |option|
         RadiantReader::Admin::MessagesController.add_delivery_option(
-          option, label: "radiant_membership_manager.messages.#{option}",
+          option, label: "radiant_membership_manager.messages.#{option}", after_selected_groups: true,
+                  none_found: "radiant_membership_manager.messages.target_selection_was_empty",
                   offered: ->(_message) { MessageRecipients.new(organisation: RadiantMembershipManager.organisation).options.include?(option) }
         ) do |_message, groups|
           today = Date.current

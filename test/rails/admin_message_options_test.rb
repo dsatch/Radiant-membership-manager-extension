@@ -57,6 +57,10 @@ module RadiantMembershipManager
       assert_select "label[for=delivery_to_selected_groups_current_members_only]", /Selected groups but only current members\.\.\./
       assert_select "label[for=delivery_to_selected_groups_including_non_renewed]", /Selected groups including non-renewed members\.\.\./
       assert_select "input#delivery_to_selected_groups_wo_disallowed_renewal_mails[type=radio][value=selected_groups_wo_disallowed_renewal_mails]"
+      # After "Selected groups...", as on NZFFA's page.
+      assert_equal %w[selected_groups newsletter_and_selected_groups selected_groups_current_members_only
+                      selected_groups_including_non_renewed selected_groups_wo_disallowed_renewal_mails],
+                   css_select(".radio_group input[type=radio]").map { _1["value"] }.last(5)
 
       settings("membership.newsletter_group_id" => nil, "membership.non_renewed_members_group_id" => nil)
       get "/admin/readers/messages/#{@message.id}"
@@ -73,6 +77,9 @@ module RadiantMembershipManager
       assert_equal ["ann@example.nz", "bo@example.nz"], send_with("selected_groups_including_non_renewed")
       assert_equal ["ann@example.nz", "eve@example.nz"], send_with("selected_groups_wo_disallowed_renewal_mails")
       assert_equal [], send_with("selected_groups_current_members_only", [])
+      assert_equal "No readers matched the given targetting rules", flash[:notice], "as NZFFA's page said"
+      assert_nil flash[:error]
+      assert_equal 4, @message.reload.reader_message_deliveries.count, "nothing recorded"
     end
   end
 end
