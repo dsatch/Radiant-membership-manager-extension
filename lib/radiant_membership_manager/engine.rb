@@ -53,8 +53,9 @@ module RadiantMembershipManager
     # 21 December 2026); each is added as it's ported.
     nav "Readers" do |tab|
       tab.add_item "Subscriptions", "/admin/subscriptions"
-      tab.add_item "Print Subscriptions", "/admin/subscriptions/batches_to_print"
+      tab.add_item "Orders", "/admin/orders"
       tab.add_item "Products", "/admin/products"
+      tab.add_item "Print Subscriptions", "/admin/subscriptions/batches_to_print"
     end
 
     # Payments go through the provider the setting names, read when a

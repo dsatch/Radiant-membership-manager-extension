@@ -9,7 +9,9 @@ module RadiantMembershipManager
     include ComparedPages
 
     OLD_VIEWS = %w[products/index.html.haml products/new.html.haml products/edit.html.haml
-                   products/_form_fields.html.haml subscriptions/index.html.haml subscriptions/_index_table.html.haml].freeze
+                   products/_form_fields.html.haml subscriptions/index.html.haml subscriptions/_index_table.html.haml
+                   orders/index.html.haml orders/_index_table.html.haml orders/show.html.haml orders/edit.html.haml
+                   orders/_form.html.haml].freeze
 
     CHANGES = {
       # Rails 2's form_for wrote its own output; the model has its own name.
@@ -36,6 +38,36 @@ module RadiantMembershipManager
         # had its membership type (decided 21 December 2026).
         ["%th type", "%th level"], ["%td=sub.membership_type", "%td= level_name(sub.level) if sub.level.present?"]
       ],
+      "orders/index.html.haml" => [
+        [%r{render :partial => 'index_table'}, "render :partial => 'radiant_membership_manager/admin/orders/index_table'"],
+        # No new-order page (decided 21 December 2026).
+        ["  %ul\n    %li= link_to image('plus') + \" new order\", new_admin_order_url, :class => 'action_button'\n", ""],
+        # pagination_for draws nothing for a list that isn't paged.
+        ["  = pagination_for(@orders)\n", ""]
+      ],
+      "orders/_index_table.html.haml" => [
+        ["admin_order_path(order), :method => :delete, :confirm => 'This will delete the order and the subscription, proceed?')",
+         "admin_order_path(order), :data => {:turbo_method => :delete, :turbo_confirm => 'This will delete the order and the subscription, proceed?'})"],
+        ["order.is_deletable?", "order.deletable?"],
+        # Rails 2.3's money, as AdminOrders.money gives it ($-12.50).
+        ["number_to_currency(order.amount)", "RadiantMembershipManager::AdminOrders.money(order.amount)"]
+      ],
+      "orders/show.html.haml" => [
+        # The old description: the membership type (now the level), then
+        # the dates.
+        ["=@order.subscription.description",
+         "=[(level_name(@order.subscription.level) if @order.subscription.level.present?), \"Begins: \#{@order.subscription.begins_on}\", \"Expires: \#{@order.subscription.expires_on}\"].compact.join(', ')"],
+        ["=number_to_currency @order.amount", "=RadiantMembershipManager::AdminOrders.money(@order.amount)"],
+        ["=number_to_currency(line.amount)", "=RadiantMembershipManager::AdminOrders.money(line.amount)"]
+      ],
+      "orders/edit.html.haml" => [["=render :partial => 'form'", "=render :partial => 'radiant_membership_manager/admin/orders/form'"]],
+      "orders/_form.html.haml" => [
+        ["-form_for([:admin, @order]) do |f|", "= form_for @order, :as => :order, :url => admin_order_path(@order), :method => :put do |f|"],
+        ["Order::PAYMENT_METHODS", "RadiantMembershipManager::OrderPayment::METHODS"],
+        # Rows numbered in order: the old numbers were Ruby object ids.
+        ["-@order.order_lines.each do |ol|", "-@order.order_lines.each_with_index do |ol, i|"],
+        [/\#\{ol\.object_id\}/, "\#{i}"]
+      ],
       # A price as entered, with the browser's checks for money.
       "products/_form_fields.html.haml" => [
         ["f.object.price, {type: \"number\", size: 4, name: \"product[price]\"}",
@@ -50,7 +82,7 @@ module RadiantMembershipManager
         OLD_VIEWS.each do |view|
           source = File.read(File.expand_path(File.join("../../legacy/app/views/admin", view), __dir__))
           source = CHANGES.fetch(view, []).reduce(source) do |text, (from, to)|
-            changed = from.is_a?(Regexp) ? text.sub(from, to) : text.sub(from) { to }
+            changed = from.is_a?(Regexp) ? text.gsub(from, to) : text.sub(from) { to }
             raise "#{view}: #{from.inspect} not found" if changed == text
 
             changed
@@ -63,7 +95,7 @@ module RadiantMembershipManager
       end
     end
 
-    def self.old_admin_controllers = [Admin::ProductsController, Admin::SubscriptionsController]
+    def self.old_admin_controllers = [Admin::ProductsController, Admin::SubscriptionsController, Admin::OrdersController]
 
     # The old partial was named form_fields and given f; the new one is form.
     def with_old_views

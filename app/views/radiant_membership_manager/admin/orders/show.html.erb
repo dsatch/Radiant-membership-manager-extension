@@ -1,0 +1,51 @@
+<% ot = ->(key, **opts) { t("radiant_membership_manager.admin.orders.#{key}", **opts) } %>
+<% sub = @order.subscription %>
+<h1><%= ot["heading", id: @order.id] %></h1>
+<p>
+  <b><%= ot["reader_label"] %></b>
+  <%= link_to @order.reader.name, edit_admin_reader_path(@order.reader) if @order.reader %>
+</p>
+<p>
+  <b><%= ot["subscription_label"] %></b>
+  <%= link_to sub.id, admin_subscription_path(sub) if sub %>
+</p>
+<p>
+  <b><%= ot["amount_label"] %></b>
+  <%= RadiantMembershipManager::AdminOrders.money(@order.amount) %>
+</p>
+<p>
+  <b><%= ot["payment_method_label"] %></b>
+  <%= @order.payment_method %>
+</p>
+<p>
+  <b><%= ot["subscription_label"] %></b>
+  <% if sub %>
+    <%# The old description: the membership type, now the level. %>
+    <%= [(level_name(sub.level) if sub.level.present?), ot["begins", date: sub.begins_on], ot["expires", date: sub.expires_on]].compact.join(", ") %>
+  <% end %>
+</p>
+<p>
+  <b><%= ot["paid_on_label"] %></b>
+  <%= @order.paid? ? l(@order.paid_on) : ot["not_paid"] %>
+</p>
+<h2><%= ot["lines"] %></h2>
+<table>
+  <thead>
+    <tr>
+      <% %w[line_id kind particular amount_heading].each do |key| %>
+        <th><%= ot[key] %></th>
+      <% end %>
+    </tr>
+  </thead>
+  <tbody>
+    <% @order.order_lines.each do |line| %>
+      <tr>
+        <td><%= line.id %></td>
+        <td><%= line.kind %></td>
+        <td><%= line.particular %></td>
+        <td><%= RadiantMembershipManager::AdminOrders.money(line.amount) %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>
+<%= link_to ot["edit_order"], edit_admin_order_path(@order) %>

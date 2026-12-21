@@ -6,6 +6,9 @@ module RadiantMembershipManager
     def self.draw(map)
       map.scope "admin", module: "radiant_membership_manager/admin", as: "admin" do
         map.resources :products
+        # No new-order page (Dean, 21 December 2026): orders come from
+        # subscriptions.
+        map.resources :orders, only: %i[index show edit update destroy]
         map.resources :subscriptions, except: :destroy do
           map.get :renew, on: :member
           map.get :print, on: :member

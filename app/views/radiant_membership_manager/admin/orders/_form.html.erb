@@ -1,0 +1,35 @@
+<% ot = ->(key, **opts) { t("radiant_membership_manager.admin.orders.#{key}", **opts) } %>
+<%= form_for @order, as: :order, url: admin_order_path(@order), method: :put do |f| %>
+  <%= f.hidden_field :subscription_id %>
+  <p>
+    <%= f.label :payment_method %>
+    <%= f.select :payment_method, RadiantMembershipManager::OrderPayment::METHODS, include_blank: true %>
+  </p>
+  <p>
+    <%= f.label :paid_on %>
+    <%= f.text_field :paid_on %>
+    <%= ot["date_hint", today: Date.current.to_s] %>
+  </p>
+  <p>
+    <%= f.label :details %>
+    <%= f.text_field :details, style: "width: 500px" %>
+  </p>
+  <table class="index" id="orders">
+    <thead>
+      <th><%= ot["form_kind"] %></th>
+      <th><%= ot["form_particular"] %></th>
+      <th><%= ot["form_amount"] %></th>
+    </thead>
+    <tbody>
+      <% @order.order_lines.each_with_index do |line, i| %>
+        <tr>
+          <%= hidden_field_tag "order[order_lines_attributes][#{i}][id]", line.id %>
+          <td><%= text_field_tag "order[order_lines_attributes][#{i}][kind]", line.kind %></td>
+          <td><%= text_field_tag "order[order_lines_attributes][#{i}][particular]", line.particular %></td>
+          <td><%= text_field_tag "order[order_lines_attributes][#{i}][amount]", line.amount %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+  <%= f.submit ot["save"] %>
+<% end %>

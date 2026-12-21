@@ -11,7 +11,7 @@
       <%= button_to st["cancel"], cancel_admin_reader_subscription_path(subscription.reader_id, subscription), method: :post,
                     form: { style: "display: inline", data: { turbo_confirm: st["really_cancel"] } }, class: "action" %>
       <%= st["or"] %>
-      <%= link_to(st["mark_as_paid"], "/admin/orders/#{subscription.order.id}/edit") if subscription.order %>
+      <%= link_to(st["mark_as_paid"], edit_admin_order_path(subscription.order)) if subscription.order %>
     </div>
   <% end %>
 

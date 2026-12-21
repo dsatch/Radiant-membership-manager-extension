@@ -172,12 +172,10 @@ module RadiantMembershipManager
                status: outcome.errors.any? ? :unprocessable_entity : :ok
       end
 
-      # The orders admin pages follow in the next step of the port; their
-      # addresses are the old ones.
       def go(outcome, saved = nil)
         flash[:error] = outcome.error if outcome.error
         case outcome.redirect
-        when :order then redirect_to "/admin/orders/#{saved.last.id}/edit", status: :see_other
+        when :order then redirect_to edit_admin_order_path(saved.last), status: :see_other
         when :show then redirect_to admin_subscription_path(outcome.subscription.id), status: :see_other
         when :back then redirect_back_or_to admin_subscription_path(@subscription), status: :see_other
         else redirect_to admin_subscriptions_path, status: :see_other

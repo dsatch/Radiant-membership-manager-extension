@@ -5,6 +5,6 @@
 </p>
 <p>
   <%= st["order_label"] %>
-  <%= link_to @subscription.order.id, "/admin/orders/#{@subscription.order.id}" if @subscription.order %>
+  <%= link_to @subscription.order.id, admin_order_path(@subscription.order) if @subscription.order %>
 </p>
 <%= render "radiant_membership_manager/admin/subscriptions/status", subscription: @subscription %>
