@@ -34,3 +34,7 @@ end
 ActiveRecord::Encryption.configure(primary_key: "test" * 8, deterministic_key: "test" * 8, key_derivation_salt: "test" * 8)
 
 require "rails/test_help"
+
+# Radiant caches settings outside the database, so a test's rollback
+# doesn't undo them: each test starts from the database's settings.
+ActiveSupport::TestCase.setup { Radiant::Config.initialize_cache }
