@@ -107,11 +107,30 @@ module RadiantMembershipManager
       [RadiantReader::Admin::ReadersController, RadiantReader::Admin::GroupsController].each do |pages|
         pages.helper(RadiantMembershipManager::Admin::ReaderPagesHelper, RadiantMembershipManager::SubscriptionsHelper)
       end
+      add_delivery_options
       controller = RadiantReader::Admin::ReaderConfigurationController
       controller.helper(RadiantMembershipManager::Admin::SettingsHelper)
       controller.prepend(RadiantMembershipManager::Admin::SetupTablesUpdate) unless controller < RadiantMembershipManager::Admin::SetupTablesUpdate
       groups = RadiantReader::Admin::GroupsController
       groups.prepend(RadiantMembershipManager::Admin::GroupLevyUpdate) unless groups < RadiantMembershipManager::Admin::GroupLevyUpdate
+    end
+
+    # NZFFA's delivery options on a message's page (MessageRecipients),
+    # through the reader extension's hook, each offered when its settings
+    # allow and sending to the readers its rules give, as before.
+    def self.add_delivery_options
+      RadiantMembershipManager::MessageRecipients::OPTIONS.each do |option|
+        RadiantReader::Admin::MessagesController.add_delivery_option(
+          option, label: "radiant_membership_manager.messages.#{option}",
+                  offered: ->(_message) { MessageRecipients.new(organisation: RadiantMembershipManager.organisation).options.include?(option) }
+        ) do |_message, groups|
+          today = Date.current
+          ids = MessageRecipients.new(organisation: RadiantMembershipManager.organisation)
+                                 .call(option, ReportData.members(on: today), groups.map(&:id), on: today).map(&:id)
+          readers = RadiantReader::Reader.where(id: ids).index_by(&:id)
+          ids.uniq.filter_map { readers[_1] }
+        end
+      end
     end
   end
 end
