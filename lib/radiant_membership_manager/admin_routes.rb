@@ -9,6 +9,11 @@ module RadiantMembershipManager
         # No new-order page (Dean, 21 December 2026): orders come from
         # subscriptions.
         map.resources :orders, only: %i[index show edit update destroy]
+        map.resources :reports, only: :index do
+          map.collection do
+            RadiantMembershipManager::AdminReports::KEYS.each { |key| map.get key }
+          end
+        end
         map.resources :subscriptions, except: :destroy do
           map.get :renew, on: :member
           map.get :print, on: :member

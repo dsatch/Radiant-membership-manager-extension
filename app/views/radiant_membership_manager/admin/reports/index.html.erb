@@ -1,0 +1,21 @@
+<% rt = ->(key, **opts) { t("radiant_membership_manager.admin.reports.#{key}", **opts) } %>
+<div style="display: flex">
+  <div style="width: 50vw">
+    <h1><%= rt["heading"] %></h1>
+    <ul>
+      <% @offered.each do |key| %>
+        <li><%= link_to rt["links.#{key}", magazine: @magazine_name], "/admin/reports/#{key}" %></li>
+      <% end %>
+    </ul>
+  </div>
+  <% if @main_group_counts %>
+    <div style="width: 50vw">
+      <h1><%= rt["main_group_counts"] %></h1>
+      <ul>
+        <% @main_group_counts.each do |name, count| %>
+          <li><%= name %>: <%= count %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+</div>

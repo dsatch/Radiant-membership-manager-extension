@@ -55,6 +55,7 @@ module RadiantMembershipManager
       tab.add_item "Subscriptions", "/admin/subscriptions"
       tab.add_item "Orders", "/admin/orders"
       tab.add_item "Products", "/admin/products"
+      tab.add_item "Reports", "/admin/reports"
       tab.add_item "Print Subscriptions", "/admin/subscriptions/batches_to_print"
     end
 

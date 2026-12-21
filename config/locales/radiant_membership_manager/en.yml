@@ -119,6 +119,18 @@ en:
         form_particular: "particular"
         form_amount: "amount"
         save: "Save"
+      reports:
+        heading: "Reports"
+        main_group_counts: "Active subscriptions by main group"
+        links:
+          payments: "Payments Report"
+          allocations: "Allocations Report"
+          members: "Members Report"
+          members_w_subscription_renewal_optout: "Members that have opted out from subscription renewal emails"
+          deliveries: "%{magazine} Deliveries Report"
+          expiries: "Subscription that have expired in the last year without renewal"
+          past_members_no_subscription: "Readers who never had a subscription but have member only groups"
+          national_newsletter_members_selection: "Newsletter readers in the selected groups"
       products:
         name: "Name"
         description: "Description"
