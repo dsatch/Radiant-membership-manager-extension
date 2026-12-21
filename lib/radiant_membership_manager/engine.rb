@@ -52,6 +52,8 @@ module RadiantMembershipManager
     # The membership admin pages are in the reader's tab, as before (Dean,
     # 21 December 2026); each is added as it's ported.
     nav "Readers" do |tab|
+      tab.add_item "Subscriptions", "/admin/subscriptions"
+      tab.add_item "Print Subscriptions", "/admin/subscriptions/batches_to_print"
       tab.add_item "Products", "/admin/products"
     end
 

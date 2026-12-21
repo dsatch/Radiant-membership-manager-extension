@@ -1,0 +1,32 @@
+<% st = ->(key, **opts) { t("radiant_membership_manager.admin.subscriptions.batches.#{key}", **opts) } %>
+<% domain = RadiantMembershipManager.organisation.placeholder_email_domain %>
+<div class="outset">
+  <div id="filters" style="background-color: #777; padding: 6px 10px; text-align: right; color: #fff;">
+    <%= form_tag batches_to_print_admin_subscriptions_path, method: :get do %>
+      <%= st["expiring"] %>
+      <%= select_tag "expiring_on", options_for_select(@dates.map(&:iso8601), @expiring_on.iso8601), onchange: "this.form.submit();" %>
+    <% end %>
+  </div>
+  <table class="index subscriptions_batches">
+    <thead>
+      <tr>
+        <th class="info" colspan="2">
+          <p><%= domain ? st["who", domain:] : st["who_without_domain"] %></p>
+          <p><%= st["excluded"] %></p>
+        </th>
+      </tr>
+      <tr>
+        <th><%= st["postcode"] %></th>
+        <th><%= st["count"] %></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @batches.each do |batch| %>
+        <tr>
+          <td><%= link_to batch.label, print_batch_admin_subscriptions_path(expiring_on: @expiring_on.iso8601, postcode: batch.postcode) %></td>
+          <td><%= batch.count %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

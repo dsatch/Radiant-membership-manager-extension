@@ -1,0 +1,9 @@
+<%= render "radiant_membership_manager/subscriptions/print_head" %>
+<%# As before, a batch's forms leave out what only the renewal page
+    showed (changing level, the fund contribution): the old view showed
+    those for the print_renewal action only. %>
+<% @pages.each do |subscription, order| %>
+  <% @subscription = subscription %>
+  <% @order = order %>
+  <%= render "radiant_membership_manager/subscriptions/print_page", renewal: false %>
+<% end %>

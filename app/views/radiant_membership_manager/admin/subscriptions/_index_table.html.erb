@@ -1,0 +1,37 @@
+<% st = ->(key, **opts) { t("radiant_membership_manager.admin.subscriptions.#{key}", **opts) } %>
+<div class="outset">
+  <table class="index" id="subscriptions" style=" background-color: white; color: black">
+    <thead>
+      <% %w[id reader level begins_on expires_on paid_on cancelled_on active].each do |key| %>
+        <th><%= st[key] %></th>
+      <% end %>
+      <th class="actions" colspan="4"></th>
+    </thead>
+    <tbody>
+      <% subscriptions.each do |sub| %>
+        <tr>
+          <td class="name"><%= link_to sub.id, admin_subscription_path(sub) if sub.reader %></td>
+          <td><%= link_to sub.reader.name, edit_admin_reader_path(sub.reader) if sub.reader %></td>
+          <td><%= level_name(sub.level) if sub.level.present? %></td>
+          <td><%= sub.begins_on %></td>
+          <td><%= sub.expires_on %></td>
+          <td><%= sub.order.paid_on if sub.order %></td>
+          <td><%= sub.cancelled_on %></td>
+          <td><%= st[sub.active? ? "is_active" : "not_active"] %></td>
+          <td><%= link_to st["upgrade"], edit_admin_subscription_path(sub) if sub.can_upgrade? %></td>
+          <td><%= link_to st["renew"], renew_admin_subscription_path(sub) %></td>
+          <td><%= link_to st["as_subscription_form"], print_admin_subscription_path(sub) %></td>
+          <td><%= link_to st["as_renewal_form"], print_renewal_admin_subscription_path(sub) %></td>
+        </tr>
+      <% end %>
+      <% if subscriptions.empty? %>
+        <tr>
+          <td colspan="12"><%= st["none"] %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>
+<% if @reader && subscriptions.none?(&:active?) %>
+  <p><%= link_to st["create"], new_admin_reader_subscription_path(@reader), class: "action_button", style: "color: #000" %></p>
+<% end %>

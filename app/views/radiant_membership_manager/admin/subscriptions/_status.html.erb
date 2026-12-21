@@ -1,0 +1,25 @@
+<%# The subscription's choices, as the member's own page lists them
+    (Dean, 21 December 2026: the old pages listed each site's own). %>
+<% st = ->(key, **opts) { t("radiant_membership_manager.admin.subscriptions.#{key}", **opts) } %>
+<% if subscription %>
+  <%= render "radiant_membership_manager/subscriptions/subscription", subscription:, admin: true %>
+
+  <% unless subscription.paid? %>
+    <%# A div: the cancel button's form can't be inside a paragraph. %>
+    <div class="unpaid">
+      <%= st["not_paid"] %>
+      <%= button_to st["cancel"], cancel_admin_reader_subscription_path(subscription.reader_id, subscription), method: :post,
+                    form: { style: "display: inline", data: { turbo_confirm: st["really_cancel"] } }, class: "action" %>
+      <%= st["or"] %>
+      <%= link_to(st["mark_as_paid"], "/admin/orders/#{subscription.order.id}/edit") if subscription.order %>
+    </div>
+  <% end %>
+
+  <div class="actions">
+    <%= link_to st["upgrade"], edit_admin_subscription_path(subscription) if subscription.can_upgrade? %>
+    <%= link_to st["print_subscription_form"], print_admin_subscription_path(subscription) %>
+    <%= link_to st["print_renewal_form"], print_renewal_admin_subscription_path(subscription) %>
+    <%= link_to st["renew_this"], renew_admin_subscription_path(subscription) %>
+    <%= st["renew_note"] %>
+  </div>
+<% end %>

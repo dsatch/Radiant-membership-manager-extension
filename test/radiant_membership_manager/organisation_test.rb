@@ -257,7 +257,8 @@ class OrganisationTest < Minitest::Test
             %w[name login signup] + # given by AccountTags
             %w[membership_id order_id address quantity] + # given by ProductsNotice
             %w[group count model] + # given by the member pages: a newsletter box's group, a form's errors
-            %w[year magazine main_group levels account heading] # given by the subscription pages
+            %w[year magazine main_group levels account heading] + # given by the subscription pages
+            %w[domain] # given by the renewal batches page: the placeholder email domain
     RadiantMembershipManager::LOCALE_FILES.each do |file|
       File.read(file).scan(/%\{(\w+)\}/).flatten.each { |key| assert_includes known, key, file }
     end

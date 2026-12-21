@@ -1,0 +1,10 @@
+<% st = ->(key, **opts) { t("radiant_membership_manager.admin.subscriptions.#{key}", **opts) } %>
+<p>
+  <%= st["reader_label"] %>
+  <%= link_to @subscription.reader.name, edit_admin_reader_path(@subscription.reader) if @subscription.reader %>
+</p>
+<p>
+  <%= st["order_label"] %>
+  <%= link_to @subscription.order.id, "/admin/orders/#{@subscription.order.id}" if @subscription.order %>
+</p>
+<%= render "radiant_membership_manager/admin/subscriptions/status", subscription: @subscription %>

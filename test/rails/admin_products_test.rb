@@ -67,7 +67,7 @@ module RadiantMembershipManager
     test "only administrators can manage products, and it's in the Readers tab" do
       get "/admin/readers"
       assert_select "a[href='/admin/products']", "Products"
-      delete "/admin/logout"
+      get "/admin/logout"
       admin_sign_in("designer", admin: false)
       get "/admin/products"
       assert_redirected_to "/admin/pages"

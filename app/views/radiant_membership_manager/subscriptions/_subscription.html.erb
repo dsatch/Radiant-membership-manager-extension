@@ -44,7 +44,9 @@
     <%= group_name(subscription.main_group_id) %>
   </p>
 <% end %>
+<% unless local_assigns[:admin] %>
 <p>
   <%= link_to mt("subscription.print_receipt"), print_subscriptions_path %>
   <%= link_to mt("subscription.print_renewal"), print_renewal_subscriptions_path %>
 </p>
+<% end %>

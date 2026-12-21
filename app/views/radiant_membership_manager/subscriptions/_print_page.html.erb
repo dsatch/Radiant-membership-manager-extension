@@ -1,0 +1,62 @@
+<%# One subscription's printed form: @subscription, its @order, and
+    renewal (whether it's a renewal form). The batch of renewal forms
+    prints several. %>
+<% reader = @subscription.reader %>
+<% letterhead = invoice_letterhead %>
+<div class="section">
+  <table style="width: 100%">
+    <tr class="header">
+      <td>
+        <% if organisation.logo_url %>
+          <div class="logo-box"><%= image_tag organisation.logo_url, class: "logo" %></div>
+        <% end %>
+        <h2><%= letterhead[:name] %></h2>
+        <h1>
+          <%= mt(@subscription.paid? ? "print.tax_invoice" : "print.renewal") %>
+          <br>
+          <%= @subscription.begins_on.strftime("%B %Y") %> - <%= @subscription.expires_on.strftime("%B %Y") %>
+        </h1>
+      </td>
+      <td class="org-address"><%= safe_join(letterhead[:address], tag.br) %></td>
+      <td class="org-contact-details"><%= safe_join(letterhead[:contact], tag.br) %></td>
+    </tr>
+  </table>
+</div>
+<div class="section">
+  <p>&nbsp;</p>
+  <table class="recipient">
+    <tr>
+      <td class="envelope-window">
+        <h2><%= simple_format [reader.name, reader.postal_address.to_s].flatten.join("\n") %></h2>
+      </td>
+      <td class="member-details">
+        <%= organisation.member_id_label %>: <%= reader.membership_id %>
+        <br>
+        <%= mt "print.telephone" %>
+        <%= reader.phone %>
+        <br>
+        <% if reader.has_real_email_address? %>
+          <%= mt "print.email" %>
+          <%= reader.email %>
+        <% else %>
+          <%= mt "print.provide_email" %>
+          <%= text_field_tag :email_address %>
+        <% end %>
+        <% if organisation.newsletter_group_id && !reader.group_ids.include?(organisation.newsletter_group_id) %>
+          <br>
+          <%= check_box_tag :subscribe_to_newsletter %>
+          <%= mt "print.newsletter_tick" %>
+        <% end %>
+        <br>
+        <b class="check-your-details"><%= mt "print.check_details" %></b>
+      </td>
+    </tr>
+  </table>
+</div>
+<%= render "radiant_membership_manager/subscriptions/print_account", reader:, renewal: %>
+<div class="section">
+  <div class="payment-box">
+    <%= render "radiant_membership_manager/subscriptions/remittance_advice", reader: %>
+  </div>
+</div>
+<div class="page-break"></div>

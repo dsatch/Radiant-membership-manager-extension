@@ -1,0 +1,15 @@
+<%= render "radiant_membership_manager/admin/subscriptions/index_table", subscriptions: @subscriptions %>
+
+<div id="actions">
+  <% if @list[:pages] > 1 %>
+    <p class="pagination">
+      <% (1..@list[:pages]).each do |page| %>
+        <% if page == @list[:page] %>
+          <em class="current"><%= page %></em>
+        <% else %>
+          <%= link_to page, admin_subscriptions_path(page:) %>
+        <% end %>
+      <% end %>
+    </p>
+  <% end %>
+</div>

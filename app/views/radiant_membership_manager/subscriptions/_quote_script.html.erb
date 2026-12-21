@@ -12,7 +12,7 @@
     if (!form) return;
     var buying = <%= upgrading ? "false" : "true" %>;
     var needsGroup = <%= organisation.main_group? ? "true" : "false" %>;
-    var url = "<%= upgrading ? quote_upgrade_subscriptions_path : quote_new_subscriptions_path %>";
+    var url = "<%= @quote_url || (upgrading ? quote_upgrade_subscriptions_path : quote_new_subscriptions_path) %>";
     var fields = ["price", "credit_card_fee", "credit", "upgrade_price", "begins_on", "expires_on"];
     var texts = <%= raw({ choose: mt("subscription_form.please_select"), none: mt("subscription_form.choose_something") }.to_json) %>;
 

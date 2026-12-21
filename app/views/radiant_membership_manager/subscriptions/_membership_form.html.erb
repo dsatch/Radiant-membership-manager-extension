@@ -1,4 +1,6 @@
-<% upgrading = @action_path == upgrade_subscriptions_path %>
+<%# The admin pages set @upgrading, @quote_url and @admin_form: they
+    price for the reader the subscription is for, with no card surcharge. %>
+<% upgrading = @upgrading.nil? ? @action_path == upgrade_subscriptions_path : @upgrading %>
 <% chosen = @subscription.chosen_group_ids %>
 <%= form_for(@subscription, as: :subscription, url: @action_path,
              html: { class: upgrading ? "edit_subscription" : "new_subscription", method: upgrading ? :put : :post }) do |f| %>
@@ -146,7 +148,7 @@
       <span id="upgrade_price"></span>
     </p>
   <% end %>
-  <% if organisation.surcharge %>
+  <% if organisation.surcharge && !@admin_form %>
     <p>
       <%= surcharge_label %>
       <span id="credit_card_fee"></span>

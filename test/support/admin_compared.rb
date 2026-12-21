@@ -9,7 +9,7 @@ module RadiantMembershipManager
     include ComparedPages
 
     OLD_VIEWS = %w[products/index.html.haml products/new.html.haml products/edit.html.haml
-                   products/_form_fields.html.haml].freeze
+                   products/_form_fields.html.haml subscriptions/index.html.haml subscriptions/_index_table.html.haml].freeze
 
     CHANGES = {
       # Rails 2's form_for wrote its own output; the model has its own name.
@@ -25,6 +25,17 @@ module RadiantMembershipManager
         # The old list wasn't paged, and will_paginate takes only a paged one.
         ["  = will_paginate @products\n", ""]
       ],
+      "subscriptions/index.html.haml" => [
+        [%r{render :partial => 'admin/subscriptions/index_table'}, "render :partial => 'radiant_membership_manager/admin/subscriptions/index_table'"],
+        # The old list named the wrong list for its page links, so had none.
+        # Fix (page links), decided 17 December 2026.
+        ["  = will_paginate @readers", "  - if @list[:pages] > 1\n    %p.pagination\n      - (1..@list[:pages]).each do |page|\n        - if page == @list[:page]\n          %em.current= page\n        - else\n          = link_to page, admin_subscriptions_path(:page => page)"]
+      ],
+      "subscriptions/_index_table.html.haml" => [
+        # A subscription's level, from the set-up, where Specialty Timbers'
+        # had its membership type (decided 21 December 2026).
+        ["%th type", "%th level"], ["%td=sub.membership_type", "%td= level_name(sub.level) if sub.level.present?"]
+      ],
       # A price as entered, with the browser's checks for money.
       "products/_form_fields.html.haml" => [
         ["f.object.price, {type: \"number\", size: 4, name: \"product[price]\"}",
@@ -39,7 +50,7 @@ module RadiantMembershipManager
         OLD_VIEWS.each do |view|
           source = File.read(File.expand_path(File.join("../../legacy/app/views/admin", view), __dir__))
           source = CHANGES.fetch(view, []).reduce(source) do |text, (from, to)|
-            changed = text.sub(from) { to }
+            changed = from.is_a?(Regexp) ? text.sub(from, to) : text.sub(from) { to }
             raise "#{view}: #{from.inspect} not found" if changed == text
 
             changed
@@ -52,7 +63,7 @@ module RadiantMembershipManager
       end
     end
 
-    def self.old_admin_controllers = [Admin::ProductsController]
+    def self.old_admin_controllers = [Admin::ProductsController, Admin::SubscriptionsController]
 
     # The old partial was named form_fields and given f; the new one is form.
     def with_old_views

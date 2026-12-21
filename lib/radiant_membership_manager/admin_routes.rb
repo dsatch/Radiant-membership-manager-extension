@@ -6,6 +6,21 @@ module RadiantMembershipManager
     def self.draw(map)
       map.scope "admin", module: "radiant_membership_manager/admin", as: "admin" do
         map.resources :products
+        map.resources :subscriptions, except: :destroy do
+          map.get :renew, on: :member
+          map.get :print, on: :member
+          map.get :print_renewal, on: :member
+          map.post :quote_upgrade, on: :member
+          map.get :batches_to_print, on: :collection
+          map.get :print_batch, on: :collection
+        end
+        map.resources :readers, only: [] do
+          map.resources :subscriptions, only: %i[new create] do
+            map.post :quote_new, on: :collection
+            # Was a link; a form button now, as on the member's page.
+            map.post :cancel, on: :member
+          end
+        end
       end
     end
   end
