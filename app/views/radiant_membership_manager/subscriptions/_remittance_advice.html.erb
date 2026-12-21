@@ -1,7 +1,7 @@
 <b><%= mt "print.pay_online" %> <%= mt "mail.remittance_advice" %></b>
-<% if organisation.bank_account %>
+<% if (line = organisation.direct_credit_line) %>
   <p>
-    <b><%= mt "print.direct_credit", account: organisation.bank_account %> <%= reader.membership_id %> <%= reader.name %></b>
+    <b><%= line %> <%= reader.membership_id %> <%= reader.name %></b>
   </p>
 <% end %>
 <% if organisation.surcharge %>

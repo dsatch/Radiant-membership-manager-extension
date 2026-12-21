@@ -108,7 +108,6 @@ en:
       total_tax_inclusive: "%{tax_name} Inclusive Total"
       total_tax_free: "Total"
       pay_online: "Want to pay online?"
-      direct_credit: "For Direct Crediting - Account No. %{account} - give your membership number and name for reference:"
       invoice: "Invoice %{year}-%{membership_id} Date 1/12/%{year}"
       if_you_make_changes: "If you make any changes to the above amounts, please return one copy of this form to us and retain the other for your records"
     reader_form:

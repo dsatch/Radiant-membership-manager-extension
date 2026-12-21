@@ -28,6 +28,10 @@ module RadiantMembershipManager
       Setting.new("membership.tax_name", :text, "GST", true, "What the tax in prices is called, such as GST or VAT, as in \"GST Inclusive Total\""),
       Setting.new("membership.bank_account", :text, nil, false,
                   "The bank account members can pay into by direct credit, printed on invoices and renewal forms. Blank: no direct credit"),
+      Setting.new("membership.direct_credit_note", :direct_credit_note,
+                  "For Direct Crediting - Account No. %{account} - give your %{member_id_label} and name for reference:", true,
+                  "The direct-credit line on invoices and renewal forms, followed by the member's number and name. " \
+                  "%{account} is the bank account; %{member_id_label} is what members' numbers are called"),
       Setting.new("membership.charity_statement", :multiline, nil, false, "Printed on donation receipts, if the organisation is a registered charity"),
       Setting.new("membership.logo_url", :url, nil, false, "The logo for printed forms and emails"),
       Setting.new("membership.currency", :currency, "NZD", true, "The three-letter currency code for prices and invoices"),
@@ -133,6 +137,8 @@ module RadiantMembershipManager
     ].freeze
 
     FEATURES = %i[levels main_group magazine donations subscription_on_details].freeze
+    # What the direct-credit line can fill in.
+    DIRECT_CREDIT_NAMES = %w[account member_id_label].freeze
     MAGAZINE_PRICING = %w[flat tier optional].freeze
     EMAIL = /\A[^@\s,<>]+@[^@\s,<>]+\.[^@\s,<>]+\z/
 
@@ -215,6 +221,11 @@ module RadiantMembershipManager
       when :group_roles
         "must be one field and group id per line, such as newsletter_editor = 214" unless
           value.lines.map(&:strip).reject(&:empty?).all? { |line| line.match?(/\A[a-z][a-z0-9_]*\s*=\s*\d+\z/) }
+      when :direct_credit_note
+        names = value.scan(/%\{([^}]*)\}/).flatten
+        if !names.include?("account") then "must include %{account}, where the bank account goes"
+        elsif (unknown = names - DIRECT_CREDIT_NAMES).any? then "can only fill in #{DIRECT_CREDIT_NAMES.map { "%{#{_1}}" }.join(' and ')}, not %{#{unknown.first}}"
+        end
       when :code_notes
         "must be one code and note per line, such as 107 = As you are a Life Member..." unless
           value.lines.map(&:strip).reject(&:empty?).all? { |line| line.match?(/\A\d+\s*=\s*\S/) }
@@ -256,6 +267,14 @@ module RadiantMembershipManager
     def phone = self[:phone]
     def tax_name = self[:tax_name]
     def bank_account = self[:bank_account]
+
+    # The direct-credit line (membership.direct_credit_note) with the bank
+    # account and member number label filled in; nil without an account.
+    def direct_credit_line
+      return unless bank_account
+
+      self[:direct_credit_note].gsub("%{account}", bank_account).gsub("%{member_id_label}", member_id_label)
+    end
 
     # The notes printed for a member's special cases (membership.print_notes),
     # in the setting's order.

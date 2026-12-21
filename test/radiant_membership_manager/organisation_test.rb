@@ -222,6 +222,21 @@ class OrganisationTest < Minitest::Test
     assert_empty Organisation.errors(SETTINGS.merge("membership.financial_year_end" => "6-30", "membership.surcharge_percent" => "100"))
   end
 
+  def test_the_direct_credit_line_comes_from_the_settings
+    assert_nil org.direct_credit_line, "no bank account: no line"
+    nzffa = org("membership.bank_account" => "06 0501 0145507 00", "membership.member_id_label" => "Nzffa Membership")
+    assert_equal "For Direct Crediting - Account No. 06 0501 0145507 00 - give your Nzffa Membership and name for reference:",
+                 nzffa.direct_credit_line
+    own = org("membership.bank_account" => "12 3456 7890123 00",
+              "membership.direct_credit_note" => "Pay 100% by direct credit to %{account}, quoting your %{member_id_label}:")
+    assert_equal "Pay 100% by direct credit to 12 3456 7890123 00, quoting your Member ID:", own.direct_credit_line
+
+    errors = Organisation.errors(SETTINGS.merge("membership.direct_credit_note" => "Pay us by direct credit")).to_h
+    assert_match "%{account}", errors["membership.direct_credit_note"]
+    errors = Organisation.errors(SETTINGS.merge("membership.direct_credit_note" => "Pay %{account} by %{date}")).to_h
+    assert_match "not %{date}", errors["membership.direct_credit_note"]
+  end
+
   def test_member_facing_text_uses_the_settings
     I18n.backend = I18n::Backend::Simple.new
     I18n.load_path = RadiantMembershipManager::LOCALE_FILES
