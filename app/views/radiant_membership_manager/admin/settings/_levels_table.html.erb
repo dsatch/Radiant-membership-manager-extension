@@ -1,0 +1,36 @@
+<%# The levels and add-ons, a row each, with two blank rows to add more.
+    A saved row's key can't change: subscriptions name their level by it. %>
+<% rows = @setup_tables&.levels&.map(&:record) || RadiantMembershipManager::LevelRecord.ordered.to_a %>
+<% rows += 2.times.map { RadiantMembershipManager::LevelRecord.new } unless @setup_tables&.levels %>
+<h4><%= t "radiant_membership_manager.admin.settings.levels.heading" %></h4>
+<p class="desc"><%= t "radiant_membership_manager.admin.settings.levels.about" %></p>
+<table class="index" id="membership_levels">
+  <thead>
+    <tr>
+      <% %w[key name description annual_price current_account_code advance_account_code kind required waived_for_life_members position active remove].each do |field| %>
+        <th><%= t "radiant_membership_manager.admin.settings.levels.#{field}" %></th>
+      <% end %>
+    </tr>
+  </thead>
+  <tbody>
+    <% rows.each_with_index do |level, i| %>
+      <% id = level.persisted? ? level.id : "new_#{i}" %>
+      <% name = ->(field) { "levels[#{id}][#{field}]" } %>
+      <tr>
+        <td><% if level.persisted? %><%= level.key %><% else %><%= text_field_tag name["key"], level.key, size: 8 %><% end %></td>
+        <td><%= text_field_tag name["name"], level.name, size: 14 %></td>
+        <td><%= text_field_tag name["description"], level.description, size: 18 %></td>
+        <td><%= text_field_tag name["annual_price"], level.annual_price&.to_s("F"), size: 6 %></td>
+        <td><%= text_field_tag name["current_account_code"], level.current_account_code, size: 7 %></td>
+        <td><%= text_field_tag name["advance_account_code"], level.advance_account_code, size: 7 %></td>
+        <td><%= select_tag name["kind"], options_for_select([[t("radiant_membership_manager.admin.settings.levels.level"), "level"],
+                                                             [t("radiant_membership_manager.admin.settings.levels.add_on"), "add_on"]], level.kind) %></td>
+        <td><%= check_box_tag name["required"], "1", level.required %></td>
+        <td><%= check_box_tag name["waived_for_life_members"], "1", level.waived_for_life_members %></td>
+        <td><%= text_field_tag name["position"], level.position, size: 2 %></td>
+        <td><%= check_box_tag name["active"], "1", level.persisted? ? level.active : true %></td>
+        <td><% if level.persisted? %><%= check_box_tag name["remove"], "1", false %><% end %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

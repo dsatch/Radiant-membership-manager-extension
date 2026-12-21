@@ -3,11 +3,25 @@
     it saves it. %>
 <div id="membership_administration">
   <h2><%= t "radiant_membership_manager.admin.settings.heading" %></h2>
+  <% if @setup_tables&.errors&.any? %>
+    <div class="error" id="membership_table_errors">
+      <ul>
+        <% @setup_tables.errors.each do |key, message| %>
+          <li><%= key %> <%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
   <% RadiantMembershipManager::Settings::SECTIONS.each do |section, keys| %>
     <fieldset id="membership_<%= section %>">
       <h3><%= membership_section_heading(section) %></h3>
       <% keys.each do |key| %>
         <p><%= edit_membership_config key %></p>
+      <% end %>
+      <% if section == :prices %>
+        <%= render "radiant_membership_manager/admin/settings/levels_table" %>
+      <% elsif section == :magazine %>
+        <%= render "radiant_membership_manager/admin/settings/tiers_table" %>
       <% end %>
     </fieldset>
   <% end %>

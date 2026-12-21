@@ -1,0 +1,33 @@
+<%# The magazine's delivery tiers, a row each, with a blank row to add one.
+    A saved row's key can't change: subscriptions name their tier by it. %>
+<% rows = @setup_tables&.tiers&.map(&:record) || RadiantMembershipManager::MagazineTierRecord.ordered.to_a %>
+<% rows += [RadiantMembershipManager::MagazineTierRecord.new] unless @setup_tables&.tiers %>
+<h4><%= t "radiant_membership_manager.admin.settings.tiers.heading" %></h4>
+<p class="desc"><%= t "radiant_membership_manager.admin.settings.tiers.about" %></p>
+<table class="index" id="magazine_tiers">
+  <thead>
+    <tr>
+      <% %w[key name price_per_copy current_account_code advance_account_code group_id tax_free position active remove].each do |field| %>
+        <th><%= t "radiant_membership_manager.admin.settings.tiers.#{field}" %></th>
+      <% end %>
+    </tr>
+  </thead>
+  <tbody>
+    <% rows.each_with_index do |tier, i| %>
+      <% id = tier.persisted? ? tier.id : "new_#{i}" %>
+      <% name = ->(field) { "tiers[#{id}][#{field}]" } %>
+      <tr>
+        <td><% if tier.persisted? %><%= tier.key %><% else %><%= text_field_tag name["key"], tier.key, size: 10 %><% end %></td>
+        <td><%= text_field_tag name["name"], tier.name, size: 14 %></td>
+        <td><%= text_field_tag name["price_per_copy"], tier.price_per_copy&.to_s("F"), size: 6 %></td>
+        <td><%= text_field_tag name["current_account_code"], tier.current_account_code, size: 7 %></td>
+        <td><%= text_field_tag name["advance_account_code"], tier.advance_account_code, size: 7 %></td>
+        <td><%= select_tag name["group_id"], options_for_select([["", ""]] + RadiantReader::Group.order(:name).map { [_1.name, _1.id] }, tier.group_id) %></td>
+        <td><%= check_box_tag name["tax_free"], "1", tier.tax_free %></td>
+        <td><%= text_field_tag name["position"], tier.position, size: 2 %></td>
+        <td><%= check_box_tag name["active"], "1", tier.persisted? ? tier.active : true %></td>
+        <td><% if tier.persisted? %><%= check_box_tag name["remove"], "1", false %><% end %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

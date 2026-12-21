@@ -24,5 +24,16 @@
     <% keys.each do |key| %>
       <p class="ruled"><%= show_membership_config key %></p>
     <% end %>
+    <% if section == :prices %>
+      <% RadiantMembershipManager::LevelRecord.ordered.each do |level| %>
+        <p class="ruled level"><label><%= level.name %></label>
+          <span><%= number_to_currency(level.annual_price) %> <%= level.current_account_code %><%= " (#{t('radiant_membership_manager.admin.settings.levels.add_on')})" if level.kind == "add_on" %><%= " - #{t('radiant_membership_manager.admin.settings.not_offered')}" unless level.active %></span></p>
+      <% end %>
+    <% elsif section == :magazine %>
+      <% RadiantMembershipManager::MagazineTierRecord.ordered.each do |tier| %>
+        <p class="ruled tier"><label><%= tier.name %></label>
+          <span><%= number_to_currency(tier.price_per_copy) if tier.price_per_copy %> <%= tier.current_account_code %><%= " - #{t('radiant_membership_manager.admin.settings.not_offered')}" unless tier.active %></span></p>
+      <% end %>
+    <% end %>
   <% end %>
 </div>

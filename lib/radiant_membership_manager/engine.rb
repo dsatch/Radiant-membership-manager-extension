@@ -75,7 +75,9 @@ module RadiantMembershipManager
         regions = admin.public_send(set).public_send(view)
         regions.add(region, partial, options) unless regions[region].include?(partial)
       end
-      RadiantReader::Admin::ReaderConfigurationController.helper(RadiantMembershipManager::Admin::SettingsHelper)
+      controller = RadiantReader::Admin::ReaderConfigurationController
+      controller.helper(RadiantMembershipManager::Admin::SettingsHelper)
+      controller.prepend(RadiantMembershipManager::Admin::SetupTablesUpdate) unless controller < RadiantMembershipManager::Admin::SetupTablesUpdate
     end
   end
 end
