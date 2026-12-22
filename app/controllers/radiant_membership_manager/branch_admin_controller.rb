@@ -6,6 +6,8 @@ module RadiantMembershipManager
   # lists, their email addresses and downloads, and editing a member. The
   # rules are BranchAdmin's.
   class BranchAdminController < BranchController
+    helper_method :organisation
+
     def index = list("index")
     def past_members = list("past_members")
     def last_year_members = list("last_year_members")
@@ -66,7 +68,7 @@ module RadiantMembershipManager
 
     def addresses(name)
       @list = name
-      @addresses = rules.bcc(rules.readers(name, members, on: Date.current))
+      @addresses = rules.bcc(rules.emailable(name, members, admin_ids: BranchGroups.admin_ids(@group), on: Date.current))
       render :email
     end
 

@@ -506,6 +506,8 @@ en:
         last_year_members: "Email past members - last year only"
         heading: "Email %{group} %{list}"
         instructions: "Copy and Paste the text below into the BCC field of a new email"
+        newsletter_only: "People who don't receive newsletters by email are left out. The downloads list everyone."
+        nobody: "Nobody on this list can be emailed."
         lists:
           index: "current members"
           past_members: "past members"

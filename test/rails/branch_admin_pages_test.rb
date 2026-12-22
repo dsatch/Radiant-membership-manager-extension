@@ -63,13 +63,32 @@ module RadiantMembershipManager
 
     test "the addresses to paste, without placeholders, and safely shown" do
       @bo.update_columns(forename: "<b>Bo</b>")
+      [@bo, @noemail, @cy].each { |reader| reader.groups << @newsletter }
       sign_in
       get at("/email")
       assert_match '&quot;Ann Smith&quot; &lt;ann@example.nz&gt;', response.body
       assert_match "&lt;b&gt;Bo&lt;/b&gt;", response.body
       refute_match "1234@", response.body
       get at("/email_last_year_members")
-      assert_select "p", '"Cy Grower" <cy@example.nz>'
+      assert_select "#addresses", '"Cy Grower" <cy@example.nz>'
+    end
+
+    test "those who don't get newsletters aren't in the addresses, but are in the downloads" do
+      sign_in
+      get at("/email")
+      assert_select "#addresses", '"Ann Smith" <ann@example.nz>', "the branch admin always is"
+      assert_select "p", /People who don't receive newsletters/
+      get at("/email_past_members")
+      assert_select "#addresses", 0
+      assert_select "p", "Nobody on this list can be emailed."
+      get at(".csv")
+      assert_includes response.body, "bo@example.nz"
+      get at("/past_members.csv")
+      assert_includes response.body, "cy@example.nz"
+      settings("membership.newsletter_group_id" => "")
+      get at("/email_past_members")
+      assert_select "#addresses", /cy@example.nz.*di@example.nz|di@example.nz.*cy@example.nz/
+      assert_select "p", text: /People who don't receive newsletters/, count: 0
     end
 
     test "the downloads" do

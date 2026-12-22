@@ -1,4 +1,11 @@
 <%= render "radiant_membership_manager/branch_admin/parts" %>
 <h2><%= mt "branch_admin.email.heading", group: @group.name, list: mt("branch_admin.email.lists.#{@list}") %></h2>
-<p><%= mt "branch_admin.email.instructions" %></p>
-<p><%= @addresses %></p>
+<% if organisation.newsletter_group_id %>
+  <p><%= mt "branch_admin.email.newsletter_only" %></p>
+<% end %>
+<% if @addresses.empty? %>
+  <p><%= mt "branch_admin.email.nobody" %></p>
+<% else %>
+  <p><%= mt "branch_admin.email.instructions" %></p>
+  <p id="addresses"><%= @addresses %></p>
+<% end %>

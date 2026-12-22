@@ -89,7 +89,7 @@ module RadiantMembershipManager
     def recipients(list)
       (@recipients ||= {})[list] ||= begin
         admin_ids = BranchGroups.admin_ids(@group)
-        listed = with_real_addresses(rules.message_reader_ids(list, members, admin_ids:, on: Date.current))
+        listed = with_real_addresses(rules.emailable(list, members, admin_ids:, on: Date.current).map(&:id))
         listed.empty? ? [] : (listed + with_real_addresses(admin_ids)).uniq { _1.email.downcase }
       end
     end

@@ -55,12 +55,12 @@ module RadiantMembershipManager
       [*access_reader_ids.to_s.split(","), secretary_reader_id].map(&:to_i).reject(&:zero?).uniq
     end
 
-    # The ids of a list's readers a branch admin's message may go to, as
-    # Dean decided: with a newsletter group, only those in it, and the
-    # group's branch admins.
-    def message_reader_ids(list, members, admin_ids:, on: Date.today)
+    # A list's readers a branch admin may email, by message or from the
+    # email page, as Dean decided: with a newsletter group, only those in
+    # it, and the group's branch admins.
+    def emailable(list, members, admin_ids:, on: Date.today)
       newsletter = organisation.newsletter_group_id
-      readers(list, members, on:).select { |r| newsletter.nil? || r.group_ids.include?(newsletter) || admin_ids.include?(r.id) }.map(&:id)
+      readers(list, members, on:).select { |r| newsletter.nil? || r.group_ids.include?(newsletter) || admin_ids.include?(r.id) }
     end
 
     # The readers (Reports::Subscriber) on a list, from every reader
