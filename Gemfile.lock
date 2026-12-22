@@ -1,13 +1,13 @@
 GIT
   remote: https://github.com/dsatch/radiant-ck_editor_filter-extension.git
-  revision: 898986d5f451588bb6384fdb19da89c81d99cafb
+  revision: 0e9712f0f729e8b95fa4cfb3c1ea8f93234cc268
   branch: rails8
   specs:
     radiant_ck_editor_filter (1.0.0.pre)
 
 GIT
   remote: https://github.com/dsatch/radiant-page_reader_group_permissions-extension.git
-  revision: 4cf1bed799319e14eb3cfe90e6d8fab0ddc170c9
+  revision: f2610366a255f556f4d8608ace1e8629d39cf995
   branch: rails8
   specs:
     radiant_page_reader_group_permissions (2.0.0.pre)
@@ -15,7 +15,7 @@ GIT
 
 GIT
   remote: https://github.com/dsatch/radiant-reader-extension.git
-  revision: 2c4adc7474fb73db13cf97b78a56a0a283499ae8
+  revision: 952bd016817c34d54a41818ea7230095a1f9ef70
   branch: rails8
   specs:
     radiant_reader (4.0.0.alpha)
@@ -35,9 +35,9 @@ GIT
     radiant_layouts (2.0.0.pre)
 
 GIT
-  remote: https://github.com/dsatch/radiant.git
-  revision: 4dfb69206bdc0c87d205a55cbc4a38395c3ba6f5
-  branch: integration
+  remote: https://github.com/radiant/radiant.git
+  revision: 52f772c173d6063637bf79ac2a784bc88aec81e9
+  branch: rails8
   specs:
     radiant (1.1.4)
       RedCloth
