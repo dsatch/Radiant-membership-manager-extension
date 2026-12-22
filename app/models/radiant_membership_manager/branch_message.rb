@@ -4,9 +4,11 @@ module RadiantMembershipManager
   # Radiant's users, and goes to one of the group's lists (BranchAdmin).
   # Every other message is as it was.
   #
-  # - Its text is plain: BranchTextFilter escapes it, so neither HTML nor
-  #   Radius tags, which could show members-only pages or other readers'
-  #   details, do anything.
+  # - Its text is written with the CKEditor extension's small editor, when
+  #   that's installed, and cleaned to what the editor's buttons make; or
+  #   it's plain, and BranchTextFilter escapes it. Either way neither other
+  #   HTML nor Radius tags, which could show members-only pages or other
+  #   readers' details, do anything.
   # - It's sent by BranchNotifier, so replies go to the author.
   module BranchMessage
     extend ActiveSupport::Concern
@@ -14,7 +16,10 @@ module RadiantMembershipManager
     prepended do
       belongs_to :branch_author, class_name: "RadiantReader::Reader", optional: true
       belongs_to :branch_group, class_name: "RadiantReader::Group", optional: true
-      before_validation(if: :branch_message?) { self.subject = subject.to_s.squish }
+      before_validation(if: :branch_message?) do
+        self.subject = subject.to_s.squish
+        self.body = RadiantCkEditorFilter::MemberText.clean(body) if formatted?
+      end
       # Layouts show the subject as HTML.
       validates :subject, format: { without: /[<>]/, message: ->(*) { I18n.t("radiant_membership_manager.branch_messages.no_angle_brackets") } }, length: { maximum: 255 }, if: :branch_message?
       validates :branch_list, inclusion: { in: BranchAdmin::LISTS }, if: :branch_message?
@@ -22,6 +27,15 @@ module RadiantMembershipManager
 
     def branch_message? = branch_group_id.present?
     def for_past_members? = branch_message? && branch_list != "index"
+
+    # Whether there's an editor to write with.
+    def self.editor? = defined?(RadiantCkEditorFilter::MemberText) ? true : false
+
+    # Whether the text came from the editor. Once it has, it stays so.
+    def formatted? = BranchMessage.editor? && filter_id == ::MemberTextFilter.filter_name
+    def formatted!
+      self.filter_id = ::MemberTextFilter.filter_name if BranchMessage.editor?
+    end
 
     def write_for_branch(group, author)
       self.branch_group = group

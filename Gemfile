@@ -10,6 +10,8 @@ gemspec name: "radiant_membership_manager"
 gem "radiant", github: "dsatch/radiant", branch: "integration"
 gem "radiant_reader", github: "dsatch/radiant-reader-extension", branch: "rails8"
 gem "radiant_layouts", github: "dsatch/radiant-share-layouts-extension", branch: "rails8"
+# The branch messages' editor, when the CKEditor extension is installed.
+gem "radiant_ck_editor_filter", github: "dsatch/radiant-ck_editor_filter-extension", branch: "rails8"
 gem "sqlite3", ">= 2.1"
 
 gem "minitest", "~> 5.25"

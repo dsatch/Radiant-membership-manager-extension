@@ -1,5 +1,6 @@
 require "rails/test_helper"
 require_relative "../support/branch_pages"
+require "minitest/mock"
 
 module RadiantMembershipManager
   # Writing to a group: who it goes to, what it can contain, and that it
@@ -161,6 +162,59 @@ module RadiantMembershipManager
       assert_select "#errorExplanation li", "Message Subject can't contain < or >"
       assert_no_difference(-> { Message.count }) { write(subject: "", body: "") }
       assert_no_difference(-> { Message.count }) { write(branch_list: "everyone") }
+    end
+
+    def write_formatted(body) = post(at("/messages"), params: { formatted: "1", message: { subject: "Hi", body:, branch_list: "index" } })
+    def newest = Message.unscoped.order(:id).last
+
+    test "writing with the editor" do
+      get at("/messages/new")
+      assert_select "form textarea#message_body"
+      assert_select "form [data-member-editor][data-textarea=message_body][data-flag=formatted][data-note=message_body_note]"
+      assert_select "#message_body_note"
+      assert_select "[data-html]", 0
+      text = "<p>Hi <strong>all</strong></p><ul><li><a href=\"https://x.nz\">Map</a></li></ul>"
+      write_formatted(text)
+      assert_equal ["Formatted Text", text], [newest.filter_id, newest.body]
+      get at("/messages/#{newest.id}/edit")
+      assert_select "textarea", text: text
+      assert_select "[data-html]", 0
+      send_it(newest)
+      assert_includes html, text
+    end
+
+    test "only what the editor's buttons make is kept" do
+      escaped = "&lt;r:title /&gt;"
+      write_formatted("<h1 onclick='x()'>Hi</h1><p><r:recipient:email />#{escaped}<img src=x onerror=x()>" \
+                      "<a href='https://x.nz/<r:recipient:email />'>x</a><a href='javascript:x()'>y</a></p>")
+      kept = "Hi<p>#{escaped}<a href=\"https://x.nz/%3Cr:recipient:email%20/%3E\">x</a><a>y</a></p>"
+      assert_equal kept, newest.body, "cleaned when it's saved, so it's safe with any filter"
+      newest.update_columns(body: "<p onclick='x()'><r:recipient:email />Later</p>")
+      send_it(newest)
+      assert_includes html, "<p>Later</p>", "and when it's sent"
+      assert_no_difference(-> { Message.count }) { write_formatted("<p>&nbsp;</p>") }
+      assert_select "#errorExplanation li", 1
+    end
+
+    test "a plain draft opens in the editor as HTML, and an edited one stays formatted" do
+      draft = write(body: "A & <b>\n\nTwo")
+      get at("/messages/#{draft.id}/edit")
+      assert_select "textarea", text: "A & <b>\n\nTwo"
+      assert_equal "<p>A &amp; &lt;b&gt;</p>\n\n<p>Two</p>", css_select("[data-member-editor]").first["data-html"]
+      patch at("/messages/#{draft.id}"), params: { formatted: "1", message: { body: "<p>New</p>" } }
+      assert_equal ["Formatted Text", "<p>New</p>"], [draft.reload.filter_id, draft.body]
+      patch at("/messages/#{draft.id}"), params: { message: { body: "<p onclick='x()'>Newer</p>" } }
+      assert_equal ["Formatted Text", "<p>Newer</p>"], [draft.reload.filter_id, draft.body]
+    end
+
+    test "without the CKEditor extension there's the text box alone" do
+      BranchMessage.stub(:editor?, false) do
+        get at("/messages/new")
+        assert_select "textarea#message_body"
+        assert_select "[data-member-editor]", 0
+        write_formatted("<b>Hi</b>")
+        assert_equal ["Plain Text", "<p>&lt;b&gt;Hi&lt;/b&gt;</p>"], [newest.filter_id, newest.filtered_body]
+      end
     end
 
     test "web addresses become links" do

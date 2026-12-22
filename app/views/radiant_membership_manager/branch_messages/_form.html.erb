@@ -19,8 +19,12 @@
     <br>
     <%= f.text_area :body, rows: 15, cols: 70 %>
     <br>
-    <%= mt "branch_messages.body_note" %>
+    <span id="message_body_note"><%= mt "branch_messages.body_note" %></span>
   </p>
+  <% if RadiantMembershipManager::BranchMessage.editor? %>
+    <%= render "radiant_ck_editor_filter/member_editor", textarea: "message_body", flag: "formatted", note: "message_body_note",
+                                                         html: (@message.filtered_body unless @message.formatted? || @message.body.blank?) %>
+  <% end %>
   <p>
     <%= f.submit mt("branch_messages.save") %>
     <%= link_to mt("branch_messages.cancel"), @message.persisted? ? branch_message_path(@group, @message) : branch_messages_path(@group) %>

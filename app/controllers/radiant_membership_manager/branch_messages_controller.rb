@@ -34,11 +34,13 @@ module RadiantMembershipManager
     def create
       @message = RadiantReader::Message.new(posted_fields)
       @message.write_for_branch(@group, current_reader)
+      written_with_editor
       save_or(:new)
     end
 
     def update
       @message.assign_attributes(posted_fields)
+      written_with_editor
       save_or(:edit)
     end
 
@@ -101,6 +103,9 @@ module RadiantMembershipManager
     def posted_fields
       params[:message].respond_to?(:permit) ? params[:message].permit(:subject, :body, :branch_list).to_h : {}
     end
+
+    # The editor's form says so; without JavaScript the text box is plain.
+    def written_with_editor = (@message.formatted! if params[:formatted] == "1")
 
     def save_or(form)
       return redirect_to(branch_message_path(@group, @message), status: :see_other) if @message.save

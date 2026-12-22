@@ -1,4 +1,11 @@
 GIT
+  remote: https://github.com/dsatch/radiant-ck_editor_filter-extension.git
+  revision: 898986d5f451588bb6384fdb19da89c81d99cafb
+  branch: rails8
+  specs:
+    radiant_ck_editor_filter (1.0.0.pre)
+
+GIT
   remote: https://github.com/dsatch/radiant-reader-extension.git
   revision: 2c4adc7474fb73db13cf97b78a56a0a283499ae8
   branch: rails8
@@ -340,6 +347,7 @@ DEPENDENCIES
   haml (~> 6.3)
   minitest (~> 5.25)
   radiant!
+  radiant_ck_editor_filter!
   radiant_layouts!
   radiant_membership_manager!
   radiant_reader!
@@ -421,6 +429,7 @@ CHECKSUMS
   rack-test (2.3.0) sha256=b118d177cc002c572fc1b6fd8d19c9ed5881a36e8d6f689f9e618f9f861241e8
   rackup (2.3.1) sha256=6c79c26753778e90983761d677a48937ee3192b3ffef6bc963c0950f94688868
   radiant (1.1.4)
+  radiant_ck_editor_filter (1.0.0.pre)
   radiant_layouts (2.0.0.pre)
   radiant_membership_manager (2.0.0.alpha)
   radiant_reader (4.0.0.alpha)
