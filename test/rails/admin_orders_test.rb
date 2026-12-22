@@ -23,6 +23,9 @@ module RadiantMembershipManager
     end
 
     test "the pages match the old ones" do
+      # The old pages use the computer's date, the new ones the site's: 10:00 UTC
+      # is the same day from Hawaii to New Zealand.
+      travel_to Time.current.change(hour: 10)
       { "list" => "/admin/orders", "reader's list" => "/admin/orders?reader_id=#{@ann.id}", "order" => "/admin/orders/#{@unpaid.id}",
         "edit" => "/admin/orders/#{@unpaid.id}/edit" }.each do |name, path|
         new, old = both_ways { admin_sign_in; get path }
