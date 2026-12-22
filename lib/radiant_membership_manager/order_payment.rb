@@ -56,8 +56,7 @@ module RadiantMembershipManager
     def just_paid?(paid_on_was:, paid_on:) = paid_on_was.nil? && !paid_on.nil?
 
     # The payment gateway's merchant reference for an order, and the order
-    # id back from one. (The old code turned any "Class:id" it got back
-    # into a class with Module.const_get; only orders are paid online.)
+    # id back from one. Only orders are paid online here.
     def merchant_reference(order_id) = "Order:#{order_id}"
 
     def order_id(reference)

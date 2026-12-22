@@ -190,10 +190,7 @@ module RadiantMembershipManager
     # price; upgrade: Upgrade#quote's draft for it, from the signed-in
     # reader's running subscription. The credit is what that
     # subscription's unused part takes off.
-    #
-    # Fix (others' quotes): the old quote took a reader id from the
-    # request, so anyone signed in could see another member's credit; the
-    # engine passes the signed-in reader's own.
+    # The engine passes the signed-in reader's own.
     def quote_upgrade(price, upgrade, form, surcharge:)
       credit = price.total - upgrade.lines.sum(BigDecimal("0"), &:amount)
       { price: money(price.total), credit_card_fee: money(surcharge.line_for(upgrade)&.amount || 0), credit: money(credit),

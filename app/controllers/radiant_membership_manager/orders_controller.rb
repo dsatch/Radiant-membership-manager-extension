@@ -56,8 +56,8 @@ module RadiantMembershipManager
     def pricing = @pricing ||= Pricing.new
     helper_method :pricing
 
-    # The reader's own order, as show_payment_info checked (it sent anyone
-    # else back with a message); make_payment now checks too.
+    # The reader's own order, for paying and for its payment details; anyone else is
+    # sent back with a message.
     def find_own_order
       @order = Order.find(params[:id])
       return if OrderPayment.may_view_payment?(order_reader_id: @order.subscription&.reader_id, reader_id: current_reader.id)

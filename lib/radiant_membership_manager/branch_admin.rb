@@ -18,10 +18,8 @@ module RadiantMembershipManager
     COLUMNS = %w[nzffa_membership_id name email phone postal_address].freeze
 
     # The reader's details a secretary can change on the edit page: the
-    # old form's fields, by name, as decided. (The old page saved whatever
-    # was sent, without validation.) Not the email address, which the old
-    # form had: whoever changes it could reset the password and sign in as
-    # that person, so members change their own, as Dean decided.
+    # old form's fields, by name, as decided. Not the email address, which
+    # the old form had: members change their own, as Dean decided.
     FIELDS = %w[forename surname nickname post_line1 post_line2 post_city post_province post_country postcode
                 phone mobile notes].freeze
 
@@ -105,8 +103,7 @@ module RadiantMembershipManager
     end
 
     # Whether a secretary may edit a reader: only readers on one of the
-    # group's lists, as decided. (The old page found any reader by member
-    # number.)
+    # group's lists, as decided.
     def editable?(reader_id, members, on: Date.today)
       LISTS.any? { |list| readers(list, members, on:).any? { |r| r.id == reader_id } }
     end

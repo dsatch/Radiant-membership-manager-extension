@@ -14,10 +14,7 @@ module RadiantMembershipManager
   #
   # Changes, as decided on 17 December 2026:
   #
-  # - The pages take only the form's own fields (FIELDS). The old pages
-  #   saved any reader field posted, so a signed-in reader could, for
-  #   example, post is_secretary=1 to join the secretaries group, or set
-  #   their own special cases, member number or activation date.
+  # - The pages take only the form's own fields (FIELDS).
   # - A secretary who registers someone goes on to the conference's page
   #   for registering a member only when there's a current conference and
   #   they're one of its registrars (see `register`'s next_for_secretary);
