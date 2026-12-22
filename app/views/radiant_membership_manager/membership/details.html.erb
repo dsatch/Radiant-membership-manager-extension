@@ -14,11 +14,17 @@
       </p>
       <p><%= link_to mt("details.update_link"), update_membership_path %></p>
     </td>
-    <% if @details.subscription %>
+    <%# Another extension can add to this page, as the conference does. %>
+    <% @region_set = Radiant::AdminUI.instance.account.membership_details %>
+    <% additions = render_region(:main) %>
+    <% if @details.subscription || additions.present? %>
       <td style="vertical-align: top; width: 50%">
-        <h2><%= mt "details.subscription" %></h2>
-        <%= render "radiant_membership_manager/subscriptions/status", subscription: @subscription,
-                   options: (@subscription ? %i[modify renew] : []), invoices: @invoices %>
+        <% if @details.subscription %>
+          <h2><%= mt "details.subscription" %></h2>
+          <%= render "radiant_membership_manager/subscriptions/status", subscription: @subscription,
+                     options: (@subscription ? %i[modify renew] : []), invoices: @invoices %>
+        <% end %>
+        <%= additions %>
       </td>
     <% end %>
   </tr>

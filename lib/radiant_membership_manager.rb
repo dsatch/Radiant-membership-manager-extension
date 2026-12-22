@@ -80,6 +80,16 @@ module RadiantMembershipManager
   # Organisation.from_settings it doesn't refuse settings that are missing
   # or wrong (a new site has none yet); the Settings screen checks them.
   def self.organisation = Organisation.new(Settings.values)
+
+  class << self
+    # Where a secretary who has just registered someone goes next, given
+    # the secretary: another extension can set this, and answer nil for
+    # back to the registration form. The conference extension sends its
+    # registrars to its member search.
+    attr_writer :next_for_secretary
+
+    def next_for_secretary(secretary) = @next_for_secretary&.call(secretary)
+  end
 end
 
 # The engine only loads inside a Rails app (Radiant); the rules above work

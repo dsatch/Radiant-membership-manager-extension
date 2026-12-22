@@ -24,7 +24,8 @@ module RadiantMembershipManager
       @reader.assign_attributes(attributes) if attributes
       errors = attributes && !@reader.valid? ? @reader.errors.to_a : []
       carry_out MembershipPages.register(posted, signed_in: !current_reader.nil?, secretary: current_reader&.secretary? || false,
-                                                 organisation:, choices:, errors:, ticked:)
+                                                 organisation:, choices:, errors:, ticked:,
+                                                 next_for_secretary: posted && current_reader && RadiantMembershipManager.next_for_secretary(current_reader))
     end
 
     def update

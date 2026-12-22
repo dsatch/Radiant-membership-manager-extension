@@ -1,4 +1,5 @@
 require "rails/test_helper"
+require "action_view/testing/resolvers"
 require_relative "../support/member_pages"
 
 module RadiantMembershipManager
@@ -125,6 +126,35 @@ module RadiantMembershipManager
       assert_equal "Registration of Sam Tane was successful.", flash[:notice]
       assert sam.activated?
       assert_empty ActionMailer::Base.deliveries
+    end
+
+    test "another extension can say where a secretary goes next" do
+      @ann.groups << @secretaries
+      sign_in
+      RadiantMembershipManager.next_for_secretary = ->(secretary) { "/next/#{secretary.id}" }
+      post "/membership/register", params: { reader: NEW_READER }
+      assert_redirected_to "/next/#{@ann.id}"
+    ensure
+      RadiantMembershipManager.next_for_secretary = nil
+    end
+
+    test "another extension can add to the details page, with or without the subscription" do
+      region = Radiant::AdminUI.instance.account.membership_details.main
+      paths = MembershipController.view_paths
+      MembershipController.prepend_view_path(ActionView::FixtureResolver.new("another/_status.html.erb" => "<h2>Conference</h2>"))
+      settings("membership.features.subscription_on_details?" => "false")
+      sign_in
+      get "/membership/details"
+      assert_select "table > tr > td, table > tbody > tr > td", 1
+      region << "another/status"
+      get "/membership/details"
+      assert_equal ["Conference"], css_select("td:nth-child(2) h2").map(&:text)
+      settings("membership.features.subscription_on_details?" => "true")
+      get "/membership/details"
+      assert_equal %w[Subscription Conference], css_select("td:nth-child(2) h2").map(&:text)
+    ensure
+      MembershipController._view_paths = paths
+      region.clear
     end
 
     test "updating details, and the newsletter" do

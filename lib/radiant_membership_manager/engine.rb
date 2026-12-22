@@ -113,6 +113,8 @@ module RadiantMembershipManager
 
     def self.add_admin_regions(admin = ::Radiant::AdminUI.instance)
       RadiantReader::Regions.install(admin)
+      # The member's details page, for other extensions to add to.
+      admin.account.membership_details ||= ::Radiant::AdminUI::RegionSet.new { |details| details.main.concat [] }
       ADMIN_REGIONS.each do |set, view, region, partial, options|
         regions = admin.public_send(set).public_send(view)
         regions.add(region, partial, options) unless regions[region].include?(partial)
