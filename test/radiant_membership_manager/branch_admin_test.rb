@@ -206,6 +206,8 @@ class BranchAdminTest < Minitest::Test
     assert BranchAdmin.allowed?(9, secretary_reader_id: "7", access_reader_ids: "3, 9,10")
     refute BranchAdmin.allowed?(8, secretary_reader_id: "7", access_reader_ids: "3, 9")
     refute BranchAdmin.allowed?(1, secretary_reader_id: nil, access_reader_ids: "")
+    refute BranchAdmin.allowed?(0, secretary_reader_id: nil, access_reader_ids: "x")
+    assert_equal [3, 9, 7], BranchAdmin.admin_ids(secretary_reader_id: "7", access_reader_ids: "3, 9,7,")
     src = File.read(File.join(LEGACY, "stnz/branch_admin_controller.rb"))
     assert_includes src, "allowed_reader_ids = @group.homepage.try(:field, 'branch_admin_access_reader_ids').try(:content).to_s.split(',').map(&:to_i).compact"
     assert_includes src, "allowed_reader_ids << @group.homepage.field('secretary_reader_id').try(:content).to_i"
@@ -217,7 +219,8 @@ class BranchAdminTest < Minitest::Test
 
   def test_the_edit_page_has_the_old_forms_fields
     form = File.read(File.join(LEGACY, "stnz/branch_admin_form.html.haml"))
-    assert_equal form.scan(/f\.text_(?:field|area) :(\w+)/).flatten, BranchAdmin::FIELDS
+    assert_equal form.scan(/f\.text_(?:field|area) :(\w+)/).flatten - ["email"], BranchAdmin::FIELDS,
+                 "all but the email address, which members change themselves"
     assert_equal %w[receive_fft_newsletter is_newsletter_editor is_councillor is_president], form.scan(/f\.check_box :(\w+)/).flatten,
                  "the boxes the role boxes and the newsletter box replace"
     mixin = File.read(File.join(LEGACY, "nzffa/reader_mixin.rb"))

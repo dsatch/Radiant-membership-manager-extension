@@ -9,7 +9,11 @@ module RadiantMembershipManager
 
     Message = RadiantReader::Message
 
-    setup { sign_in }
+    # Everyone gets newsletters, but Ann, the secretary.
+    setup do
+      [@bo, @noemail, @cy, @di].each { |reader| reader.groups << @newsletter }
+      sign_in
+    end
 
     def write(subject: "Field day", body: "Come along", branch_list: "index", **more)
       post at("/messages"), params: { message: { subject:, body:, branch_list:, **more } }
@@ -17,6 +21,12 @@ module RadiantMembershipManager
     end
 
     def send_it(message) = post(at("/messages/#{message.id}/deliver"))
+    def sent_to(list)
+      sent.clear
+      send_it(write(branch_list: list))
+      sent.flat_map(&:to).sort
+    end
+
     def not_found
       yield
       assert_response :not_found
@@ -27,8 +37,9 @@ module RadiantMembershipManager
     test "writing, previewing and sending to current members" do
       get at("/messages/new")
       assert_select "label[for=list_index]", "Current Members (2)"
-      assert_select "label[for=list_past_members]", "Past Members - all (2)"
-      assert_select "label[for=list_last_year_members]", "Past Members - last year only (1)"
+      assert_select "label[for=list_past_members]", "Past Members - all (3)"
+      assert_select "label[for=list_last_year_members]", "Past Members - last year only (2)"
+      assert_select "p", /Only people who receive newsletters by email/
       assert_select "input#list_index[checked]"
       message = write
       assert_redirected_to at("/messages/#{message.id}")
@@ -77,10 +88,26 @@ module RadiantMembershipManager
         sent.clear
         message = write(branch_list: list)
         send_it(message)
-        assert_equal addresses, sent.flat_map(&:to).sort
+        assert_equal ["ann@example.nz", *addresses], sent.flat_map(&:to).sort, "and the branch admin"
         refute message.reload.published?
         assert_equal [[]], message.reader_message_deliveries.map(&:target_group_ids)
       end
+    end
+
+    test "those who don't get newsletters are left out, but not the branch admins" do
+      set_field(@branch_page, "branch_admin_access_reader_ids", "#{@eve.id}, #{@noemail.id}")
+      zoe = person("Zoe", [@waikato])
+      @cy.groups.delete(@newsletter)
+      assert_equal %w[ann@example.nz bo@example.nz eve@example.nz], sent_to("index"), "Eve is a branch admin outside the group"
+      assert_equal %w[ann@example.nz di@example.nz eve@example.nz], sent_to("past_members")
+      assert_empty sent_to("last_year_members"), "not to the branch admins alone"
+      @bo.groups.delete(@newsletter)
+      assert_equal %w[ann@example.nz eve@example.nz], sent_to("index"), "Ann is on this list, so it can go"
+      settings("membership.newsletter_group_id" => "")
+      get at("/messages/new")
+      assert_select "p", text: /Only people who receive newsletters/, count: 0
+      assert_equal %W[ann@example.nz bo@example.nz eve@example.nz #{zoe.email}], sent_to("index")
+      assert_equal %w[ann@example.nz cy@example.nz eve@example.nz], sent_to("last_year_members")
     end
 
     test "it goes once" do
@@ -203,7 +230,7 @@ module RadiantMembershipManager
       message = write(branch_list: "last_year_members")
       send_it(message)
       follow_redirect!
-      assert_select "#signals", /Nobody on that list has an email address/
+      assert_select "#signals", /Nobody on that list can be emailed/
       assert_nil message.reload.sent_at
 
       failing = ["bo@example.nz"]

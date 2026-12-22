@@ -90,20 +90,20 @@ module RadiantMembershipManager
       get at("/edit/#{@cy.membership_id}")
       assert_select "input[name='reader[surname]'][value=Grower]"
       post at("/update/#{@cy.membership_id}"),
-           params: { reader: { surname: "Tane", notes: "Rang", special_cases: "107", membership_id: "1", group_ids: [@secretaries.id],
+           params: { reader: { surname: "Tane", notes: "Rang", email: "evil@example.nz", special_cases: "107", membership_id: "1", group_ids: [@secretaries.id],
                                password: "Changed99", password_confirmation: "Changed99" } }
       assert_redirected_to at
       follow_redirect!
       assert_select "#signals", /Updated member/
       @cy.reload
-      assert_equal ["Tane", "Rang", nil, []], [@cy.surname, @cy.notes, @cy.special_cases, @cy.group_ids]
+      assert_equal ["Tane", "Rang", "cy@example.nz", nil, []], [@cy.surname, @cy.notes, @cy.email, @cy.special_cases, @cy.group_ids]
       assert @cy.valid_password?("Pinewood7")
     end
 
     test "a mistake is shown, but not one that was there already" do
-      @bo.update_columns(post_city: nil)
+      @bo.update_columns(postcode: nil)
       sign_in
-      post at("/update/#{@bo.membership_id}"), params: { reader: { email: "ann@example.nz", mobile: "021 1" } }
+      post at("/update/#{@bo.membership_id}"), params: { reader: { surname: "", mobile: "021 1" } }
       assert_response :unprocessable_entity
       assert_select "#errorExplanation li", 1
       assert_select "input[name='reader[mobile]'][value='021 1']"
@@ -121,15 +121,11 @@ module RadiantMembershipManager
       assert_equal "Grower", @eve.reload.surname
     end
 
-    test "the address of someone with an admin login stays" do
-      user = admin_user("bo2")
-      @bo.update_columns(user_id: user.id)
+    test "a member's email address is shown, not changed" do
       sign_in
       get at("/edit/#{@bo.membership_id}")
-      assert_select "input[name='reader[email]'][disabled]"
-      post at("/update/#{@bo.membership_id}"), params: { reader: { email: "evil@example.nz", mobile: "021 2" } }
-      assert_equal ["bo@example.nz", "021 2"], [@bo.reload.email, @bo.mobile]
-      assert_equal "bo2@example.nz", user.reload.email
+      assert_select "#email", /bo@example.nz\s+Members change their own/
+      assert_select "input[name='reader[email]']", 0
     end
 
     test "the newsletter box" do

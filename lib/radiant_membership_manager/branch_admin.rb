@@ -19,8 +19,10 @@ module RadiantMembershipManager
 
     # The reader's details a secretary can change on the edit page: the
     # old form's fields, by name, as decided. (The old page saved whatever
-    # was sent, without validation.)
-    FIELDS = %w[forename surname nickname email post_line1 post_line2 post_city post_province post_country postcode
+    # was sent, without validation.) Not the email address, which the old
+    # form had: whoever changes it could reset the password and sign in as
+    # that person, so members change their own, as Dean decided.
+    FIELDS = %w[forename surname nickname post_line1 post_line2 post_city post_province post_country postcode
                 phone mobile notes].freeze
 
     # A role box on the edit page: the home page field (without
@@ -45,9 +47,20 @@ module RadiantMembershipManager
     # home page's branch_admin_access_reader_ids field, separated by
     # commas, and the one in its secretary_reader_id field, as before.
     def self.allowed?(reader_id, secretary_reader_id:, access_reader_ids:)
-      allowed = access_reader_ids.to_s.split(",").map(&:to_i)
-      allowed << secretary_reader_id.to_i
-      allowed.include?(reader_id)
+      admin_ids(secretary_reader_id:, access_reader_ids:).include?(reader_id)
+    end
+
+    # The ids of a group's branch admins, from the same fields.
+    def self.admin_ids(secretary_reader_id:, access_reader_ids:)
+      [*access_reader_ids.to_s.split(","), secretary_reader_id].map(&:to_i).reject(&:zero?).uniq
+    end
+
+    # The ids of a list's readers a branch admin's message may go to, as
+    # Dean decided: with a newsletter group, only those in it, and the
+    # group's branch admins.
+    def message_reader_ids(list, members, admin_ids:, on: Date.today)
+      newsletter = organisation.newsletter_group_id
+      readers(list, members, on:).select { |r| newsletter.nil? || r.group_ids.include?(newsletter) || admin_ids.include?(r.id) }.map(&:id)
     end
 
     # The readers (Reports::Subscriber) on a list, from every reader

@@ -86,11 +86,8 @@ module RadiantMembershipManager
 
     def choices = @choices ||= NewsletterChoices.new(organisation:)
 
-    # A reader who also signs in to Radiant's admin shares their email
-    # address with that login, so only they or an administrator change it.
     def posted_fields
-      fields = params[:reader].respond_to?(:permit) ? params[:reader].permit(*BranchAdmin::FIELDS).to_h : {}
-      @member.is_user? ? fields.except("email") : fields
+      params[:reader].respond_to?(:permit) ? params[:reader].permit(*BranchAdmin::FIELDS).to_h : {}
     end
 
     def ticked(name) = Array(params[name]).map(&:to_s)

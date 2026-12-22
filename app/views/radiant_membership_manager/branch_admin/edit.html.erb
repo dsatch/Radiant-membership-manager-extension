@@ -6,13 +6,15 @@
     <p>
       <%= f.label name, mt("branch_admin.fields.#{name}") %>
       <br>
-      <%= f.public_send(kind, name, value: @member.public_send(name), disabled: (name == :email && @member.is_user?)) %>
+      <%= f.public_send(kind, name, value: @member.public_send(name)) %>
     </p>
   <% end %>
-  <% %i[forename surname nickname email].each { |name| field.(name) } %>
-  <% if @member.is_user? %>
-    <p><%= mt "branch_admin.email_is_login" %></p>
-  <% end %>
+  <% %i[forename surname nickname].each { |name| field.(name) } %>
+  <p id="email">
+    <%= mt "branch_admin.fields.email" %>: <%= @member.email %>
+    <br>
+    <%= mt "branch_admin.email_note" %>
+  </p>
   <h3><%= mt "reader_form.postal_address" %></h3>
   <% %i[post_line1 post_line2 post_city post_province post_country postcode].each { |name| field.(name) } %>
   <% %i[phone mobile].each { |name| field.(name) } %>

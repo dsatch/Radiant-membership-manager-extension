@@ -8,7 +8,7 @@
       <%= label_tag "list_#{list}", "#{mt("branch_admin.lists.#{list}")} (#{recipients(list).size})" %>
     <% end %>
   </p>
-  <p><%= mt "branch_messages.real_addresses_only" %></p>
+  <p><%= mt "branch_messages.#{organisation.newsletter_group_id ? "newsletter_only" : "real_addresses_only"}" %></p>
   <p>
     <%= f.label :subject, mt("branch_messages.columns.subject") %>
     <br>

@@ -7,7 +7,7 @@ module RadiantMembershipManager
     before_action :find_message, only: %i[show preview]
     before_action :find_draft, only: %i[edit update deliver destroy]
 
-    helper_method :recipients
+    helper_method :recipients, :organisation
 
     def index
       @drafts = drafts
@@ -82,12 +82,20 @@ module RadiantMembershipManager
       refuse("already_sent") if @message.sent_at
     end
 
-    # Who a list's message goes to: those with a real email address.
+    # Who a list's message goes to: those on it who get newsletters, and
+    # all the group's branch admins, whether or not they're on the list.
+    # Nobody without a real email address; and nobody at all when that
+    # leaves no one from the list.
     def recipients(list)
       (@recipients ||= {})[list] ||= begin
-        ids = rules.readers(list, members, on: Date.current).map(&:id)
-        RadiantReader::Reader.where(id: ids).to_a.select { _1.email.present? && _1.has_real_email_address? }.uniq { _1.email.downcase }
+        admin_ids = BranchGroups.admin_ids(@group)
+        listed = with_real_addresses(rules.message_reader_ids(list, members, admin_ids:, on: Date.current))
+        listed.empty? ? [] : (listed + with_real_addresses(admin_ids)).uniq { _1.email.downcase }
       end
+    end
+
+    def with_real_addresses(ids)
+      RadiantReader::Reader.where(id: ids).to_a.select { _1.email.present? && _1.has_real_email_address? }
     end
 
     def posted_fields

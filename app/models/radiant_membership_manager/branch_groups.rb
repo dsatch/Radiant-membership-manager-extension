@@ -40,9 +40,13 @@ module RadiantMembershipManager
       end
     end
 
-    def allowed_by?(fields, reader)
-      BranchAdmin.allowed?(reader.id, secretary_reader_id: fields["secretary_reader_id"],
-                                      access_reader_ids: fields["branch_admin_access_reader_ids"])
+    # The ids of the group's branch admins.
+    def admin_ids(group) = BranchAdmin.admin_ids(**access(home_page_fields(group)))
+
+    def allowed_by?(fields, reader) = BranchAdmin.allowed?(reader.id, **access(fields))
+
+    def access(fields)
+      { secretary_reader_id: fields["secretary_reader_id"], access_reader_ids: fields["branch_admin_access_reader_ids"] }
     end
   end
 end
