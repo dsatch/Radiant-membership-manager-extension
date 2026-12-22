@@ -1,0 +1,28 @@
+<%= form_for @message, as: :message, url: url do |f| %>
+  <%= error_messages_for :message, object: @message %>
+  <p>
+    <%= mt "branch_messages.send_to" %>
+    <% RadiantMembershipManager::BranchAdmin::LISTS.each do |list| %>
+      <br>
+      <%= f.radio_button :branch_list, list, id: "list_#{list}" %>
+      <%= label_tag "list_#{list}", "#{mt("branch_admin.lists.#{list}")} (#{recipients(list).size})" %>
+    <% end %>
+  </p>
+  <p><%= mt "branch_messages.real_addresses_only" %></p>
+  <p>
+    <%= f.label :subject, mt("branch_messages.columns.subject") %>
+    <br>
+    <%= f.text_field :subject, maxlength: 255, size: 60 %>
+  </p>
+  <p>
+    <%= f.label :body, mt("branch_messages.body") %>
+    <br>
+    <%= f.text_area :body, rows: 15, cols: 70 %>
+    <br>
+    <%= mt "branch_messages.body_note" %>
+  </p>
+  <p>
+    <%= f.submit mt("branch_messages.save") %>
+    <%= link_to mt("branch_messages.cancel"), @message.persisted? ? branch_message_path(@group, @message) : branch_messages_path(@group) %>
+  </p>
+<% end %>

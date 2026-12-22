@@ -10,8 +10,7 @@ module RadiantMembershipManager
   # The rules are the plain Ruby in lib/radiant_membership_manager; the
   # engine stores and finds what they work on. So far it has the tables,
   # models, settings, and the membership, subscription and online payment
-  # pages; admin pages, branch admin, the other emails and the Xero sync
-  # follow.
+  # pages, the admin pages, the Xero sync and the branch admin pages.
   class Engine < Rails::Engine
     include Radiant::Extension
     isolate_namespace RadiantMembershipManager
@@ -37,6 +36,8 @@ module RadiantMembershipManager
     # - The routes go ahead of Radiant's, mounted at the root from here.
     # - Its settings and admin pages are added to the reader's admin
     #   (RadiantReader::Regions and the Readers tab).
+    # - RadiantReader::Message gains the messages branch admins write
+    #   (BranchMessage), and their groups are on the account page.
     # - Online payments go through the payment provider extension the
     #   membership.payment_provider setting names (OnlinePayments).
 
@@ -60,6 +61,11 @@ module RadiantMembershipManager
       tab.add_item "Xero", "/admin/readers/xero"
     end
 
+    # For the branch admin pages' Excel downloads.
+    initializer "radiant_membership_manager.mime_types" do
+      Mime::Type.register("application/vnd.ms-excel", :xls) unless Mime[:xls]
+    end
+
     # Payments go through the provider the setting names, read when a
     # payment starts.
     initializer "radiant_membership_manager.online_payments" do
@@ -70,6 +76,8 @@ module RadiantMembershipManager
       unless RadiantReader::Reader < RadiantMembershipManager::ReaderMembership
         RadiantReader::Reader.include(RadiantMembershipManager::ReaderMembership)
       end
+      RadiantReader::Message.prepend(BranchMessage) unless RadiantReader::Message < BranchMessage
+      BranchTextFilter # so it's among Radiant's text filters
       RadiantMembershipManager::Settings.register
       RadiantMembershipManager::Engine.add_admin_regions
     end
@@ -78,6 +86,8 @@ module RadiantMembershipManager
     # (Dean, 21 December 2026), with their helper; a group's levy on its
     # edit page, as before.
     ADMIN_REGIONS = [
+      # A reader's own account page: the groups they administer.
+      [:account, :dashboard, :main, "radiant_membership_manager/dashboard/branch_groups", {}],
       [:reader_configuration, :edit, :form, "radiant_membership_manager/admin/settings/edit", { after: "edit_sender" }],
       [:reader_configuration, :show, :settings, "radiant_membership_manager/admin/settings/show", {}],
       [:group, :edit, :form, "radiant_membership_manager/admin/groups/levy", { after: "edit_group" }],

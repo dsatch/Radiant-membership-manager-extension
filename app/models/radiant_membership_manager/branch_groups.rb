@@ -1,0 +1,48 @@
+module RadiantMembershipManager
+  # Which groups' branch admin pages a reader may open, from the fields on
+  # each group's home page (BranchAdmin.allowed?), and those groups'
+  # members and roles, as BranchAdmin takes them.
+  module BranchGroups
+    ACCESS_FIELDS = %w[secretary_reader_id branch_admin_access_reader_ids].freeze
+
+    module_function
+
+    # Fix: a group with no home page can't be opened. The old check failed.
+    def allowed?(group, reader)
+      return false unless reader && group.homepage
+
+      allowed_by?(home_page_fields(group), reader)
+    end
+
+    # The groups a reader administers, in the groups' order.
+    def administered_by(reader)
+      fields = ::PageField.where(name: ACCESS_FIELDS).where.not(content: [nil, ""]).group_by(&:page_id)
+      pages = fields.select { |_, list| allowed_by?(list.to_h { [_1.name, _1.content] }, reader) }.keys
+      RadiantReader::Group.where(homepage_id: pages).to_a
+    end
+
+    # The group's home page's fields, name => content.
+    def home_page_fields(group) = ::PageField.where(page_id: group.homepage_id).to_h { [_1.name, _1.content] }
+
+    # Everyone who could be on one of the group's lists: its readers, and
+    # those with a subscription that included it.
+    def members(group, on: Date.current)
+      past = Subscription.where(id: GroupSubscription.where(group_id: group.id).select(:subscription_id)).select(:reader_id)
+      readers = RadiantReader::Reader.in_any_group([group]).or(RadiantReader::Reader.where(id: past))
+      ReportData.members(on:, readers:)
+    end
+
+    # Role field => the ids of the readers holding it for other groups.
+    def role_holders(group, fields)
+      others = RadiantReader::Group.unscoped.where.not(homepage_id: [nil, group.homepage_id]).select(:homepage_id)
+      ::PageField.where(name: fields.map { "#{_1}_reader_id" }, page_id: others).each_with_object({}) do |field, held|
+        (held[field.name.delete_suffix("_reader_id")] ||= []) << field.content.to_i
+      end
+    end
+
+    def allowed_by?(fields, reader)
+      BranchAdmin.allowed?(reader.id, secretary_reader_id: fields["secretary_reader_id"],
+                                      access_reader_ids: fields["branch_admin_access_reader_ids"])
+    end
+  end
+end

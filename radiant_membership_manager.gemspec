@@ -25,6 +25,8 @@ Gem::Specification.new do |spec|
   spec.add_dependency "bigdecimal"
   spec.add_dependency "csv"
   spec.add_dependency "xero-ruby", "~> 20.0"
+  # The branch admin pages' Excel downloads, as before.
+  spec.add_dependency "spreadsheet", "~> 1.3"
   # The engine, inside Radiant: readers and groups come from the reader gem.
   spec.add_dependency "radiant_reader", ">= 4.0.0.alpha"
 end

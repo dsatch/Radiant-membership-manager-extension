@@ -1,0 +1,17 @@
+<% groups = RadiantMembershipManager::BranchGroups.administered_by(current_reader) %>
+<% if groups.any? %>
+  <% routes = RadiantMembershipManager::Engine.routes.url_helpers %>
+  <div class="dashboard_module" id="branch_groups">
+    <h3><%= t "radiant_membership_manager.branch_admin.dashboard_heading" %></h3>
+    <ul>
+      <% groups.each do |group| %>
+        <li>
+          <%= group.name %>:
+          <%= link_to t("radiant_membership_manager.branch_admin.members"), routes.branch_admin_path(group) %>
+          |
+          <%= link_to t("radiant_membership_manager.branch_messages.heading"), routes.branch_messages_path(group) %>
+        </li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>

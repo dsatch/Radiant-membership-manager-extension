@@ -1,0 +1,45 @@
+<%= render "radiant_membership_manager/branch_admin/parts" %>
+<h2><%= mt "branch_admin.edit_heading" %></h2>
+<%= form_for :reader, url: branch_admin_update_path(@group, @member.membership_id) do |f| %>
+  <%= error_messages_for :reader, object: @member %>
+  <% field = lambda do |name, kind = :text_field| %>
+    <p>
+      <%= f.label name, mt("branch_admin.fields.#{name}") %>
+      <br>
+      <%= f.public_send(kind, name, value: @member.public_send(name), disabled: (name == :email && @member.is_user?)) %>
+    </p>
+  <% end %>
+  <% %i[forename surname nickname email].each { |name| field.(name) } %>
+  <% if @member.is_user? %>
+    <p><%= mt "branch_admin.email_is_login" %></p>
+  <% end %>
+  <h3><%= mt "reader_form.postal_address" %></h3>
+  <% %i[post_line1 post_line2 post_city post_province post_country postcode].each { |name| field.(name) } %>
+  <% %i[phone mobile].each { |name| field.(name) } %>
+  <p>
+    <%= f.label :notes, mt("branch_admin.fields.notes") %>
+    <br>
+    <%= f.text_area :notes, value: @member.notes, rows: 5, cols: 50 %>
+  </p>
+  <% @newsletters.each do |box| %>
+    <p>
+      <%= check_box_tag "newsletter_boxes[]", box.key, box.ticked, id: "newsletter_box_#{box.key}" %>
+      <%= label_tag "newsletter_box_#{box.key}", newsletter_box_label(box) %>
+    </p>
+  <% end %>
+  <% if @roles.any? %>
+    <h3><%= mt "branch_admin.roles_heading", group: @group.name %></h3>
+    <% @roles.each do |role| %>
+      <% held = role.field == "secretary" && role.ticked %>
+      <p>
+        <%= check_box_tag "roles[]", role.field, role.ticked, id: "role_#{role.field}", disabled: held %>
+        <%= label_tag "role_#{role.field}", role.field.humanize %>
+        <% if held %><%= mt "branch_admin.secretary_note" %><% end %>
+      </p>
+    <% end %>
+  <% end %>
+  <p>
+    <%= f.submit mt("branch_admin.save") %>
+    <%= link_to mt("branch_admin.back"), branch_admin_path(@group) %>
+  </p>
+<% end %>

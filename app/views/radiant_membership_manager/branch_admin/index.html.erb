@@ -1,0 +1,47 @@
+<%= render "radiant_membership_manager/branch_admin/parts" %>
+<h2><%= @group.name %> <%= mt "branch_admin.lists.#{@list}" %></h2>
+<%= link_to_unless @list == "index", mt("branch_admin.lists.index"), branch_admin_path(@group) %>
+<br>
+<%= link_to_unless @list == "past_members", mt("branch_admin.lists.past_members"), branch_admin_past_members_path(@group) %>
+<br>
+<%= link_to_unless @list == "last_year_members", mt("branch_admin.lists.last_year_members"), branch_admin_last_year_members_path(@group) %>
+<br>
+<p>
+  <%= link_to mt("branch_messages.new"), new_branch_message_path(@group, list: @list) %>
+  |
+  <%= link_to mt("branch_messages.heading"), branch_messages_path(@group) %>
+</p>
+<%= link_to mt("branch_admin.email.index"), branch_admin_email_path(@group) %>
+<br>
+<%= link_to mt("branch_admin.email.past_members"), branch_admin_email_past_members_path(@group) %>
+<br>
+<%= link_to mt("branch_admin.email.last_year_members"), branch_admin_email_last_year_members_path(@group) %>
+<br>
+<p>
+  <%= mt "branch_admin.download_as" %>
+  <%= link_to mt("branch_admin.csv"), url_for(format: :csv) %>
+  <%= mt "branch_admin.or_as" %>
+  <%= link_to mt("branch_admin.xls"), url_for(format: :xls) %>
+</p>
+<table class="px1" style="margin-top: 1em">
+  <thead>
+    <tr>
+      <th><%= organisation[:member_id_label] %></th>
+      <% %w[name email phone address edit].each do |column| %>
+        <th<% if column == "phone" %> style="width: 100px"<% end %>><%= mt "branch_admin.columns.#{column}" %></th>
+      <% end %>
+    </tr>
+  </thead>
+  <tbody>
+    <% @readers.each do |reader| %>
+      <tr>
+        <td><%= reader.membership_id %></td>
+        <td><%= rules.name(reader) %></td>
+        <td><%= reader.email %></td>
+        <td><%= safe_join([reader.phone, reader.mobile].select(&:present?), tag.br) %></td>
+        <td><%= safe_join(rules.address_lines(reader), tag.br) %></td>
+        <td><%= link_to mt("branch_admin.columns.edit"), branch_admin_edit_path(@group, reader.membership_id) if reader.membership_id %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

@@ -31,11 +31,14 @@ module RadiantMembershipManager
       end
     end
 
-    # Every reader (Members::Member) in the reader extension's order, with
-    # their subscriptions and the one active on the day.
-    def members(on: Date.current)
-      subs = Subscription.includes(:order, :group_subscriptions).order(:id).group_by(&:reader_id)
-      RadiantReader::Reader.includes(:memberships).map do |reader|
+    # Every reader (Members::Member), or those given, in the reader
+    # extension's order, with their subscriptions and the one active on the
+    # day.
+    def members(on: Date.current, readers: nil)
+      subs = Subscription.includes(:order, :group_subscriptions).order(:id)
+      subs = subs.where(reader_id: readers.unscope(:order).select(:id)) if readers
+      subs = subs.group_by(&:reader_id)
+      (readers || RadiantReader::Reader).includes(:memberships).map do |reader|
         theirs = subs.fetch(reader.id, [])
         active = theirs.find { |s| s.active?(on) }
         Members::Member.new(

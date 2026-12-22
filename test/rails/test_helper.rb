@@ -35,6 +35,12 @@ ActiveRecord::Encryption.configure(primary_key: "test" * 8, deterministic_key: "
 
 require "rails/test_help"
 
+# Radiant keeps its settings in the cache, and a file in its own tmp folder
+# to say when they change. Test runs at the same time would share both, and
+# read each other's settings.
+Rails.cache = ActiveSupport::Cache::MemoryStore.new
+Radiant::Config.define_singleton_method(:cache_path) { database_dir }
+
 # Radiant caches settings outside the database, so a test's rollback
 # doesn't undo them: each test starts from the database's settings.
 ActiveSupport::TestCase.setup { Radiant::Config.initialize_cache }
