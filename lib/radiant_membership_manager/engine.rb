@@ -38,6 +38,7 @@ module RadiantMembershipManager
     #   (RadiantReader::Regions and the Readers tab).
     # - RadiantReader::Message gains the messages branch admins write
     #   (BranchMessage), and their groups are on the account page.
+    # - The access denied page links to the subscriptions page.
     # - Online payments go through the payment provider extension the
     #   membership.payment_provider setting names (OnlinePayments).
 
@@ -88,6 +89,8 @@ module RadiantMembershipManager
     ADMIN_REGIONS = [
       # A reader's own account page: the groups they administer.
       [:account, :dashboard, :main, "radiant_membership_manager/dashboard/branch_groups", {}],
+      # The way to join or renew, for someone turned away from a page.
+      [:account, :not_allowed, :access, "radiant_membership_manager/access/membership", {}],
       [:reader_configuration, :edit, :form, "radiant_membership_manager/admin/settings/edit", { after: "edit_sender" }],
       [:reader_configuration, :show, :settings, "radiant_membership_manager/admin/settings/show", {}],
       [:group, :edit, :form, "radiant_membership_manager/admin/groups/levy", { after: "edit_group" }],

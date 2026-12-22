@@ -1,0 +1,12 @@
+<%# On the reader's access denied page, after the groups that may see the
+    page (Dean, 19 December 2026): the way to join, when any of them comes
+    with a membership, which are the members group and those below it. The
+    subscriptions page offers whichever fits: joining, renewing or changing
+    a current membership. %>
+<% members_group = RadiantMembershipManager.organisation.members_group_id %>
+<% if @groups_with_access.to_a.any? { |group| [group.id, *group.ancestor_ids].include?(members_group) } %>
+  <p id="membership_access">
+    <%= t "radiant_membership_manager.access.with_membership" %>
+    <%= link_to t("radiant_membership_manager.access.link"), RadiantMembershipManager::Engine.routes.url_helpers.subscriptions_path %>
+  </p>
+<% end %>

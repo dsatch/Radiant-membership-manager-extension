@@ -491,6 +491,9 @@ en:
       login: "Login"
       signup: "Signup"
       login_or_signup: "%{login} or %{signup}"
+    access:
+      with_membership: "Access comes with membership."
+      link: "Join, renew or change your membership"
     branch_admin:
       access_denied: "You are not a group member or you are not a secretary"
       not_a_member: "That person isn't one of this group's current or past members"
