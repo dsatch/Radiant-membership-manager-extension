@@ -6,6 +6,14 @@ GIT
     radiant_ck_editor_filter (1.0.0.pre)
 
 GIT
+  remote: https://github.com/dsatch/radiant-page_reader_group_permissions-extension.git
+  revision: 4cf1bed799319e14eb3cfe90e6d8fab0ddc170c9
+  branch: rails8
+  specs:
+    radiant_page_reader_group_permissions (2.0.0.pre)
+      radiant_reader
+
+GIT
   remote: https://github.com/dsatch/radiant-reader-extension.git
   revision: 2c4adc7474fb73db13cf97b78a56a0a283499ae8
   branch: rails8
@@ -350,6 +358,7 @@ DEPENDENCIES
   radiant_ck_editor_filter!
   radiant_layouts!
   radiant_membership_manager!
+  radiant_page_reader_group_permissions!
   radiant_reader!
   rake
   sqlite3 (>= 2.1)
@@ -432,6 +441,7 @@ CHECKSUMS
   radiant_ck_editor_filter (1.0.0.pre)
   radiant_layouts (2.0.0.pre)
   radiant_membership_manager (2.0.0.alpha)
+  radiant_page_reader_group_permissions (2.0.0.pre)
   radiant_reader (4.0.0.alpha)
   radius (0.8.0) sha256=b49e4a914ed2f8ad1a885b61bce2a523c9fe562bf10852c5cb9e8a30979def04
   rails (8.1.4.1) sha256=365c3a0ad2713bd6e60628e5e826622d4ca8dee60b5a7e560e9b20844e9650bc

@@ -7,7 +7,7 @@ module RadiantMembershipManager
     before_action :find_message, only: %i[show preview]
     before_action :find_draft, only: %i[edit update deliver destroy]
 
-    helper_method :recipients, :organisation
+    helper_method :recipients, :organisation, :pages
 
     def index
       @drafts = drafts
@@ -54,6 +54,7 @@ module RadiantMembershipManager
     def deliver
       readers = recipients(@message.branch_list)
       return refuse("no_recipients") if readers.empty?
+      return refuse("page_unavailable") unless @message.keep_page!
       return refuse("already_sent") unless @message.claim_sending!
 
       failures = @message.deliver(readers)
@@ -76,6 +77,9 @@ module RadiantMembershipManager
     def messages = RadiantReader::Message.where(branch_group_id: @group.id)
     def drafts = messages.where(sent_at: nil, branch_author_id: current_reader.id)
     def sent = messages.where.not(sent_at: nil).reorder(sent_at: :desc).includes(:branch_author)
+
+    # The group's pages a message can include.
+    def pages = @pages ||= IncludedPage.offered(@group).to_a
 
     def find_message = @message = drafts.or(messages.where.not(sent_at: nil)).find(params[:id])
 
@@ -101,7 +105,7 @@ module RadiantMembershipManager
     end
 
     def posted_fields
-      params[:message].respond_to?(:permit) ? params[:message].permit(:subject, :body, :branch_list).to_h : {}
+      params[:message].respond_to?(:permit) ? params[:message].permit(:subject, :body, :branch_list, :branch_page_id).to_h : {}
     end
 
     # The editor's form says so; without JavaScript the text box is plain.

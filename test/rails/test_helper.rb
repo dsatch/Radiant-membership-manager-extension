@@ -24,7 +24,7 @@ load File.join(radiant, "db/schema.rb")
 # schema's version, the extensions' included once Radiant's schema is newer
 # than them; take theirs back off, so they run.
 schema_migrations = ActiveRecord::SchemaMigration.new(ActiveRecord::Base.connection_pool)
-[RadiantReader::Engine, RadiantMembershipManager::Engine].each do |engine|
+[RadiantReader::Engine, RadiantPageReaderGroupPermissions::Engine, RadiantMembershipManager::Engine].each do |engine|
   migrations = ActiveRecord::MigrationContext.new(engine.root.join("db/migrate").to_s)
   migrations.migrations.each { schema_migrations.delete_version(_1.version.to_s) }
   migrations.migrate

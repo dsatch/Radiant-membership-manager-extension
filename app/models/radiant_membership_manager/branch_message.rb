@@ -9,6 +9,9 @@ module RadiantMembershipManager
   #   it's plain, and BranchTextFilter escapes it. Either way neither other
   #   HTML nor Radius tags, which could show members-only pages or other
   #   readers' details, do anything.
+  # - It can include one of the group's pages (IncludedPage), after the text
+  #   or instead of it. A draft shows the page as it is now; a sent message
+  #   keeps it as it was sent.
   # - It's sent by BranchNotifier, so replies go to the author.
   module BranchMessage
     extend ActiveSupport::Concern
@@ -22,7 +25,38 @@ module RadiantMembershipManager
       end
       # Layouts show the subject as HTML.
       validates :subject, format: { without: /[<>]/, message: ->(*) { I18n.t("radiant_membership_manager.branch_messages.no_angle_brackets") } }, length: { maximum: 255 }, if: :branch_message?
+      validate(if: :branch_message?) do
+        errors.delete(:body) if branch_page_id
+        errors.add(:base, I18n.t("radiant_membership_manager.branch_messages.page_unavailable")) if branch_page_id_changed? && branch_page_id && !included_page
+      end
       validates :branch_list, inclusion: { in: BranchAdmin::LISTS }, if: :branch_message?
+    end
+
+    # What was written, without the page.
+    def filtered_text = filter.filter(body.to_s)
+
+    def filtered_body
+      return super unless branch_message? && branch_page_id
+
+      [filtered_text, sent_at ? branch_page_html : page_html].compact_blank.join("\n<hr>\n")
+    end
+
+    # The page, while it's one the group can still include.
+    def included_page = IncludedPage.find(branch_group, branch_page_id)
+
+    def page_html
+      page = included_page or return
+      IncludedPage.html(page, website: RadiantMembershipManager.organisation.website,
+                              link_text: I18n.t("radiant_membership_manager.branch_messages.read_on_website"))
+    end
+
+    # Keeps the page as it's about to be sent. False if it can't be.
+    def keep_page!
+      return true unless branch_page_id
+      return false unless (html = page_html)
+
+      self.class.unscoped.where(id:, sent_at: nil).update_all(branch_page_html: html)
+      true
     end
 
     def branch_message? = branch_group_id.present?

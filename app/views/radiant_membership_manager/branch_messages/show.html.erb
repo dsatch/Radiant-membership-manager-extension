@@ -12,7 +12,10 @@
   <% count = recipients(@message.branch_list).size %>
   <p><%= mt "branch_messages.replies_to", email: @message.branch_author.email %></p>
   <p><%= mt "branch_messages.will_go_to", count:, list: mt("branch_admin.lists.#{@message.branch_list}") %></p>
-  <% if count.positive? %>
+  <% unavailable = @message.branch_page_id && !@message.page_html %>
+  <% if unavailable %>
+    <p id="page_unavailable"><%= mt "branch_messages.page_unavailable" %></p>
+  <% elsif count.positive? %>
     <%= button_to mt("branch_messages.send", count:), deliver_branch_message_path(@group, @message), id: "send" %>
   <% end %>
   <p><%= link_to mt("branch_messages.edit"), edit_branch_message_path(@group, @message) %></p>

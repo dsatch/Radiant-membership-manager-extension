@@ -12,6 +12,8 @@ gem "radiant_reader", github: "dsatch/radiant-reader-extension", branch: "rails8
 gem "radiant_layouts", github: "dsatch/radiant-share-layouts-extension", branch: "rails8"
 # The branch messages' editor, when the CKEditor extension is installed.
 gem "radiant_ck_editor_filter", github: "dsatch/radiant-ck_editor_filter-extension", branch: "rails8"
+# With it, a page can belong to a group, whose messages can include it.
+gem "radiant_page_reader_group_permissions", github: "dsatch/radiant-page_reader_group_permissions-extension", branch: "rails8"
 gem "sqlite3", ">= 2.1"
 
 gem "minitest", "~> 5.25"

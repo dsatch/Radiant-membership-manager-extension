@@ -23,7 +23,16 @@
   </p>
   <% if RadiantMembershipManager::BranchMessage.editor? %>
     <%= render "radiant_ck_editor_filter/member_editor", textarea: "message_body", flag: "formatted", note: "message_body_note",
-                                                         html: (@message.filtered_body unless @message.formatted? || @message.body.blank?) %>
+                                                         html: (@message.filtered_text unless @message.formatted? || @message.body.blank?) %>
+  <% end %>
+  <% if pages.any? || @message.branch_page_id %>
+    <p>
+      <%= f.label :branch_page_id, mt("branch_messages.page") %>
+      <br>
+      <%= f.select :branch_page_id, pages.map { |page| ["#{page.title} (#{page.path})", page.id] }, { include_blank: mt("branch_messages.no_page") } %>
+      <br>
+      <%= mt "branch_messages.page_note" %>
+    </p>
   <% end %>
   <p>
     <%= f.submit mt("branch_messages.save") %>
