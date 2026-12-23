@@ -4,8 +4,8 @@ require "spreadsheet"
 module RadiantMembershipManager
   # A group's members, for its secretary, at the old addresses: the three
   # lists, their email addresses and downloads, and editing a member. The
-  # rules are BranchAdmin's.
-  class BranchAdminController < BranchController
+  # rules are GroupAdmin's.
+  class GroupAdminController < GroupAdminBaseController
     helper_method :organisation
 
     def index = list("index")
@@ -30,7 +30,7 @@ module RadiantMembershipManager
       find_member
       find_boxes
       @member.assign_attributes(posted_fields)
-      changed = @member.changed & BranchAdmin::FIELDS
+      changed = @member.changed & GroupAdmin::FIELDS
       @member.valid?
       @member.errors.attribute_names.each { @member.errors.delete(_1) unless changed.include?(_1.to_s) }
       return render(:edit, status: :unprocessable_entity) if @member.errors.any?
@@ -41,10 +41,10 @@ module RadiantMembershipManager
         save_roles
       end
       # A secretary who has handed on their role may have no access now.
-      return redirect_to(after_leaving) unless BranchGroups.allowed?(@group, current_reader)
+      return redirect_to(after_leaving) unless AdministeredGroups.allowed?(@group, current_reader)
 
-      flash[:notice] = mt("branch_admin.updated")
-      redirect_to branch_admin_path(@group)
+      flash[:notice] = mt("group_admin.updated")
+      redirect_to group_admin_path(@group)
     end
 
     private
@@ -78,7 +78,7 @@ module RadiantMembershipManager
       raise ActiveRecord::RecordNotFound unless rules.lists.include?(name)
 
       @list = name
-      @addresses = rules.bcc(rules.emailable(name, members, admin_ids: BranchGroups.admin_ids(@group), on: Date.current))
+      @addresses = rules.bcc(rules.emailable(name, members, admin_ids: AdministeredGroups.admin_ids(@group), on: Date.current))
       render :email
     end
 
@@ -87,23 +87,23 @@ module RadiantMembershipManager
       @member = RadiantReader::Reader.find_by!(membership_id: params[:membership_id])
       return if rules.editable?(@member.id, members, on: Date.current)
 
-      raise RadiantReader::ReaderError::AccessDenied, mt("branch_admin.not_a_member")
+      raise RadiantReader::ReaderError::AccessDenied, mt("group_admin.not_a_member")
     end
 
     def find_boxes
       @friend = rules.readers("friends", members).any? { _1.id == @member.id }
-      @page_fields = BranchGroups.home_page_fields(@group)
+      @page_fields = AdministeredGroups.home_page_fields(@group)
       @current = rules.current?(@member.id, members)
       @roles = rules.role_boxes(@member.id, @page_fields, current: @current)
       @by_secretary = rules.secretary?(current_reader.id, @page_fields)
-      @branch_admin = rules.on_access_list?(@member.id, @page_fields)
-      @newsletters = choices.boxes(:branch_admin, @member.group_ids)
+      @group_admin = rules.on_access_list?(@member.id, @page_fields)
+      @newsletters = choices.boxes(:group_admin, @member.group_ids)
     end
 
     def choices = @choices ||= NewsletterChoices.new(organisation:)
 
     def posted_fields
-      params[:reader].respond_to?(:permit) ? params[:reader].permit(*BranchAdmin::FIELDS).to_h : {}
+      params[:reader].respond_to?(:permit) ? params[:reader].permit(*GroupAdmin::FIELDS).to_h : {}
     end
 
     def ticked(name) = Array(params[name]).map(&:to_s)
@@ -113,14 +113,14 @@ module RadiantMembershipManager
     def after_leaving = @group.homepage.published? ? @group.homepage.path : "/account"
 
     def save_newsletter
-      ids, = choices.update(:branch_admin, @member.group_ids, ticked(:newsletter_boxes).map(&:to_sym))
+      ids, = choices.update(:group_admin, @member.group_ids, ticked(:newsletter_boxes).map(&:to_sym))
       @member.group_ids = ids if ids.sort != @member.group_ids.sort
     end
 
     def save_roles
       changes = rules.update_roles(@member.id, ticked(:roles), page_fields: @page_fields, current: @current, by_secretary: @by_secretary,
-                                   holders: BranchGroups.role_holders(@group, @roles.map(&:field)))
-      access = rules.update_access(@member.id, ticked(:roles).include?("branch_admin"), page_fields: @page_fields,
+                                   holders: AdministeredGroups.role_holders(@group, @roles.map(&:field)))
+      access = rules.update_access(@member.id, ticked(:roles).include?("group_admin"), page_fields: @page_fields,
                                    current: @current, by_secretary: @by_secretary)
       changes.page_fields.merge(access).each do |name, value|
         ::PageField.find_or_initialize_by(page_id: @group.homepage_id, name:).update!(content: value)

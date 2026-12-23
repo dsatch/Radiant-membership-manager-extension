@@ -1,10 +1,10 @@
 require "rails/test_helper"
-require_relative "../support/branch_pages"
+require_relative "../support/group_admin_pages"
 
 module RadiantMembershipManager
-  # Including one of the group's pages in a branch message.
-  class BranchMessagePagesTest < ActionDispatch::IntegrationTest
-    include BranchPages
+  # Including one of the group's pages in a group message.
+  class GroupAdminMessagePagesTest < ActionDispatch::IntegrationTest
+    include GroupAdminPages
 
     Message = RadiantReader::Message
 
@@ -15,16 +15,16 @@ module RadiantMembershipManager
       sign_in
     end
 
-    def add_page(title, parent: @branch_page, body: "Text", groups: [], **attributes)
+    def add_page(title, parent: @home_page, body: "Text", groups: [], **attributes)
       Page.create!(title:, slug: title.parameterize, breadcrumb: title, status_id: 100, parent:, **attributes).tap do |page|
         page.parts.create!(name: "body", content: body)
         page.update!(group_ids: groups.map(&:id)) if groups.any?
       end
     end
 
-    def write(page: @news, body: "Come along", branch_list: "index")
-      post at("/messages"), params: { message: { subject: "News", body:, branch_list:, branch_page_id: page&.id } }
-      Message.unscoped.where.not(branch_group_id: nil).order(:id).last
+    def write(page: @news, body: "Come along", group_admin_list: "index")
+      post at("/messages"), params: { message: { subject: "News", body:, group_admin_list:, group_admin_page_id: page&.id } }
+      Message.unscoped.where.not(group_admin_group_id: nil).order(:id).last
     end
 
     def send_it(message) = post(at("/messages/#{message.id}/deliver"))
@@ -33,7 +33,7 @@ module RadiantMembershipManager
 
     test "a page goes after the message, with a link to it" do
       get at("/messages/new")
-      assert_select "select[name='message[branch_page_id]'] option", "Autumn news (/waikato/autumn-news/)"
+      assert_select "select[name='message[group_admin_page_id]'] option", "Autumn news (/waikato/autumn-news/)"
       message = write
       get at("/messages/#{message.id}/preview")
       assert_match(%r{<p>Come along</p>\n<hr>\n<h2>Autumn news</h2>\n<p>Rain at last.</p>\n<p><a href="https://www.trees.example.nz/waikato/autumn-news/">Read this on the website</a></p>}, response.body)
@@ -51,7 +51,7 @@ module RadiantMembershipManager
     end
 
     test "past members can be sent one" do
-      send_it(write(branch_list: "past_members"))
+      send_it(write(group_admin_list: "past_members"))
       assert_equal %w[ann@example.nz cy@example.nz di@example.nz], sent.flat_map(&:to).sort
       sent.each { assert_includes html(_1), "Rain at last." }
     end
@@ -81,9 +81,9 @@ module RadiantMembershipManager
       assert_response :unprocessable_entity
       assert_select "#errorExplanation", /can't be used now/
       message = write
-      patch at("/messages/#{message.id}"), params: { message: { branch_page_id: secret.id } }
-      assert_equal @news.id, message.reload.branch_page_id
-      message.update_columns(branch_page_id: secret.id)
+      patch at("/messages/#{message.id}"), params: { message: { group_admin_page_id: secret.id } }
+      assert_equal @news.id, message.reload.group_admin_page_id
+      message.update_columns(group_admin_page_id: secret.id)
       get at("/messages/#{message.id}/preview")
       refute_includes response.body, "Private"
       send_it(message)
@@ -101,7 +101,7 @@ module RadiantMembershipManager
       assert_select "#signals", /can't be used now/
       assert_empty sent
       assert_nil message.reload.sent_at
-      patch at("/messages/#{message.id}"), params: { message: { branch_page_id: "" } }
+      patch at("/messages/#{message.id}"), params: { message: { group_admin_page_id: "" } }
       send_it(message)
       assert_equal 2, sent.size
     end
@@ -122,13 +122,13 @@ module RadiantMembershipManager
     end
 
     test "if nobody could be sent it, it's a draft again and follows the page" do
-      BranchNotifier.before_deliver { raise "refused" }
+      GroupAdminNotifier.before_deliver { raise "refused" }
       message = write
       send_it(message)
       @news.part("body").update!(content: "<p>Changed.</p>")
       assert_includes message.reload.filtered_body, "Changed."
     ensure
-      BranchNotifier.reset_callbacks(:deliver)
+      GroupAdminNotifier.reset_callbacks(:deliver)
     end
 
     test "the page's tags work, as for a visitor, and once only" do
@@ -189,7 +189,7 @@ module RadiantMembershipManager
     end
 
     test "with no pages there's nothing to choose" do
-      Page.where(id: [@news.id, @branch_page.id]).update_all(status_id: 1)
+      Page.where(id: [@news.id, @home_page.id]).update_all(status_id: 1)
       get at("/messages/new")
       assert_select "select", 0
     end

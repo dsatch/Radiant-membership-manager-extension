@@ -1,9 +1,9 @@
 module RadiantMembershipManager
-  # Which groups' branch admin pages a reader may open, from the fields on
-  # each group's home page (BranchAdmin.allowed?), and those groups'
-  # members and roles, as BranchAdmin takes them.
-  module BranchGroups
-    ACCESS_FIELDS = %w[secretary_reader_id branch_admin_access_reader_ids].freeze
+  # Which groups' group admin pages a reader may open, from the fields on
+  # each group's home page (GroupAdmin.allowed?), and those groups'
+  # members and roles, as GroupAdmin takes them.
+  module AdministeredGroups
+    ACCESS_FIELDS = %w[secretary_reader_id group_admin_access_reader_ids].freeze
 
     module_function
 
@@ -14,9 +14,9 @@ module RadiantMembershipManager
       allowed_by?(home_page_fields(group), reader)
     end
 
-    # Whether a group has branch admin pages to link to: one members can
+    # Whether a group has group admin pages to link to: one members can
     # choose (below the members group, none below it) with a home page.
-    def branch?(group)
+    def has_pages?(group)
       members = ::Radiant::Config["membership.members_group_id"].to_s.strip
       group.homepage_id.present? && !members.empty? && group.ancestor_ids.map(&:to_s).include?(members) && !group.friends? && group.children.where(friends: false).none?
     end
@@ -47,13 +47,13 @@ module RadiantMembershipManager
       end
     end
 
-    # The ids of the group's branch admins.
-    def admin_ids(group) = BranchAdmin.admin_ids(**access(home_page_fields(group)))
+    # The ids of the group's admins.
+    def admin_ids(group) = GroupAdmin.admin_ids(**access(home_page_fields(group)))
 
-    def allowed_by?(fields, reader) = BranchAdmin.allowed?(reader.id, **access(fields))
+    def allowed_by?(fields, reader) = GroupAdmin.allowed?(reader.id, **access(fields))
 
     def access(fields)
-      { secretary_reader_id: fields["secretary_reader_id"], access_reader_ids: fields["branch_admin_access_reader_ids"] }
+      { secretary_reader_id: fields["secretary_reader_id"], access_reader_ids: fields["group_admin_access_reader_ids"] }
     end
   end
 end

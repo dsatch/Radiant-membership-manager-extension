@@ -1,13 +1,13 @@
 module RadiantMembershipManager
   module Admin
     # Only administrators change the page fields that say who a group's
-    # branch admins are (BranchGroups::ACCESS_FIELDS), or add them, as Dean
+    # group admins are (AdministeredGroups::ACCESS_FIELDS), or add them, as Dean
     # decided on 24 December 2026. Radiant lets anyone who can edit a page
     # change its fields. On every page, since any page can be made a
     # group's home page later.
     #
     # The page form sends every field each time, so for anyone else these
-    # are left out and the rest of the page is saved. The branch admin
+    # are left out and the rest of the page is saved. The group admin
     # pages, where a group's secretary changes them, have their own rules.
     module AccessFieldLimits
       extend ActiveSupport::Concern
@@ -16,7 +16,7 @@ module RadiantMembershipManager
       # for it: MySQL ignores case, accents and spaces at the end.
       def self.access_field?(name)
         plain = ActiveSupport::Inflector.transliterate(name.to_s.scrub.unicode_normalize(:nfkd), "")
-        BranchGroups::ACCESS_FIELDS.include?(plain.downcase.gsub(/[^a-z0-9_]/, ""))
+        AdministeredGroups::ACCESS_FIELDS.include?(plain.downcase.gsub(/[^a-z0-9_]/, ""))
       end
 
       # For Radiant's page controller.

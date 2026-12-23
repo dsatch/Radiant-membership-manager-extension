@@ -3,12 +3,12 @@ require "active_support/core_ext/object/blank"
 require "active_support/core_ext/string/inflections"
 
 module RadiantMembershipManager
-  # The branch admin pages, where a group's secretary sees its members:
+  # The group admin pages, where a group's secretary sees its members:
   # who may open them, the three lists, the email list and the downloads,
-  # for the engine to show. Ported unchanged from BranchAdminController
+  # for the engine to show. Ported unchanged from GroupAdminController
   # (NZFFA's at bf0b6f3, the same on Specialty Timbers' production
   # branch), apart from the fixes and decisions noted.
-  class BranchAdmin
+  class GroupAdmin
     # The lists, by the old actions' names: the group's readers, everyone
     # whose subscription included the group and expired by the end of last
     # year, and those whose expired last year, less anyone in the group.
@@ -49,20 +49,20 @@ module RadiantMembershipManager
     def lists = @friends_group_id ? [*LISTS, FRIENDS] : LISTS
 
     # Whether a reader may open a group's pages: the reader ids in its
-    # home page's branch_admin_access_reader_ids field, separated by
+    # home page's group_admin_access_reader_ids field, separated by
     # commas, and the one in its secretary_reader_id field, as before.
     def self.allowed?(reader_id, secretary_reader_id:, access_reader_ids:)
       admin_ids(secretary_reader_id:, access_reader_ids:).include?(reader_id)
     end
 
-    # The ids of a group's branch admins, from the same fields.
+    # The ids of a group's admins, from the same fields.
     def self.admin_ids(secretary_reader_id:, access_reader_ids:)
       [*access_reader_ids.to_s.split(","), secretary_reader_id].map(&:to_i).reject(&:zero?).uniq
     end
 
-    # A list's readers a branch admin may email, by message or from the
+    # A list's readers a group admin may email, by message or from the
     # email page, as Dean decided: with a newsletter group, only those in
-    # it, and the group's branch admins.
+    # it, and the group's admins.
     def emailable(list, members, admin_ids:, on: Date.today)
       newsletter = organisation.newsletter_group_id
       readers(list, members, on:).select { |r| newsletter.nil? || r.group_ids.include?(newsletter) || admin_ids.include?(r.id) }
@@ -117,25 +117,25 @@ module RadiantMembershipManager
     end
 
     # Whether a reader is the group's secretary, who alone, as Dean
-    # decided, hands on that role and says who its other branch admins are.
+    # decided, hands on that role and says who its other group admins are.
     def secretary?(reader_id, page_fields) = page_fields["secretary_reader_id"].to_i == reader_id
 
-    # Whether a reader is on the group's list of branch admins. (Its
+    # Whether a reader is on the group's list of group admins. (Its
     # secretary is one without being on it.)
     def on_access_list?(reader_id, page_fields) = access_list(page_fields).include?(reader_id)
 
-    # Saving the branch admin box: the home page field that changes, if
+    # Saving the group admin box: the home page field that changes, if
     # any, by name. by_secretary: whether the group's secretary is saving
     # it. Only readers in the group now can be added (current).
     def update_access(reader_id, ticked, page_fields:, current:, by_secretary:)
       list = access_list(page_fields)
       return {} if !by_secretary || ticked == list.include?(reader_id) || (ticked && !current)
 
-      { "branch_admin_access_reader_ids" => (ticked ? [*list, reader_id] : list - [reader_id]).join(", ") }
+      { "group_admin_access_reader_ids" => (ticked ? [*list, reader_id] : list - [reader_id]).join(", ") }
     end
 
     def access_list(page_fields)
-      self.class.admin_ids(secretary_reader_id: nil, access_reader_ids: page_fields["branch_admin_access_reader_ids"])
+      self.class.admin_ids(secretary_reader_id: nil, access_reader_ids: page_fields["group_admin_access_reader_ids"])
     end
     private :access_list
 
@@ -167,7 +167,7 @@ module RadiantMembershipManager
     # before, or a reader whose box is unticked, leaves the role's group
     # unless they hold the role in another group. The secretary role can't
     # be unticked, so a group always has a secretary: a secretary hands it
-    # on by ticking it for their successor. No other branch admin can
+    # on by ticking it for their successor. No other group admin can
     # (by_secretary: whether the group's secretary is saving).
     def update_roles(reader_id, ticked, page_fields:, current:, by_secretary:, holders: {})
       fields, join, leave = {}, Hash.new { |h, k| h[k] = [] }, Hash.new { |h, k| h[k] = [] }

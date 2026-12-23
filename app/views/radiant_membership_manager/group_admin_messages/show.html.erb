@@ -1,0 +1,27 @@
+<%= render "radiant_membership_manager/group_admin/parts" %>
+<h2><%= @message.subject %></h2>
+<% if @message.sent_at %>
+  <p>
+    <%= mt "group_admin_messages.sent_note", count: @message.deliveries.count, date: l(@message.sent_at.to_date, format: "%-d %B %Y"),
+                                        list: mt("group_admin.lists.#{@message.group_admin_list}"), author: @message.group_admin_author&.name %>
+  </p>
+<% end %>
+<iframe class="message_body" title="<%= @message.subject %>" src="<%= preview_group_admin_message_path(@group, @message) %>" sandbox="allow-same-origin"
+        style="width: 100%; height: 25em"></iframe>
+<% unless @message.sent_at %>
+  <% count = recipients(@message.group_admin_list).size %>
+  <p><%= mt "group_admin_messages.replies_to", email: @message.group_admin_author.email %></p>
+  <p><%= mt "group_admin_messages.will_go_to", count:, list: mt("group_admin.lists.#{@message.group_admin_list}") %></p>
+  <% if organisation.newsletter_group_id %>
+    <p><%= mt "unsubscribe.added" %></p>
+  <% end %>
+  <% unavailable = @message.group_admin_page_id && !@message.page_html %>
+  <% if unavailable %>
+    <p id="page_unavailable"><%= mt "group_admin_messages.page_unavailable" %></p>
+  <% elsif count.positive? %>
+    <%= button_to mt("group_admin_messages.send", count:), deliver_group_admin_message_path(@group, @message), id: "send" %>
+  <% end %>
+  <p><%= link_to mt("group_admin_messages.edit"), edit_group_admin_message_path(@group, @message) %></p>
+  <%= button_to mt("group_admin_messages.delete"), group_admin_message_path(@group, @message), method: :delete, id: "delete" %>
+<% end %>
+<p><%= link_to mt("group_admin_messages.back"), group_admin_messages_path(@group) %></p>

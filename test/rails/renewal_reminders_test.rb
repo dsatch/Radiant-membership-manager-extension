@@ -1,8 +1,8 @@
-require_relative "../support/branch_pages"
+require_relative "../support/group_admin_pages"
 
 module RadiantMembershipManager
   class RenewalRemindersPagesTest < ActionDispatch::IntegrationTest
-    include BranchPages
+    include GroupAdminPages
 
     def pay(reader, year)
       subscribe(reader, year)

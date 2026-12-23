@@ -1,5 +1,5 @@
 module RadiantMembershipManager
-  # The unsubscribe link in newsletters (Dean, 24 December 2026): branch
+  # The unsubscribe link in newsletters (Dean, 24 December 2026): group
   # admins' messages, and administrators' sent to "Selected groups who are
   # subscribed to newsletter", since those go by the newsletter group and
   # no others do. It takes the reader out of that group.
@@ -28,7 +28,7 @@ module RadiantMembershipManager
     # An email's headers and body with the link: at the foot of the email,
     # and for the unsubscribe button email programs show themselves
     # (RFC 8058, which needs https). Someone who isn't subscribed, such as
-    # a branch admin who gets every message, has nothing to stop.
+    # a group admin who gets every message, has nothing to stop.
     def add_to(headers, reader)
       return headers unless subscribed?(reader)
 

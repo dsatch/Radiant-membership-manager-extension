@@ -1,0 +1,55 @@
+<%= render "radiant_membership_manager/group_admin/parts" %>
+<h2><%= @group.name %> <%= mt "group_admin.lists.#{@list}" %></h2>
+<% paths = { "index" => group_admin_path(@group), "past_members" => group_admin_past_members_path(@group),
+             "last_year_members" => group_admin_last_year_members_path(@group), "friends" => group_admin_friends_path(@group) } %>
+<% rules.lists.each do |list| %>
+  <%= link_to_unless @list == list, mt("group_admin.lists.#{list}"), paths.fetch(list) %>
+  <br>
+<% end %>
+<p>
+  <%= link_to mt("group_admin_messages.new"), new_group_admin_message_path(@group, list: @list) %>
+  |
+  <%= link_to mt("group_admin_messages.heading"), group_admin_messages_path(@group) %>
+  <% if rules.lists.include?("friends") %>
+    |
+    <%= link_to mt("friends.register"), new_group_admin_friendship_path(@group) %>
+  <% end %>
+</p>
+<%= link_to mt("group_admin.email.index"), group_admin_email_path(@group) %>
+<br>
+<%= link_to mt("group_admin.email.past_members"), group_admin_email_past_members_path(@group) %>
+<br>
+<%= link_to mt("group_admin.email.last_year_members"), group_admin_email_last_year_members_path(@group) %>
+<br>
+<% if rules.lists.include?("friends") %>
+  <%= link_to mt("group_admin.email.friends"), group_admin_email_friends_path(@group) %>
+  <br>
+<% end %>
+<p>
+  <%= mt "group_admin.download_as" %>
+  <%= link_to mt("group_admin.csv"), url_for(format: :csv) %>
+  <%= mt "group_admin.or_as" %>
+  <%= link_to mt("group_admin.xls"), url_for(format: :xls) %>
+</p>
+<table class="px1" style="margin-top: 1em">
+  <thead>
+    <tr>
+      <th><%= organisation[:member_id_label] %></th>
+      <% %w[name email phone address edit].each do |column| %>
+        <th<% if column == "phone" %> style="width: 100px"<% end %>><%= mt "group_admin.columns.#{column}" %></th>
+      <% end %>
+    </tr>
+  </thead>
+  <tbody>
+    <% @readers.each do |reader| %>
+      <tr>
+        <td><%= reader.membership_id %></td>
+        <td><%= rules.name(reader) %></td>
+        <td><%= reader.email %></td>
+        <td><%= safe_join([reader.phone, reader.mobile].select(&:present?), tag.br) %></td>
+        <td><%= safe_join(rules.address_lines(reader), tag.br) %></td>
+        <td><%= link_to mt("group_admin.columns.edit"), group_admin_edit_path(@group, reader.membership_id) if reader.membership_id %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

@@ -18,7 +18,7 @@ module RadiantMembershipManager
     def named(key) = ::Radiant::Config[key].to_s.scan(LINE).to_h
 
     # A group's officer: the reader named by the role's field on the
-    # group's home page, as the branch admin pages set it.
+    # group's home page, as the group admin pages set it.
     def role_tags(role)
       kept = "membership_#{role}"
       { role => lambda { |tag|

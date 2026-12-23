@@ -83,15 +83,15 @@ module RadiantMembershipManager
       Setting.new("membership.group_roles", :group_roles, nil, false,
                   "This lists which officer roles your groups can have, not who holds them: each group's home page names " \
                   "its own officers, in fields such as president_reader_id. Enter one role per line, as the field's name " \
-                  "without _reader_id, such as treasurer. Branch admins give the roles on their group's pages, and page " \
+                  "without _reader_id, such as treasurer. Group admins give the roles on their group's pages, and page " \
                   "tags such as <r:president:reader> show who has them. Adding a group id is optional, and only for a " \
                   "reader group that collects everyone with that role across all your groups, such as a Presidents " \
                   "group you send messages to. Enter it as president = 216, where 216 is that Presidents group's id, " \
-                  "not the id of the group the president serves. Anyone given the role on a branch admin page then " \
+                  "not the id of the group the president serves. Anyone given the role on a group admin page then " \
                   "joins that group, and leaves it when they no longer have the role in any group"),
       Setting.new("membership.group_lists", :group_lists, nil, false,
                   "Lists of groups for page tags, one per line as the list's name, in the plural, and the reader group that " \
-                  "holds them, such as branches = 202. <r:branches:each> then goes through every group directly below it, " \
+                  "holds them, such as branches = 202, or teams = 202 for <r:teams>. <r:branches:each> then goes through every group directly below it, " \
                   "<r:branches:each:group:name> shows each one's name, and <r:branch id=\"203\"> is one of them"),
       Setting.new("membership.reports.group_columns", :group_columns, nil, false,
                   "Extra yes/no columns in the magazine deliveries and expiries reports, one per line as a heading and a " \
@@ -121,7 +121,7 @@ module RadiantMembershipManager
                   "The member's details page shows their subscription, with its options and tax invoices. Off: contact details only"),
       Setting.new("membership.features.group_friends?", :boolean, "false", true,
                   "Groups can have friends: people who are registered but haven't joined, in a friends group below the group " \
-                  "itself. Add one from a group's page. Its branch admins can then register friends, message them and remove " \
+                  "itself. Add one from a group's page. Its group admins can then register friends, message them and remove " \
                   "them. Friends who join the group stop being friends"),
       Setting.new("membership.xero.invoices_since", :date, nil, false,
                   "The first day whose orders are sent to Xero as invoices, such as 2020-01-01. Blank: every order"),
@@ -132,9 +132,9 @@ module RadiantMembershipManager
       Setting.new("membership.financial_year_end", :month_day, "12-31", true, "The last day of the financial year, as month-day, such as 03-31"),
       Setting.new("membership.features.levels?", :boolean, "false", true, "Membership levels, such as small, medium and large. Off: there's one level"),
       Setting.new("membership.features.main_group?", :boolean, "false", true,
-                  "Each member chooses one of their subscription groups as their main group, such as a main branch: " \
+                  "Each member chooses one of their subscription groups as their main group, such as a main branch or team: " \
                   "its levy is free for life members, and the admin levy goes to its accounts"),
-      Setting.new("membership.main_group_label", :text, "main group", true, "What a member's main group is called, such as main branch"),
+      Setting.new("membership.main_group_label", :text, "main group", true, "What a member's main group is called, such as main branch or main team"),
       Setting.new("membership.subscription_groups.tracking_category", :text, "Subscription group", true,
                   "The Xero tracking category for subscription group levies and the admin levy, named by group"),
       Setting.new("membership.features.magazine?", :boolean, "false", true, "Magazine subscriptions and deliveries"),
@@ -395,7 +395,7 @@ module RadiantMembershipManager
     # The reports' extra yes/no columns: heading => group id.
     def report_group_columns = named_groups(:"reports.group_columns")
 
-    # The roles secretaries give on the branch admin pages: home page
+    # The roles secretaries give on the group admin pages: home page
     # field (without _reader_id) => role group id, such as
     # "president" => 216, or nil for a role with no reader group.
     def group_roles

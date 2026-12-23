@@ -10,14 +10,14 @@ module RadiantMembershipManager
   # The rules are the plain Ruby in lib/radiant_membership_manager; the
   # engine stores and finds what they work on. So far it has the tables,
   # models, settings, and the membership, subscription and online payment
-  # pages, the admin pages, the Xero sync and the branch admin pages.
+  # pages, the admin pages, the Xero sync and the group admin pages.
   class Engine < Rails::Engine
     include Radiant::Extension
     isolate_namespace RadiantMembershipManager
 
     extension_name "Membership manager"
     description    "Member subscriptions, levels and levies, orders and " \
-                   "online payment, branch administration, reports and " \
+                   "online payment, group administration, reports and " \
                    "Xero invoicing."
     version        RadiantMembershipManager::VERSION
     url            "https://github.com/dsatch/Radiant-membership-manager-extension"
@@ -38,12 +38,12 @@ module RadiantMembershipManager
     #   (RadiantReader::Regions and the Readers tab).
     # - RadiantReader::Membership keeps a reader from being both a friend and
     #   a member of a group (GroupFriends).
-    # - RadiantReader::Message gains the messages branch admins write
-    #   (BranchMessage) and the unsubscribe link in newsletters, and their
+    # - RadiantReader::Message gains the messages group admins write
+    #   (GroupAdminMessage) and the unsubscribe link in newsletters, and their
     #   groups are on the account page.
     # - Page gains the membership tags (PageTags), and isn't cached once a
     #   tag has greeted a member.
-    # - Only administrators change a page's secretary and branch admin
+    # - Only administrators change a page's secretary and group admin
     #   fields (Admin::AccessFieldLimits, on the page and page field
     #   controllers).
     # - The access denied page links to the subscriptions page.
@@ -70,7 +70,7 @@ module RadiantMembershipManager
       tab.add_item "Xero", "/admin/readers/xero"
     end
 
-    # For the branch admin pages' Excel downloads.
+    # For the group admin pages' Excel downloads.
     initializer "radiant_membership_manager.mime_types" do
       Mime::Type.register("application/vnd.ms-excel", :xls) unless Mime[:xls]
     end
@@ -86,10 +86,10 @@ module RadiantMembershipManager
         RadiantReader::Reader.include(RadiantMembershipManager::ReaderMembership)
       end
       RadiantReader::Membership.include(GroupFriends::Memberships) unless RadiantReader::Membership < GroupFriends::Memberships
-      RadiantReader::Message.prepend(BranchMessage) unless RadiantReader::Message < BranchMessage
+      RadiantReader::Message.prepend(GroupAdminMessage) unless RadiantReader::Message < GroupAdminMessage
       ::Page.include(PageTags) unless ::Page < PageTags
       ::Page.prepend(PageTags::Caching) unless ::Page < PageTags::Caching
-      BranchTextFilter # so it's among Radiant's text filters
+      GroupAdminTextFilter # so it's among Radiant's text filters
       RadiantMembershipManager::Settings.register
       RadiantMembershipManager::Engine.add_admin_regions
     end
@@ -99,7 +99,7 @@ module RadiantMembershipManager
     # edit page, as before.
     ADMIN_REGIONS = [
       # A reader's own account page: the groups they administer.
-      [:account, :dashboard, :main, "radiant_membership_manager/dashboard/branch_groups", {}],
+      [:account, :dashboard, :main, "radiant_membership_manager/dashboard/administered_groups", {}],
       # The way to join or renew, for someone turned away from a page.
       [:account, :not_allowed, :access, "radiant_membership_manager/access/membership", {}],
       [:reader_configuration, :edit, :form, "radiant_membership_manager/admin/settings/edit", { after: "edit_sender" }],

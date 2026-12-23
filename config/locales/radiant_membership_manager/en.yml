@@ -95,10 +95,10 @@ en:
           none: "No members"
         friends:
           heading: "Friends"
-          about: "Friends are registered but haven't joined the group. Its branch admins can register them and send them messages. Friends who join the group stop being friends."
+          about: "Friends are registered but haven't joined the group. The group's admins can register them and send them messages. Friends who join the group stop being friends."
           friends_of: "These are the friends of"
           add: "Add a friends group"
-          added: "%{name} was added. Its group's branch admins can now register friends."
+          added: "%{name} was added. The group's admins can now register friends."
           not_offered: "That group can't have a friends group. It may have one already, or have other groups below it."
         heading: "Levy"
         annual_levy: "Levy a year"
@@ -519,7 +519,7 @@ en:
     access:
       with_membership: "Access comes with membership."
       link: "Join, renew or change your membership"
-    branch_admin:
+    group_admin:
       access_denied: "You are not a group member or you are not a secretary"
       not_a_member: "That person isn't one of this group's current or past members, or its friends"
       dashboard_heading: "Groups you administer"
@@ -572,7 +572,7 @@ en:
       roles_heading: "Roles in %{group}"
       secretary_note: "(to hand this on, edit the next secretary and tick it for them)"
       secretary_only: "(only the secretary can change this)"
-      branch_admin: "Branch admin"
+      group_admin: "Group admin"
       own_access_note: "(you are one while you're secretary; tick this to stay one after handing on)"
       save: "Save changes"
       back: "Back to members"
@@ -613,9 +613,9 @@ en:
       invalid_heading: "This link doesn't work"
       invalid: "It may have been cut short by your email program. You can also stop newsletters on your account page."
     access_fields:
-      administrators_only: "Only an administrator can add or change secretary_reader_id and branch_admin_access_reader_ids here. The group's secretary can change them on its branch admin pages."
-      not_changed: "The group's secretary and branch admin fields were left as they were: only an administrator can change them here."
-    branch_messages:
+      administrators_only: "Only an administrator can add or change secretary_reader_id and group_admin_access_reader_ids here. The group's secretary can change them on its group admin pages."
+      not_changed: "The group's secretary and group admin fields were left as they were: only an administrator can change them here."
+    group_admin_messages:
       heading: "Messages"
       group_heading: "%{group} messages"
       new: "Write a message"
@@ -630,8 +630,8 @@ en:
         by: "From"
         date: "Date"
       send_to: "Send to:"
-      real_addresses_only: "The numbers count only people with an email address, and include this group's branch admins."
-      newsletter_only: "Only people who receive newsletters by email are counted, and this group's branch admins."
+      real_addresses_only: "The numbers count only people with an email address, and include this group's admins."
+      newsletter_only: "Only people who receive newsletters by email are counted, and this group's admins."
       body: "Message"
       body_note: "Leave a blank line between paragraphs. Web addresses starting with http:// or https:// become links."
       page: "Include a page"

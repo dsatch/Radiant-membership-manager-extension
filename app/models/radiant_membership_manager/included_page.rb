@@ -1,5 +1,5 @@
 module RadiantMembershipManager
-  # A page a branch admin includes in a message to their group, such as a
+  # A page a group admin includes in a message to their group, such as a
   # newsletter (Dean, 22 December 2026): the page's title and body, and a
   # link to read it on the website.
   module IncludedPage

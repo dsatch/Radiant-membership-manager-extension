@@ -1,19 +1,19 @@
 require "rails/test_helper"
-require_relative "../support/branch_pages"
+require_relative "../support/group_admin_pages"
 
 module RadiantMembershipManager
   # A group's pages for its secretary: who gets in, the lists, the email
   # addresses, the downloads and editing a member. (The lists' rules are
-  # compared with the old pages in branch_admin_test.rb.)
-  class BranchAdminPagesTest < ActionDispatch::IntegrationTest
-    include BranchPages
+  # compared with the old pages in group_admin_test.rb.)
+  class GroupAdminPagesTest < ActionDispatch::IntegrationTest
+    include GroupAdminPages
 
     PAGES = ["", "/past_members", "/last_year_members", "/email", "/email_past_members", "/email_last_year_members", ".csv", ".xls",
              "/messages", "/messages/new"].freeze
 
     def names = css_select("tbody tr td:nth-child(2)").map(&:text)
 
-    test "every page needs a branch admin of that group" do
+    test "every page needs a group admin of that group" do
       PAGES.each do |path|
         get at(path)
         assert_redirected_to %r{/account/login}, path
@@ -30,20 +30,20 @@ module RadiantMembershipManager
       assert_equal "Smith", @ann.reload.surname
     end
 
-    test "branch admins come from the group's own home page" do
+    test "group admins come from the group's own home page" do
       sign_in
       get at
       assert_response :success
-      get "/branch_admin/#{@northland.id}"
+      get "/group_admin/#{@northland.id}"
       refused
       @northland.update!(homepage: nil)
       PageField.create!(page_id: nil, name: "secretary_reader_id", content: @ann.id.to_s) # left from a deleted page
-      get "/branch_admin/#{@northland.id}"
+      get "/group_admin/#{@northland.id}"
       refused
-      set_field(@branch_page, "secretary_reader_id", "")
+      set_field(@home_page, "secretary_reader_id", "")
       get at
       refused
-      set_field(@branch_page, "branch_admin_access_reader_ids", "#{@bo.id}, #{@ann.id}")
+      set_field(@home_page, "group_admin_access_reader_ids", "#{@bo.id}, #{@ann.id}")
       get at
       assert_response :success
     end
@@ -76,7 +76,7 @@ module RadiantMembershipManager
     test "those who don't get newsletters aren't in the addresses, but are in the downloads" do
       sign_in
       get at("/email")
-      assert_select "#addresses", '"Ann Smith" <ann@example.nz>', "the branch admin always is"
+      assert_select "#addresses", '"Ann Smith" <ann@example.nz>', "the group admin always is"
       assert_select "p", /People who don't receive newsletters/
       get at("/email_past_members")
       assert_select "#addresses", 0
@@ -161,7 +161,7 @@ module RadiantMembershipManager
     test "the roles" do
       presidents = group("Presidents")
       settings("membership.group_roles" => "secretary = #{@secretaries.id}\npresident = #{presidents.id}")
-      set_field(@branch_page, "president_reader_id", @cy.id)
+      set_field(@home_page, "president_reader_id", @cy.id)
       set_field(@south_page, "president_reader_id", @cy.id)
       @cy.update!(group_ids: [presidents.id])
       sign_in
@@ -171,18 +171,18 @@ module RadiantMembershipManager
       assert_select "#role_president:not([checked])"
 
       post at("/update/#{@bo.membership_id}"), params: { reader: {}, roles: ["president"] }
-      assert_equal @bo.id.to_s, field(@branch_page, "president_reader_id")
+      assert_equal @bo.id.to_s, field(@home_page, "president_reader_id")
       assert_includes @bo.reload.group_ids, presidents.id
       assert_includes @cy.reload.group_ids, presidents.id, "still Northland's president"
 
       set_field(@south_page, "president_reader_id", "")
       post at("/update/#{@bo.membership_id}"), params: { reader: { mobile: "1" } }
-      assert field(@branch_page, "president_reader_id").blank?
+      assert field(@home_page, "president_reader_id").blank?
       refute_includes @bo.reload.group_ids, presidents.id
 
       post at("/update/#{@bo.membership_id}"), params: { reader: {}, roles: ["secretary"] }
-      assert_equal @bo.id.to_s, field(@branch_page, "secretary_reader_id")
-      assert_redirected_to @branch_page.path
+      assert_equal @bo.id.to_s, field(@home_page, "secretary_reader_id")
+      assert_redirected_to @home_page.path
       follow_redirect!
       assert_response :success
       get at
@@ -192,45 +192,45 @@ module RadiantMembershipManager
     test "a secretary who hands on the role" do
       settings("membership.group_roles" => "secretary = #{@secretaries.id}")
       sign_in
-      set_field(@branch_page, "branch_admin_access_reader_ids", @ann.id)
+      set_field(@home_page, "group_admin_access_reader_ids", @ann.id)
       post at("/update/#{@bo.membership_id}"), params: { reader: {}, roles: ["secretary"] }
-      assert_redirected_to at, "still a branch admin"
+      assert_redirected_to at, "still a group admin"
 
-      set_field(@branch_page, "secretary_reader_id", @ann.id)
-      set_field(@branch_page, "branch_admin_access_reader_ids", "")
-      @branch_page.update!(status_id: Status[:draft].id)
+      set_field(@home_page, "secretary_reader_id", @ann.id)
+      set_field(@home_page, "group_admin_access_reader_ids", "")
+      @home_page.update!(status_id: Status[:draft].id)
       post at("/update/#{@bo.membership_id}"), params: { reader: {}, roles: ["secretary"] }
       assert_redirected_to "/account", "the home page is a draft"
     end
 
-    test "the secretary names the other branch admins, who can't" do
+    test "the secretary names the other group admins, who can't" do
       settings("membership.group_roles" => "secretary = #{@secretaries.id}\npresident")
       sign_in
       get at("/edit/#{@bo.membership_id}")
-      assert_select "#role_branch_admin:not([checked]):not([disabled])"
-      post at("/update/#{@bo.membership_id}"), params: { reader: {}, roles: ["branch_admin"] }
-      assert_equal @bo.id.to_s, field(@branch_page, "branch_admin_access_reader_ids")
-      post at("/update/#{@cy.membership_id}"), params: { reader: {}, roles: ["branch_admin"] }
-      assert_equal @bo.id.to_s, field(@branch_page, "branch_admin_access_reader_ids"), "not a past member"
+      assert_select "#role_group_admin:not([checked]):not([disabled])"
+      post at("/update/#{@bo.membership_id}"), params: { reader: {}, roles: ["group_admin"] }
+      assert_equal @bo.id.to_s, field(@home_page, "group_admin_access_reader_ids")
+      post at("/update/#{@cy.membership_id}"), params: { reader: {}, roles: ["group_admin"] }
+      assert_equal @bo.id.to_s, field(@home_page, "group_admin_access_reader_ids"), "not a past member"
 
       reset!
       sign_in "bo@example.nz"
       get at("/edit/#{@bo.membership_id}")
-      assert_select "#role_branch_admin[checked][disabled]"
+      assert_select "#role_group_admin[checked][disabled]"
       assert_select "#role_secretary[disabled]:not([checked])"
       assert_select "#role_president:not([disabled])"
       post at("/update/#{@bo.membership_id}"), params: { reader: {}, roles: %w[secretary president] }
-      post at("/update/#{@noemail.membership_id}"), params: { reader: {}, roles: ["branch_admin"] }
-      assert_equal @ann.id.to_s, field(@branch_page, "secretary_reader_id")
-      assert_equal @bo.id.to_s, field(@branch_page, "president_reader_id")
-      assert_equal @bo.id.to_s, field(@branch_page, "branch_admin_access_reader_ids")
+      post at("/update/#{@noemail.membership_id}"), params: { reader: {}, roles: ["group_admin"] }
+      assert_equal @ann.id.to_s, field(@home_page, "secretary_reader_id")
+      assert_equal @bo.id.to_s, field(@home_page, "president_reader_id")
+      assert_equal @bo.id.to_s, field(@home_page, "group_admin_access_reader_ids")
 
       reset!
       sign_in
       get at("/edit/#{@ann.membership_id}")
       assert_select "p", /tick this to stay one after handing on/
       post at("/update/#{@bo.membership_id}"), params: { reader: {}, roles: ["president"] }
-      assert field(@branch_page, "branch_admin_access_reader_ids").blank?
+      assert field(@home_page, "group_admin_access_reader_ids").blank?
       reset!
       sign_in "bo@example.nz"
       get at
@@ -245,60 +245,60 @@ module RadiantMembershipManager
       assert_select "input[name='roles[]']", 0
       post at("/update/#{@cy.membership_id}"), params: { reader: { mobile: "1" }, roles: %w[secretary president] }
       assert_equal "1", @cy.reload.mobile
-      assert_equal @ann.id.to_s, field(@branch_page, "secretary_reader_id")
-      assert_nil field(@branch_page, "president_reader_id")
+      assert_equal @ann.id.to_s, field(@home_page, "secretary_reader_id")
+      assert_nil field(@home_page, "president_reader_id")
       refute_includes @cy.group_ids, @secretaries.id
 
-      set_field(@branch_page, "president_reader_id", @cy.id)
+      set_field(@home_page, "president_reader_id", @cy.id)
       get at("/edit/#{@cy.membership_id}")
       assert_select "input[name='roles[]']", 1
       post at("/update/#{@cy.membership_id}"), params: { reader: { mobile: "1" } }
-      assert field(@branch_page, "president_reader_id").blank?
+      assert field(@home_page, "president_reader_id").blank?
     end
 
     # A page form's fields, as Radiant's form sends them.
     def fields_form(*fields) = { page: { title: "Waikato branch", fields_attributes: fields.each_with_index.to_h { |f, i| [i.to_s, f] } } }
 
-    # Someone who may edit the page: a designer, or a branch admin with a
+    # Someone who may edit the page: a designer, or a group admin with a
     # login limited to their group's pages (the page permissions extension).
     def page_editor(kind)
       admin_user(kind, admin: false).tap do |user|
         next user.update!(designer: true) if kind == "designer"
 
         @bo.update!(user_id: user.id)
-        @branch_page.update!(group_id: @waikato.id)
+        @home_page.update!(group_id: @waikato.id)
       end
     end
 
-    %w[designer limited].each do |kind| test "a #{kind} user can't change the fields that say who a group's branch admins are" do
-      secretary = PageField.find_by(page_id: @branch_page.id, name: "secretary_reader_id")
-      other = PageField.create!(page_id: @branch_page.id, name: "president_reader_id", content: "1")
-      address = "/admin/pages/#{@branch_page.id}"
+    %w[designer limited].each do |kind| test "a #{kind} user can't change the fields that say who a group's group admins are" do
+      secretary = PageField.find_by(page_id: @home_page.id, name: "secretary_reader_id")
+      other = PageField.create!(page_id: @home_page.id, name: "president_reader_id", content: "1")
+      address = "/admin/pages/#{@home_page.id}"
       page_editor(kind)
       admin_sign_in(kind)
       get "#{address}/edit"
       assert_select ".access_fields_note", /Only an administrator/
 
       put address, params: fields_form({ id: secretary.id, name: secretary.name, content: @ann.id }, { id: other.id, name: other.name, content: "2" })
-      assert_equal "Waikato branch", @branch_page.reload.title
+      assert_equal "Waikato branch", @home_page.reload.title
       assert_equal "2", other.reload.content, "other fields are saved"
       assert_nil flash[:error], "nothing was kept out that had changed"
 
       [{ id: secretary.id, name: secretary.name, content: @bo.id }, { id: secretary.id, name: "other", content: @bo.id },
        { id: secretary.id, name: secretary.name, _destroy: "true" }, { id: other.id, name: "secretary_reader_id", content: @bo.id },
-       { name: "branch_admin_access_reader_ids", content: @bo.id }, { name: "Branch_Admin_Access_Reader_IDs ", content: @bo.id },
+       { name: "group_admin_access_reader_ids", content: @bo.id }, { name: "Group_Admin_Access_Reader_IDs ", content: @bo.id },
        { name: "secr\u00e9tary_reader_id", content: @bo.id }].each do |posted|
         put address, params: fields_form(posted)
         assert_match(/only an administrator/, flash[:error], posted.inspect)
         assert_equal [["president_reader_id", "2"], ["secretary_reader_id", @ann.id.to_s]],
-                     PageField.where(page_id: @branch_page.id).pluck(:name, :content).sort, posted.inspect
+                     PageField.where(page_id: @home_page.id).pluck(:name, :content).sort, posted.inspect
       end
-      put address, params: { page: { fields_attributes: [{ name: "branch_admin_access_reader_ids", content: @bo.id }, { name: "motto", content: "Grow" }] } }, as: :json
-      assert_nil field(@branch_page, "branch_admin_access_reader_ids")
-      assert_equal "Grow", field(@branch_page, "motto")
+      put address, params: { page: { fields_attributes: [{ name: "group_admin_access_reader_ids", content: @bo.id }, { name: "motto", content: "Grow" }] } }, as: :json
+      assert_nil field(@home_page, "group_admin_access_reader_ids")
+      assert_equal "Grow", field(@home_page, "motto")
       put "/admin/pages/#{@south_page.id}", params: { page: { title: "South", field_ids: [secretary.id] } }
-      assert_equal @branch_page.id, secretary.reload.page_id
-      post "/admin/pages/#{@branch_page.id}/children", params: { page: { title: "New", slug: "new", breadcrumb: "New", parent_id: @branch_page.id,
+      assert_equal @home_page.id, secretary.reload.page_id
+      post "/admin/pages/#{@home_page.id}/children", params: { page: { title: "New", slug: "new", breadcrumb: "New", parent_id: @home_page.id,
                                                                   fields_attributes: { "0" => { name: "secretary_reader_id", content: @bo.id } } } }
       assert_nil field(Page.find_by!(slug: "new"), "secretary_reader_id")
 
@@ -315,27 +315,36 @@ module RadiantMembershipManager
     end end
 
     test "an administrator changes and adds them" do
-      secretary = PageField.find_by(page_id: @branch_page.id, name: "secretary_reader_id")
+      secretary = PageField.find_by(page_id: @home_page.id, name: "secretary_reader_id")
       admin_sign_in
-      get "/admin/pages/#{@branch_page.id}/edit"
+      get "/admin/pages/#{@home_page.id}/edit"
       assert_select ".access_fields_note", 0
-      post "/admin/page_fields", params: { page_field: { name: "branch_admin_access_reader_ids" }, page_field_counter: 3 }
+      post "/admin/page_fields", params: { page_field: { name: "group_admin_access_reader_ids" }, page_field_counter: 3 }
       assert_response :success
-      put "/admin/pages/#{@branch_page.id}", params: fields_form({ id: secretary.id, name: secretary.name, content: @bo.id },
-                                                                 { name: "branch_admin_access_reader_ids", content: @ann.id })
-      assert_equal [@bo.id.to_s, @ann.id.to_s], [secretary.reload.content, field(@branch_page, "branch_admin_access_reader_ids")]
+      put "/admin/pages/#{@home_page.id}", params: fields_form({ id: secretary.id, name: secretary.name, content: @bo.id },
+                                                                 { name: "group_admin_access_reader_ids", content: @ann.id })
+      assert_equal [@bo.id.to_s, @ann.id.to_s], [secretary.reload.content, field(@home_page, "group_admin_access_reader_ids")]
     end
 
     test "the account page lists the groups someone administers" do
       sign_in
       get "/account"
-      assert_select "#branch_groups li", 1
-      assert_select "#branch_groups a[href='#{at}']"
-      assert_select "#branch_groups a[href='#{at("/messages")}']"
+      assert_select "#administered_groups li", 1
+      assert_select "#administered_groups a[href='#{at}']"
+      assert_select "#administered_groups a[href='#{at("/messages")}']"
       reset!
       sign_in "bo@example.nz"
       get "/account"
-      assert_select "#branch_groups", 0
+      assert_select "#administered_groups", 0
+    end
+
+    test "the old branch_admin addresses go to the group admin pages" do
+      { "" => "", "/" => "", "/past_members.csv" => "/past_members.csv", "/messages/3" => "/messages/3", "/email?a=1" => "/email?a=1" }.each do |old, new|
+        get "/branch_admin/#{@waikato.id}#{old}"
+        assert_redirected_to "/group_admin/#{@waikato.id}#{new}"
+      end
+      get "/branch_admin/x"
+      assert_response :not_found
     end
   end
 end

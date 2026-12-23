@@ -22,7 +22,7 @@ module RadiantMembershipManager
   # - an officer tag outside a group says so; it failed too;
   # - r:group:admin_link is for a group members can choose (below the
   #   members group, with none below it) that has a home page, since only
-  #   those have branch admin pages. It was for groups directly below
+  #   those have group admin pages. It was for groups directly below
   #   NZFFA's branches and action groups.
   module PageTags
     include ::Radiant::Taggable
@@ -76,16 +76,16 @@ module RadiantMembershipManager
     end
 
     desc %{
-      A link to the current group's branch admin page, if it has one. Shows the address unless you give it other words.
+      A link to the current group's admin page, if it has one. Shows the address unless you give it other words.
 
       *Usage:*
       <pre><code><r:group:admin_link>link text</r:group:admin_link></code></pre>
     }
     tag "group:admin_link" do |tag|
       group = tag.locals.group
-      next unless group && BranchGroups.branch?(group)
+      next unless group && AdministeredGroups.has_pages?(group)
 
-      url = "/branch_admin/#{group.id}"
+      url = "/group_admin/#{group.id}"
       membership_link(tag, url, url)
     end
 

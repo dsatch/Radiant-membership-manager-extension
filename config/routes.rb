@@ -37,27 +37,33 @@ RadiantMembershipManager::Engine.routes.draw do
     end
   end
 
-  # The branch admin pages, at the old addresses, for a group's secretary.
-  scope "branch_admin/:group_id", constraints: { group_id: /\d+/ } do
-    get "/", to: "branch_admin#index", as: :branch_admin
-    get "past_members", to: "branch_admin#past_members", as: :branch_admin_past_members
-    get "last_year_members", to: "branch_admin#last_year_members", as: :branch_admin_last_year_members
-    get "email", to: "branch_admin#email", as: :branch_admin_email
-    get "email_past_members", to: "branch_admin#email_past_members", as: :branch_admin_email_past_members
-    get "email_last_year_members", to: "branch_admin#email_last_year_members", as: :branch_admin_email_last_year_members
+  # The group admin pages, at the old addresses, for a group's secretary.
+  scope "group_admin/:group_id", constraints: { group_id: /\d+/ } do
+    get "/", to: "group_admin#index", as: :group_admin
+    get "past_members", to: "group_admin#past_members", as: :group_admin_past_members
+    get "last_year_members", to: "group_admin#last_year_members", as: :group_admin_last_year_members
+    get "email", to: "group_admin#email", as: :group_admin_email
+    get "email_past_members", to: "group_admin#email_past_members", as: :group_admin_email_past_members
+    get "email_last_year_members", to: "group_admin#email_last_year_members", as: :group_admin_email_last_year_members
     # The group's friends, when it has a friends group.
-    get "friends", to: "branch_admin#friends", as: :branch_admin_friends
-    get "email_friends", to: "branch_admin#email_friends", as: :branch_admin_email_friends
-    resources :friends, only: %i[new create destroy], controller: "branch_friends", as: :branch_friends, param: :membership_id
-    get "edit/:membership_id", to: "branch_admin#edit", as: :branch_admin_edit
-    match "update/:membership_id", to: "branch_admin#update", as: :branch_admin_update, via: %i[post put patch]
-    resources :messages, controller: "branch_messages", as: :branch_messages do
+    get "friends", to: "group_admin#friends", as: :group_admin_friends
+    get "email_friends", to: "group_admin#email_friends", as: :group_admin_email_friends
+    resources :friends, only: %i[new create destroy], controller: "group_admin_friends", as: :group_admin_friendships, param: :membership_id
+    get "edit/:membership_id", to: "group_admin#edit", as: :group_admin_edit
+    match "update/:membership_id", to: "group_admin#update", as: :group_admin_update, via: %i[post put patch]
+    resources :messages, controller: "group_admin_messages", as: :group_admin_messages do
       member do
         get :preview
         post :deliver
       end
     end
   end
+
+  # The group admin pages were at branch_admin, which old links and
+  # bookmarks still use.
+  get "branch_admin/:group_id(/*page)", constraints: { group_id: /\d+/ }, format: false, to: redirect { |path, request|
+    ["/group_admin/#{path[:group_id]}", *path[:page]].join("/") + (request.query_string.present? ? "?#{request.query_string}" : "")
+  }
 
   # Was named new_reader, which is the reader gem's own route's name.
   match "become-a-member", to: "membership#register", as: :become_a_member, via: :all

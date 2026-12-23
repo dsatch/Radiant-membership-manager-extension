@@ -1,11 +1,11 @@
 require "rails/test_helper"
-require_relative "../support/branch_pages"
+require_relative "../support/group_admin_pages"
 require "minitest/mock"
 
 module RadiantMembershipManager
   # A group's friends: registered, but not members of it.
   class GroupFriendsTest < ActionDispatch::IntegrationTest
-    include BranchPages
+    include GroupAdminPages
 
     Group = RadiantReader::Group
     Reader = RadiantReader::Reader
@@ -32,7 +32,7 @@ module RadiantMembershipManager
 
     def groups(reader) = Reader.find(reader.id).group_ids
 
-    test "a friends group leaves its group as it was: one to choose, with a levy and branch admin pages" do
+    test "a friends group leaves its group as it was: one to choose, with a levy and group admin pages" do
       assert_equal ["Waikato Friends", @waikato.id, true], [@friends.name, @friends.parent_id, @friends.friends?]
       tree = Pricing.new.tree
       assert tree.leaf?(tree.find(@waikato.id))
@@ -40,13 +40,13 @@ module RadiantMembershipManager
       assert_equal [@friends.id], tree.friends_ids([@waikato.id, @northland.id])
       assert GroupLevy.new(@waikato).offered?
       assert_not GroupLevy.new(@friends).offered?
-      assert BranchGroups.branch?(@waikato)
-      assert_not BranchGroups.branch?(@friends)
+      assert AdministeredGroups.has_pages?(@waikato)
+      assert_not AdministeredGroups.has_pages?(@friends)
       assert_nothing_raised { Pricing.new.subscription_groups }
-      @friends.update!(homepage: @branch_page)
-      assert_equal [@waikato], BranchGroups.administered_by(@ann)
+      @friends.update!(homepage: @home_page)
+      assert_equal [@waikato], AdministeredGroups.administered_by(@ann)
       sign_in
-      get "/branch_admin/#{@friends.id}"
+      get "/group_admin/#{@friends.id}"
       refused
     end
 
@@ -106,7 +106,7 @@ module RadiantMembershipManager
       assert_select "#reapply_subscription_groups form button", "Re-apply subscription groups"
     end
 
-    test "branch admins see and download their own group's friends" do
+    test "group admins see and download their own group's friends" do
       sign_in
       get at("/friends")
       assert_select "h2", "Waikato Friends"
@@ -119,12 +119,12 @@ module RadiantMembershipManager
       get at
       assert_select "a[href='#{at("/friends")}']", "Friends"
       assert_select "td", { text: "fay@example.nz", count: 0 }
-      get "/branch_admin/#{@northland.id}/friends"
+      get "/group_admin/#{@northland.id}/friends"
       refused
       set_field(@south_page, "secretary_reader_id", @ann.id)
-      get "/branch_admin/#{@northland.id}/friends"
+      get "/group_admin/#{@northland.id}/friends"
       assert_response :not_found, "no friends group"
-      get "/branch_admin/#{@northland.id}"
+      get "/group_admin/#{@northland.id}"
       assert_select "a", { text: "Friends", count: 0 }
     end
 
@@ -193,7 +193,7 @@ module RadiantMembershipManager
       assert Reader.exists?(email: "gus@example.nz")
     end
 
-    test "only the group's branch admins register or remove friends" do
+    test "only the group's group admins register or remove friends" do
       sign_in("bo@example.nz")
       assert_no_difference(-> { Reader.count }) { register }
       delete at("/friends/#{@fay.membership_id}")
@@ -215,14 +215,14 @@ module RadiantMembershipManager
       assert_select "#remove_friend, form[action*='/friends/']", count: 0
     end
 
-    test "messages to friends go to subscribed friends and the branch admins, and aren't listed for members" do
+    test "messages to friends go to subscribed friends and the group admins, and aren't listed for members" do
       person("Kim", [@friends]) # not subscribed
       sign_in
       get at("/messages/new?list=friends")
       assert_select "input#list_friends[checked]"
       assert_select "label[for=list_friends]", "Friends (2)"
-      post at("/messages"), params: { message: { subject: "Open day", body: "Come along", branch_list: "friends" } }
-      message = RadiantReader::Message.unscoped.where.not(branch_group_id: nil).last
+      post at("/messages"), params: { message: { subject: "Open day", body: "Come along", group_admin_list: "friends" } }
+      message = RadiantReader::Message.unscoped.where.not(group_admin_group_id: nil).last
       post at("/messages/#{message.id}/deliver")
       assert_equal %w[ann@example.nz fay@example.nz], sent.flat_map(&:to).sort
       assert_not message.reload.published?
@@ -232,13 +232,13 @@ module RadiantMembershipManager
     test "a group without friends can't be written to as one" do
       @friends.destroy
       sign_in
-      post at("/messages"), params: { message: { subject: "Open day", body: "Come along", branch_list: "friends" } }
+      post at("/messages"), params: { message: { subject: "Open day", body: "Come along", group_admin_list: "friends" } }
       assert_response :unprocessable_entity
     end
 
     test "a message to friends includes only a page friends can see" do
       page = ->(title, *groups) {
-        Page.create!(title:, slug: title.parameterize, breadcrumb: title, status_id: 100, parent: @branch_page).tap do |p|
+        Page.create!(title:, slug: title.parameterize, breadcrumb: title, status_id: 100, parent: @home_page).tap do |p|
           groups.each { RadiantReader::Permission.create!(group: _1, permitted: p) }
         end
       }
@@ -248,7 +248,7 @@ module RadiantMembershipManager
       assert_select "option[value='#{open.id}']", "Open (#{open.path})"
       assert_select "option[value='#{members.id}']", /only members can see it/
       assert_select "option[value='#{friends.id}']", /only friends can see it/
-      write = ->(list, p) { post at("/messages"), params: { message: { subject: "News", body: "Hi", branch_list: list, branch_page_id: p.id } }; response.status }
+      write = ->(list, p) { post at("/messages"), params: { message: { subject: "News", body: "Hi", group_admin_list: list, group_admin_page_id: p.id } }; response.status }
       assert_equal [303, 303, 422], [open, friends, members].map { write.("friends", _1) }
       assert_match "The people this message is for can&#39;t see that page", response.body
       assert_equal [303, 303, 422], [open, members, friends].map { write.("index", _1) }

@@ -1,8 +1,8 @@
-require_relative "../support/branch_pages"
+require_relative "../support/group_admin_pages"
 
 module RadiantMembershipManager
   class PageTagsTest < ActionDispatch::IntegrationTest
-    include BranchPages
+    include GroupAdminPages
 
     setup do
       @body = PagePart.create!(page: @home, name: "body", content: "")
@@ -63,9 +63,9 @@ module RadiantMembershipManager
       assert_equal "Ann", show("#{group}<r:secretary:reader:forename/></r:group>")
       assert_equal "Ann", show("#{group}<r:secretary><r:reader:forename/></r:secretary></r:group>")
       assert_equal "", show("#{group}<r:president:reader:forename/></r:group>")
-      set_field(@branch_page, "president_reader_id", @bo.id)
+      set_field(@home_page, "president_reader_id", @bo.id)
       assert_equal "Bo", show("#{group}<r:president:reader:forename/></r:group>")
-      set_field(@branch_page, "president_reader_id", 999_999)
+      set_field(@home_page, "president_reader_id", 999_999)
       assert_equal "", show("#{group}<r:president:reader:forename/></r:group>")
       assert_raises(PageTags::TagError) { show("<r:secretary>x</r:secretary>") }
       settings("membership.group_roles" => "treasurer = 3")
@@ -73,7 +73,7 @@ module RadiantMembershipManager
       assert_includes Page.new.tags, "treasurer:reader"
 
       settings("membership.group_roles" => "secretary = 1\r\npresident\r\n  treasurer")
-      set_field(@branch_page, "president_reader_id", @bo.id)
+      set_field(@home_page, "president_reader_id", @bo.id)
       assert_equal "Bo", show("#{group}<r:president:reader:forename/></r:group>", page: Page.find(@home.id)), "a role with no reader group"
       assert_equal "", show("#{group}<r:treasurer:reader:forename/></r:group>", page: Page.find(@home.id))
     end
@@ -93,10 +93,10 @@ module RadiantMembershipManager
       assert_raises(RadiantReader::Tags::TagError) { show(%(<r:branches:each by="nonsense">x</r:branches:each>)) }
     end
 
-    test "a link to a group's branch admin page" do
+    test "a link to a group's group admin page" do
       link = ->(group, inner = "<r:admin_link/>") { show(%(<r:group id="#{group.id}">#{inner}</r:group>)) }
-      assert_equal %(<a href="/branch_admin/#{@waikato.id}">/branch_admin/#{@waikato.id}</a>), link.(@waikato)
-      assert_equal %(<a href="/branch_admin/#{@waikato.id}" class="a">Admin</a>), link.(@waikato, %(<r:admin_link class="a">Admin</r:admin_link>))
+      assert_equal %(<a href="/group_admin/#{@waikato.id}">/group_admin/#{@waikato.id}</a>), link.(@waikato)
+      assert_equal %(<a href="/group_admin/#{@waikato.id}" class="a">Admin</a>), link.(@waikato, %(<r:admin_link class="a">Admin</r:admin_link>))
       assert_equal "", link.(@waikato.parent)
       @waikato.update!(homepage: nil)
       assert_equal "", link.(@waikato)

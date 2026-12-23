@@ -25,7 +25,7 @@ module RadiantMembershipManager
            subject: t("radiant_membership_manager.renewal_reminder.subject", short_name: @short_name, count: days))
     end
 
-    # To someone a branch admin has registered as a friend of their group:
+    # To someone a group admin has registered as a friend of their group:
     # who registered them, and a link to choose a password.
     def friend_registered(reader, group:, by:, organisation: RadiantMembershipManager.organisation)
       @reader, @group, @by, @short_name = reader, group, by, organisation.short_name

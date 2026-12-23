@@ -1,0 +1,41 @@
+<%= form_for @message, as: :message, url: url do |f| %>
+  <%= error_messages_for :message, object: @message %>
+  <p>
+    <%= mt "group_admin_messages.send_to" %>
+    <% rules.lists.each do |list| %>
+      <br>
+      <%= f.radio_button :group_admin_list, list, id: "list_#{list}" %>
+      <%= label_tag "list_#{list}", "#{mt("group_admin.lists.#{list}")} (#{recipients(list).size})" %>
+    <% end %>
+  </p>
+  <p><%= mt "group_admin_messages.#{organisation.newsletter_group_id ? "newsletter_only" : "real_addresses_only"}" %></p>
+  <p>
+    <%= f.label :subject, mt("group_admin_messages.columns.subject") %>
+    <br>
+    <%= f.text_field :subject, maxlength: 255, size: 60 %>
+  </p>
+  <p>
+    <%= f.label :body, mt("group_admin_messages.body") %>
+    <br>
+    <%= f.text_area :body, rows: 15, cols: 70 %>
+    <br>
+    <span id="message_body_note"><%= mt "group_admin_messages.body_note" %></span>
+  </p>
+  <% if RadiantMembershipManager::GroupAdminMessage.editor? %>
+    <%= render "radiant_ck_editor_filter/member_editor", textarea: "message_body", flag: "formatted", note: "message_body_note",
+                                                         html: (@message.filtered_text unless @message.formatted? || @message.body.blank?) %>
+  <% end %>
+  <% if pages.any? || @message.group_admin_page_id %>
+    <p>
+      <%= f.label :group_admin_page_id, mt("group_admin_messages.page") %>
+      <br>
+      <%= f.select :group_admin_page_id, pages, { include_blank: mt("group_admin_messages.no_page") } %>
+      <br>
+      <%= mt "group_admin_messages.page_note" %>
+    </p>
+  <% end %>
+  <p>
+    <%= f.submit mt("group_admin_messages.save") %>
+    <%= link_to mt("group_admin_messages.cancel"), @message.persisted? ? group_admin_message_path(@group, @message) : group_admin_messages_path(@group) %>
+  </p>
+<% end %>

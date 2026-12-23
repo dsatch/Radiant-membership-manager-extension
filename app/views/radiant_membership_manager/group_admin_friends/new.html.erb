@@ -1,13 +1,13 @@
-<%= render "radiant_membership_manager/branch_admin/parts" %>
+<%= render "radiant_membership_manager/group_admin/parts" %>
 <h2><%= mt "friends.register_heading", group: @group.name %></h2>
 <p><%= mt "friends.register_about" %></p>
-<%= form_for :reader, url: branch_friends_path(@group) do |f| %>
+<%= form_for :reader, url: group_admin_friendships_path(@group) do |f| %>
   <%= error_messages_for :reader, object: @friend %>
   <% required = %i[forename surname email] %>
   <% required += %i[post_line1 post_city postcode] if organisation.magazine? %>
   <% field = lambda do |name, kind = :text_field| %>
     <p>
-      <%= f.label name, mt("branch_admin.fields.#{name}"), class: (:required if required.include?(name)) %>
+      <%= f.label name, mt("group_admin.fields.#{name}"), class: (:required if required.include?(name)) %>
       <br>
       <%= f.public_send(kind, name, value: @friend.public_send(name)) %>
     </p>
@@ -25,6 +25,6 @@
   <% end %>
   <p>
     <%= f.submit mt("friends.register") %>
-    <%= link_to mt("friends.back"), branch_admin_friends_path(@group) %>
+    <%= link_to mt("friends.back"), group_admin_friends_path(@group) %>
   </p>
 <% end %>

@@ -1,10 +1,10 @@
 require "rails/test_helper"
-require_relative "../support/branch_pages"
+require_relative "../support/group_admin_pages"
 
 module RadiantMembershipManager
   # The unsubscribe link: which emails have it, and what it does.
   class UnsubscribeTest < ActionDispatch::IntegrationTest
-    include BranchPages
+    include GroupAdminPages
 
     setup do
       @bo.groups << @newsletter
@@ -14,9 +14,9 @@ module RadiantMembershipManager
     def link(mail) = Nokogiri::HTML(mail.body.decoded).css("a").map { _1["href"] }.find { _1.include?("/membership/unsubscribe/") }
     def subscribed?(reader) = RadiantReader::Reader.find(reader.id).group_ids.include?(@newsletter.id)
 
-    def branch_send
+    def group_admin_send
       sign_in
-      post at("/messages"), params: { message: { subject: "Hello", body: "Come along", branch_list: "index" } }
+      post at("/messages"), params: { message: { subject: "Hello", body: "Come along", group_admin_list: "index" } }
       post at("/messages/#{RadiantReader::Message.unscoped.maximum(:id)}/deliver")
       sent.index_by { _1.to.first }
     end
@@ -28,14 +28,14 @@ module RadiantMembershipManager
       sent.index_by { _1.to.first }
     end
 
-    test "branch messages have the link, in the email and its headers, for those subscribed" do
-      mails = branch_send
+    test "group messages have the link, in the email and its headers, for those subscribed" do
+      mails = group_admin_send
       bo = mails.fetch("bo@example.nz")
       assert_match %r{\Ahttps://trees.example.com/membership/unsubscribe/}, link(bo)
       assert_equal "<#{link(bo)}>", bo["List-Unsubscribe"].value
       assert_equal "List-Unsubscribe=One-Click", bo["List-Unsubscribe-Post"].value
       assert_match "You get this because you receive newsletters from", bo.body.decoded
-      # Ann isn't subscribed, but as a branch admin gets it anyway.
+      # Ann isn't subscribed, but as a group admin gets it anyway.
       ann = mails.fetch("ann@example.nz")
       assert_nil link(ann)
       assert_nil ann["List-Unsubscribe"]
@@ -56,7 +56,7 @@ module RadiantMembershipManager
     test "the footer goes inside the layout, and there are no headers without https" do
       Layout.create!(name: "email", content: "<html><body><r:content /><hr></body></html>")
       settings("membership.website" => "http://trees.example.com")
-      bo = branch_send.fetch("bo@example.nz")
+      bo = group_admin_send.fetch("bo@example.nz")
       assert_match %r{<hr><p style="font-size: 85%">.*Unsubscribe</a></p>\n</body></html>}m, bo.body.decoded
       assert_nil bo["List-Unsubscribe"]
     end

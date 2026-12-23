@@ -2,9 +2,9 @@ require_relative "admin_pages"
 require_relative "member_pages"
 
 module RadiantMembershipManager
-  # A group with a secretary, members and past members, for the branch
+  # A group with a secretary, members and past members, for the group
   # admin pages' tests. Today is 15 June 2026.
-  module BranchPages
+  module GroupAdminPages
     extend ActiveSupport::Concern
     include AdminPages
     include MemberPages
@@ -15,8 +15,8 @@ module RadiantMembershipManager
         nzffa_pricing
         settings("membership.placeholder_email_domain" => "trees.example.com")
         @home = Page.create!(title: "Home", slug: "/", breadcrumb: "Home", status_id: 100)
-        @branch_page = branch_page(@waikato, "secretary_reader_id" => @ann.id)
-        @south_page = branch_page(@northland, {})
+        @home_page = group_admin_page(@waikato, "secretary_reader_id" => @ann.id)
+        @south_page = group_admin_page(@northland, {})
         @ann.update!(group_ids: [@waikato.id])
         @bo = person("Bo", [@waikato])
         @noemail = person("Una", [@waikato], email: "1234@trees.example.com")
@@ -29,7 +29,7 @@ module RadiantMembershipManager
       end
     end
 
-    def branch_page(group, fields)
+    def group_admin_page(group, fields)
       Page.create!(title: group.name, slug: group.name.parameterize, breadcrumb: group.name, status_id: 100, parent: @home).tap do |page|
         fields.each { |name, content| PageField.create!(page_id: page.id, name:, content: content.to_s) }
         group.update!(homepage: page)
@@ -50,7 +50,7 @@ module RadiantMembershipManager
 
     def set_field(page, name, content) = PageField.find_or_initialize_by(page_id: page.id, name:).update!(content: content.to_s)
     def field(page, name) = PageField.find_by(page_id: page.id, name:)&.content
-    def at(path = "") = "/branch_admin/#{@waikato.id}#{path}"
+    def at(path = "") = "/group_admin/#{@waikato.id}#{path}"
     def sent = ActionMailer::Base.deliveries
     def refused = assert_select("p.exception", /You are not a group member or you are not a secretary|isn't one of this group/)
   end

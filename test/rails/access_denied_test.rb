@@ -1,13 +1,13 @@
 require "rails/test_helper"
-require_relative "../support/branch_pages"
+require_relative "../support/group_admin_pages"
 
 module RadiantMembershipManager
   # Someone turned away from a members-only page is shown the way in.
   class AccessDeniedTest < ActionDispatch::IntegrationTest
-    include BranchPages
+    include GroupAdminPages
 
     setup do
-      @news = Page.create!(title: "News", slug: "news", breadcrumb: "News", status_id: 100, parent: @branch_page)
+      @news = Page.create!(title: "News", slug: "news", breadcrumb: "News", status_id: 100, parent: @home_page)
       @news.parts.create!(name: "body", content: "Members' news")
       @news.groups << @waikato
     end

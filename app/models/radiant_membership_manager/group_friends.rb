@@ -19,7 +19,7 @@ module RadiantMembershipManager
     # The group's friends group, if it has one.
     def group_for(group) = RadiantReader::Group.find_by(friends: true, ancestry: group.child_ancestry)
 
-    # The same, while the feature is on: what branch admins see.
+    # The same, while the feature is on: what group admins see.
     def shown_for(group) = (group_for(group) if on?)
 
     # A group that isn't a heading or itself a friends group, and has none.

@@ -1,0 +1,39 @@
+<%= render "radiant_membership_manager/group_admin/parts" %>
+<h2><%= mt "group_admin_messages.group_heading", group: @group.name %></h2>
+<p>
+  <%= link_to mt("group_admin_messages.new"), new_group_admin_message_path(@group) %>
+  |
+  <%= link_to mt("group_admin.back"), group_admin_path(@group) %>
+</p>
+<% if @drafts.any? %>
+  <h3><%= mt "group_admin_messages.drafts" %></h3>
+  <ul id="drafts">
+    <% @drafts.each do |message| %>
+      <li><%= link_to message.subject, group_admin_message_path(@group, message) %></li>
+    <% end %>
+  </ul>
+<% end %>
+<h3><%= mt "group_admin_messages.sent_heading" %></h3>
+<% if @sent.empty? %>
+  <p><%= mt "group_admin_messages.none_sent" %></p>
+<% else %>
+  <table id="sent">
+    <thead>
+      <tr>
+        <% %w[subject to by date].each do |column| %>
+          <th><%= mt "group_admin_messages.columns.#{column}" %></th>
+        <% end %>
+      </tr>
+    </thead>
+    <tbody>
+      <% @sent.each do |message| %>
+        <tr>
+          <td><%= link_to message.subject, group_admin_message_path(@group, message) %></td>
+          <td><%= mt "group_admin.lists.#{message.group_admin_list}" %> (<%= @sent_counts.fetch(message.id, 0) %>)</td>
+          <td><%= message.group_admin_author&.name %></td>
+          <td><%= l message.sent_at.to_date, format: "%-d %B %Y" %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+<% end %>

@@ -1,8 +1,8 @@
 module RadiantMembershipManager
-  # The text of a branch admin's message, as it was typed: escaped, with
+  # The text of a group admin's message, as it was typed: escaped, with
   # paragraphs, line breaks and links. Escaping covers Radius tags too,
   # since Radiant fills those in after the filter.
-  class BranchTextFilter < ::TextFilter
+  class GroupAdminTextFilter < ::TextFilter
     self.filter_name = "Plain Text"
     description "Text shown as it's typed, with links made from web addresses. HTML and Radius tags aren't used."
 

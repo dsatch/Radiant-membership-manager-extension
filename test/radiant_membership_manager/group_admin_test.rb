@@ -3,7 +3,7 @@ require "json"
 require "open3"
 require "rbconfig"
 
-class BranchAdminTest < Minitest::Test
+class GroupAdminTest < Minitest::Test
   include MembershipFixtures
 
   LEGACY = File.expand_path("../legacy", __dir__)
@@ -163,13 +163,13 @@ class BranchAdminTest < Minitest::Test
     end
   end
 
-  def admin = BranchAdmin.new(organisation: Organisation.from_settings(ORG), group: GROUP)
+  def admin = GroupAdmin.new(organisation: Organisation.from_settings(ORG), group: GROUP)
 
   EMAIL_ACTIONS = { "index" => "email", "past_members" => "email_past_members", "last_year_members" => "email_last_year_members" }.freeze
 
   def test_each_list_matches_the_old_pages
     expected = { "index" => [41, 42, 46, 49], "past_members" => [43, 44, 45, 47], "last_year_members" => [43, 47] }
-    BranchAdmin::LISTS.each do |list|
+    GroupAdmin::LISTS.each do |list|
       old = old_page(list)
       new = admin.readers(list, members)
       assert_equal old["ids"], new.map(&:id), list
@@ -186,7 +186,7 @@ class BranchAdminTest < Minitest::Test
   end
 
   def test_the_downloads_match_the_old_ones
-    BranchAdmin::LISTS.each do |list|
+    GroupAdmin::LISTS.each do |list|
       old, new = old_page(list, format: "csv"), admin.csv(list, admin.readers(list, members))
       assert_equal old["csv"], new[:rows].map { |row| row.map { _1.nil? ? nil : _1.to_s } }, list
       old_name = old["filename"][/filename="(.*)"/, 1]
@@ -202,12 +202,12 @@ class BranchAdminTest < Minitest::Test
   end
 
   def test_who_may_open_the_pages
-    assert BranchAdmin.allowed?(7, secretary_reader_id: "7", access_reader_ids: nil)
-    assert BranchAdmin.allowed?(9, secretary_reader_id: "7", access_reader_ids: "3, 9,10")
-    refute BranchAdmin.allowed?(8, secretary_reader_id: "7", access_reader_ids: "3, 9")
-    refute BranchAdmin.allowed?(1, secretary_reader_id: nil, access_reader_ids: "")
-    refute BranchAdmin.allowed?(0, secretary_reader_id: nil, access_reader_ids: "x")
-    assert_equal [3, 9, 7], BranchAdmin.admin_ids(secretary_reader_id: "7", access_reader_ids: "3, 9,7,")
+    assert GroupAdmin.allowed?(7, secretary_reader_id: "7", access_reader_ids: nil)
+    assert GroupAdmin.allowed?(9, secretary_reader_id: "7", access_reader_ids: "3, 9,10")
+    refute GroupAdmin.allowed?(8, secretary_reader_id: "7", access_reader_ids: "3, 9")
+    refute GroupAdmin.allowed?(1, secretary_reader_id: nil, access_reader_ids: "")
+    refute GroupAdmin.allowed?(0, secretary_reader_id: nil, access_reader_ids: "x")
+    assert_equal [3, 9, 7], GroupAdmin.admin_ids(secretary_reader_id: "7", access_reader_ids: "3, 9,7,")
     src = File.read(File.join(LEGACY, "stnz/branch_admin_controller.rb"))
     assert_includes src, "allowed_reader_ids = @group.homepage.try(:field, 'branch_admin_access_reader_ids').try(:content).to_s.split(',').map(&:to_i).compact"
     assert_includes src, "allowed_reader_ids << @group.homepage.field('secretary_reader_id').try(:content).to_i"
@@ -215,11 +215,11 @@ class BranchAdminTest < Minitest::Test
 
   ROLES = ORG.merge("membership.group_roles" => "secretary = 219\npresident = 216\ncouncillor = 203\nnewsletter_editor = 214")
 
-  def roles_admin = BranchAdmin.new(organisation: Organisation.from_settings(ROLES), group: GROUP)
+  def roles_admin = GroupAdmin.new(organisation: Organisation.from_settings(ROLES), group: GROUP)
 
   def test_the_edit_page_has_the_old_forms_fields
     form = File.read(File.join(LEGACY, "stnz/branch_admin_form.html.haml"))
-    assert_equal form.scan(/f\.text_(?:field|area) :(\w+)/).flatten - ["email"], BranchAdmin::FIELDS,
+    assert_equal form.scan(/f\.text_(?:field|area) :(\w+)/).flatten - ["email"], GroupAdmin::FIELDS,
                  "all but the email address, which members change themselves"
     assert_equal %w[receive_fft_newsletter is_newsletter_editor is_councillor is_president], form.scan(/f\.check_box :(\w+)/).flatten,
                  "the boxes the role boxes and the newsletter box replace"
@@ -228,7 +228,7 @@ class BranchAdminTest < Minitest::Test
     assert_includes File.read(File.join(LEGACY, "nzffa/branch_tags.rb")), "tag.locals.group.homepage.try(:field, role + '_reader_id')"
     assert_equal [RadiantMembershipManager::NewsletterChoices::Box.new(:newsletter, 211, false)],
                  RadiantMembershipManager::NewsletterChoices.new(organisation: Organisation.from_settings(ROLES.merge(
-                   "membership.newsletter_group_id" => "211", "membership.non_members_group_id" => "255"))).boxes(:branch_admin, [255])
+                   "membership.newsletter_group_id" => "211", "membership.non_members_group_id" => "255"))).boxes(:group_admin, [255])
   end
 
   def test_secretaries_edit_only_readers_on_their_lists
@@ -270,7 +270,7 @@ class BranchAdminTest < Minitest::Test
     c = roles_admin.update_roles(43, %w[secretary], by_secretary: true, current: true, page_fields: fields)
     assert_equal [{ "secretary_reader_id" => "43" }, { 43 => [219] }, { 46 => [219] }], [c.page_fields, c.join, c.leave],
                  "but can name a successor, who then has the pages"
-    assert BranchAdmin.allowed?(43, secretary_reader_id: c.page_fields["secretary_reader_id"], access_reader_ids: nil)
+    assert GroupAdmin.allowed?(43, secretary_reader_id: c.page_fields["secretary_reader_id"], access_reader_ids: nil)
 
     c = roles_admin.update_roles(41, %w[president], by_secretary: true, current: true, page_fields: fields)
     assert_equal [{}, {}, {}], [c.page_fields, c.join, c.leave], "nothing changed"
@@ -291,17 +291,17 @@ class BranchAdminTest < Minitest::Test
     assert_equal [{ "president_reader_id" => nil }, {}, { 43 => [216] }], [c.page_fields, c.join, c.leave]
   end
 
-  def test_only_the_secretary_hands_on_the_role_and_names_branch_admins
-    fields = { "secretary_reader_id" => "46", "branch_admin_access_reader_ids" => "3, 9,9,x" }
+  def test_only_the_secretary_hands_on_the_role_and_names_group_admins
+    fields = { "secretary_reader_id" => "46", "group_admin_access_reader_ids" => "3, 9,9,x" }
     assert roles_admin.secretary?(46, fields)
     refute roles_admin.secretary?(9, fields)
     c = roles_admin.update_roles(9, %w[secretary president], page_fields: fields, current: true, by_secretary: false)
     assert_equal({ "president_reader_id" => "9" }, c.page_fields)
 
     save = ->(id, ticked, current: true, by_secretary: true) { roles_admin.update_access(id, ticked, page_fields: fields, current:, by_secretary:) }
-    assert_equal({ "branch_admin_access_reader_ids" => "3, 9, 41" }, save[41, true])
-    assert_equal({ "branch_admin_access_reader_ids" => "3" }, save[9, false])
-    assert_equal({ "branch_admin_access_reader_ids" => "3" }, save[9, false, current: false], "a past member can be taken off")
+    assert_equal({ "group_admin_access_reader_ids" => "3, 9, 41" }, save[41, true])
+    assert_equal({ "group_admin_access_reader_ids" => "3" }, save[9, false])
+    assert_equal({ "group_admin_access_reader_ids" => "3" }, save[9, false, current: false], "a past member can be taken off")
     [[41, true, { by_secretary: false }], [9, false, { by_secretary: false }], [41, true, { current: false }], [9, true, {}], [41, false, {}]]
       .each { |id, ticked, how| assert_equal({}, save.call(id, ticked, **how), [id, ticked, how]) }
     assert roles_admin.on_access_list?(3, fields)
@@ -323,7 +323,7 @@ class BranchAdminTest < Minitest::Test
     refute_empty Organisation.errors(settings.merge("membership.group_roles" => "president =")).select { _1.first == "membership.group_roles" }
     assert_equal({ "secretary" => 219, "president" => nil }, Organisation.from_settings(settings).group_roles)
 
-    rules = BranchAdmin.new(organisation: Organisation.from_settings(settings), group: GROUP)
+    rules = GroupAdmin.new(organisation: Organisation.from_settings(settings), group: GROUP)
     c = rules.update_roles(43, %w[president], by_secretary: true, current: true, page_fields: { "president_reader_id" => "41" })
     assert_equal [{ "president_reader_id" => "43" }, {}, {}], [c.page_fields, c.join, c.leave]
     c = rules.update_roles(41, [], by_secretary: true, current: true, page_fields: { "president_reader_id" => "41" })
@@ -331,7 +331,7 @@ class BranchAdminTest < Minitest::Test
   end
 
   def test_the_placeholder_domain_is_a_setting
-    plain = BranchAdmin.new(organisation: Organisation.from_settings(ORG.merge("membership.placeholder_email_domain" => nil)), group: GROUP)
+    plain = GroupAdmin.new(organisation: Organisation.from_settings(ORG.merge("membership.placeholder_email_domain" => nil)), group: GROUP)
     assert_includes plain.bcc(plain.readers("index", members)), "1234@nzffa.org.nz"
     assert_raises(ArgumentError) { admin.readers("other", members) }
   end

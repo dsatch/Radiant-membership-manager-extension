@@ -23,7 +23,7 @@ module RadiantMembershipManager
   # - The group shortcuts are secretary? and resigned?, from the settings.
   #   The old setters (is_secretary=1 from a form) aren't ported: the
   #   membership pages take only their own fields (17 Dec 2026), and roles
-  #   are given on the branch admin pages.
+  #   are given on the group admin pages.
   #
   # Not ported here: has_many :adverts (the marketplace gem's), the Xero
   # contact (XeroInvoicing#contact_id_for), the old identifiers list (the

@@ -1,25 +1,25 @@
-<%= render "radiant_membership_manager/branch_admin/parts" %>
-<h2><%= mt "branch_admin.edit_heading" %></h2>
-<%= form_for :reader, url: branch_admin_update_path(@group, @member.membership_id) do |f| %>
+<%= render "radiant_membership_manager/group_admin/parts" %>
+<h2><%= mt "group_admin.edit_heading" %></h2>
+<%= form_for :reader, url: group_admin_update_path(@group, @member.membership_id) do |f| %>
   <%= error_messages_for :reader, object: @member %>
   <% field = lambda do |name, kind = :text_field| %>
     <p>
-      <%= f.label name, mt("branch_admin.fields.#{name}") %>
+      <%= f.label name, mt("group_admin.fields.#{name}") %>
       <br>
       <%= f.public_send(kind, name, value: @member.public_send(name)) %>
     </p>
   <% end %>
   <% %i[forename surname nickname].each { |name| field.(name) } %>
   <p id="email">
-    <%= mt "branch_admin.fields.email" %>: <%= @member.email %>
+    <%= mt "group_admin.fields.email" %>: <%= @member.email %>
     <br>
-    <%= mt "branch_admin.email_note" %>
+    <%= mt "group_admin.email_note" %>
   </p>
   <h3><%= mt "reader_form.postal_address" %></h3>
   <% %i[post_line1 post_line2 post_city post_province post_country postcode].each { |name| field.(name) } %>
   <% %i[phone mobile].each { |name| field.(name) } %>
   <p>
-    <%= f.label :notes, mt("branch_admin.fields.notes") %>
+    <%= f.label :notes, mt("group_admin.fields.notes") %>
     <br>
     <%= f.text_area :notes, value: @member.notes, rows: 5, cols: 50 %>
   </p>
@@ -29,32 +29,32 @@
       <%= label_tag "newsletter_box_#{box.key}", newsletter_box_label(box) %>
     </p>
   <% end %>
-  <% if @roles.any? || @current || @branch_admin %>
-    <h3><%= mt "branch_admin.roles_heading", group: @group.name %></h3>
+  <% if @roles.any? || @current || @group_admin %>
+    <h3><%= mt "group_admin.roles_heading", group: @group.name %></h3>
     <% @roles.each do |role| %>
       <% held = role.field == "secretary" && role.ticked %>
       <% closed = role.field == "secretary" && !@by_secretary %>
       <p>
         <%= check_box_tag "roles[]", role.field, role.ticked, id: "role_#{role.field}", disabled: held || closed %>
         <%= label_tag "role_#{role.field}", role.field.humanize %>
-        <% if closed %><%= mt "branch_admin.secretary_only" %><% elsif held %><%= mt "branch_admin.secretary_note" %><% end %>
+        <% if closed %><%= mt "group_admin.secretary_only" %><% elsif held %><%= mt "group_admin.secretary_note" %><% end %>
       </p>
     <% end %>
-    <% if @current || @branch_admin %>
+    <% if @current || @group_admin %>
       <p>
-        <%= check_box_tag "roles[]", "branch_admin", @branch_admin, id: "role_branch_admin", disabled: !@by_secretary %>
-        <%= label_tag "role_branch_admin", mt("branch_admin.branch_admin") %>
-        <% if !@by_secretary %><%= mt "branch_admin.secretary_only" %><% elsif @member == current_reader %><%= mt "branch_admin.own_access_note" %><% end %>
+        <%= check_box_tag "roles[]", "group_admin", @group_admin, id: "role_group_admin", disabled: !@by_secretary %>
+        <%= label_tag "role_group_admin", mt("group_admin.group_admin") %>
+        <% if !@by_secretary %><%= mt "group_admin.secretary_only" %><% elsif @member == current_reader %><%= mt "group_admin.own_access_note" %><% end %>
       </p>
     <% end %>
   <% end %>
   <p>
-    <%= f.submit mt("branch_admin.save") %>
-    <%= link_to mt("branch_admin.back"), branch_admin_path(@group) %>
+    <%= f.submit mt("group_admin.save") %>
+    <%= link_to mt("group_admin.back"), group_admin_path(@group) %>
   </p>
 <% end %>
 <% if @friend %>
   <h3><%= mt "friends.remove_heading", group: @group.name %></h3>
   <p><%= mt "friends.remove_about" %></p>
-  <%= button_to mt("friends.remove"), branch_friend_path(@group, @member.membership_id), method: :delete, id: "remove_friend" %>
+  <%= button_to mt("friends.remove"), group_admin_friendship_path(@group, @member.membership_id), method: :delete, id: "remove_friend" %>
 <% end %>

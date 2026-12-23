@@ -1,10 +1,10 @@
 module RadiantMembershipManager
-  # A group's friends (GroupFriends), for its branch admins: registering
+  # A group's friends (GroupFriends), for its group admins: registering
   # one, and removing one. Only someone new can be registered: anyone
   # already on the site is an administrator's to add. They're activated
   # at once, as when a secretary registers someone, with a password nobody
   # knows, and emailed a link to choose their own.
-  class BranchFriendsController < BranchController
+  class GroupAdminFriendsController < GroupAdminBaseController
     FIELDS = %i[forename surname email phone mobile post_line1 post_line2 post_city post_province post_country postcode].freeze
 
     before_action :require_friends_group
@@ -24,7 +24,7 @@ module RadiantMembershipManager
 
       flash[:notice] = mt("friends.registered", name: @friend.name, group: @group.name)
       flash[:error] = mt("friends.not_emailed", email: @friend.email) unless invite
-      redirect_to branch_admin_friends_path(@group), status: :see_other
+      redirect_to group_admin_friends_path(@group), status: :see_other
     end
 
     # Takes them out of the group's friends. Their account stays.
@@ -32,7 +32,7 @@ module RadiantMembershipManager
       friend = RadiantReader::Reader.in_any_group([friends_group]).find_by!(membership_id: params[:membership_id])
       RadiantReader::Membership.where(reader_id: friend.id, group_id: friends_group.id).destroy_all
       flash[:notice] = mt("friends.removed", name: friend.name, group: @group.name)
-      redirect_to branch_admin_friends_path(@group), status: :see_other
+      redirect_to group_admin_friends_path(@group), status: :see_other
     end
 
     private
