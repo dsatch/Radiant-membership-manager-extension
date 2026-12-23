@@ -182,8 +182,44 @@ module RadiantMembershipManager
 
       post at("/update/#{@bo.membership_id}"), params: { reader: {}, roles: ["secretary"] }
       assert_equal @bo.id.to_s, field(@branch_page, "secretary_reader_id")
+      assert_redirected_to @branch_page.path
+      follow_redirect!
+      assert_response :success
       get at
       refused
+    end
+
+    test "a secretary who hands on the role" do
+      settings("membership.group_roles" => "secretary = #{@secretaries.id}")
+      sign_in
+      set_field(@branch_page, "branch_admin_access_reader_ids", @ann.id)
+      post at("/update/#{@bo.membership_id}"), params: { reader: {}, roles: ["secretary"] }
+      assert_redirected_to at, "still a branch admin"
+
+      set_field(@branch_page, "secretary_reader_id", @ann.id)
+      set_field(@branch_page, "branch_admin_access_reader_ids", "")
+      @branch_page.update!(status_id: Status[:draft].id)
+      post at("/update/#{@bo.membership_id}"), params: { reader: {}, roles: ["secretary"] }
+      assert_redirected_to "/account", "the home page is a draft"
+    end
+
+    test "only current members are given roles" do
+      settings("membership.group_roles" => "secretary = #{@secretaries.id}\npresident")
+      sign_in
+      get at("/edit/#{@cy.membership_id}")
+      assert_response :success
+      assert_select "input[name='roles[]']", 0
+      post at("/update/#{@cy.membership_id}"), params: { reader: { mobile: "1" }, roles: %w[secretary president] }
+      assert_equal "1", @cy.reload.mobile
+      assert_equal @ann.id.to_s, field(@branch_page, "secretary_reader_id")
+      assert_nil field(@branch_page, "president_reader_id")
+      refute_includes @cy.group_ids, @secretaries.id
+
+      set_field(@branch_page, "president_reader_id", @cy.id)
+      get at("/edit/#{@cy.membership_id}")
+      assert_select "input[name='roles[]']", 1
+      post at("/update/#{@cy.membership_id}"), params: { reader: { mobile: "1" } }
+      assert field(@branch_page, "president_reader_id").blank?
     end
 
     test "the account page lists the groups someone administers" do

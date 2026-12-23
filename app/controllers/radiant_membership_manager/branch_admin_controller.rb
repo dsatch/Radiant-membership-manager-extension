@@ -37,6 +37,9 @@ module RadiantMembershipManager
         save_newsletter
         save_roles
       end
+      # A secretary who has handed on their role may have no access now.
+      return redirect_to(after_leaving) unless BranchGroups.allowed?(@group, current_reader)
+
       flash[:notice] = mt("branch_admin.updated")
       redirect_to branch_admin_path(@group)
     end
@@ -82,7 +85,8 @@ module RadiantMembershipManager
 
     def find_boxes
       @page_fields = BranchGroups.home_page_fields(@group)
-      @roles = rules.role_boxes(@member.id, @page_fields)
+      @current = rules.current?(@member.id, members)
+      @roles = rules.role_boxes(@member.id, @page_fields, current: @current)
       @newsletters = choices.boxes(:branch_admin, @member.group_ids)
     end
 
@@ -94,13 +98,17 @@ module RadiantMembershipManager
 
     def ticked(name) = Array(params[name]).map(&:to_s)
 
+    # The group's home page, which names its officers, as Dean decided, or
+    # the reader's account if visitors can't open it.
+    def after_leaving = @group.homepage.published? ? @group.homepage.path : "/account"
+
     def save_newsletter
       ids, = choices.update(:branch_admin, @member.group_ids, ticked(:newsletter_boxes).map(&:to_sym))
       @member.group_ids = ids if ids.sort != @member.group_ids.sort
     end
 
     def save_roles
-      changes = rules.update_roles(@member.id, ticked(:roles), page_fields: @page_fields,
+      changes = rules.update_roles(@member.id, ticked(:roles), page_fields: @page_fields, current: @current,
                                    holders: BranchGroups.role_holders(@group, @roles.map(&:field)))
       changes.page_fields.each do |name, value|
         ::PageField.find_or_initialize_by(page_id: @group.homepage_id, name:).update!(content: value)

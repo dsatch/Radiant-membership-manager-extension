@@ -108,15 +108,23 @@ module RadiantMembershipManager
       LISTS.any? { |list| readers(list, members, on:).any? { |r| r.id == reader_id } }
     end
 
+    # Whether a reader is in the group now, not only on its past lists.
+    def current?(reader_id, members) = readers("index", members).any? { _1.id == reader_id }
+
     # The role boxes on the edit page, from the group roles setting and
     # the group's home page fields (field_reader_id => reader id as text).
     # As decided, these replace the old form's councillor, president and
     # newsletter editor boxes, which put the reader in role groups
     # shared by every group, with no record of which group's role it was.
-    def role_boxes(reader_id, page_fields)
-      organisation.group_roles.map do |field, group_id|
+    #
+    # current: whether the reader is in the group now (current?). Only
+    # they can be given a role, as Dean decided; anyone else has boxes
+    # only for the roles they still hold, to take them out.
+    def role_boxes(reader_id, page_fields, current:)
+      boxes = organisation.group_roles.map do |field, group_id|
         Role.new(field:, group_id:, ticked: page_fields["#{field}_reader_id"].to_s.strip == reader_id.to_s)
       end
+      current ? boxes : boxes.select(&:ticked)
     end
 
     # Saving the role boxes for a reader. ticked: the fields of the ticked
@@ -129,9 +137,9 @@ module RadiantMembershipManager
     # unless they hold the role in another group. The secretary role can't
     # be unticked, so a group always has a secretary: a secretary hands it
     # on by ticking it for their successor.
-    def update_roles(reader_id, ticked, page_fields:, holders: {})
+    def update_roles(reader_id, ticked, page_fields:, current:, holders: {})
       fields, join, leave = {}, Hash.new { |h, k| h[k] = [] }, Hash.new { |h, k| h[k] = [] }
-      role_boxes(reader_id, page_fields).each do |role|
+      role_boxes(reader_id, page_fields, current:).each do |role|
         key = "#{role.field}_reader_id"
         if ticked.include?(role.field) && !role.ticked
           previous = page_fields[key].to_s.strip
