@@ -1,0 +1,100 @@
+require_relative "../support/branch_pages"
+
+module RadiantMembershipManager
+  class PageTagsTest < ActionDispatch::IntegrationTest
+    include BranchPages
+
+    setup do
+      @body = PagePart.create!(page: @home, name: "body", content: "")
+      settings("membership.group_roles" => "secretary = 1\npresident = 2", "membership.website" => "https://www.example.org",
+               "membership.members_group_id" => @waikato.root.id.to_s)
+    end
+
+    def show(text, page: @home) = page.reload.send(:parse, text)
+
+    def on_site(text)
+      @body.update!(content: text)
+      get "/"
+      assert_response :success
+      response.body.strip
+    end
+
+    def email(text, reader: @bo)
+      page = RadiantReader::MessagePage.new
+      page.build_parts_from_hash!(body: text)
+      page.mailer_vars = { :@reader => reader, :@host => "example.org" }
+      page.render
+    end
+
+    test "greeting whoever is signed in, never from the cache" do
+      assert_match %r{\A<a href='/account/login'>Login</a> or <a href='/membership/register/'>Signup</a>\z}, on_site("<r:hello_or_login/>")
+      assert_match(/private|no-cache|no-store/, response.headers["Cache-Control"])
+      assert_equal "", on_site("<r:hello_or_blank/>")
+      on_site("Nothing personal")
+      assert_match(/public/, response.headers["Cache-Control"])
+      sign_in
+      assert_match(/\AHello Ann Smith\. .*Logout/, on_site("<r:hello_or_login/>"))
+      assert_match(/\AHello Ann Smith\./, on_site("<r:hello_or_blank/>"))
+      assert_match(/private|no-cache|no-store/, response.headers["Cache-Control"])
+    end
+
+    test "the registration form" do
+      assert_includes show("<r:register/>"), "load('/membership/register')"
+    end
+
+    test "emailed links to the recipient's subscription pages" do
+      token = @bo.perishable_token
+      { "renewal" => "renew", "print_renewal" => "print_renewal", "print_receipt" => "print" }.each do |name, path|
+        url = "https://www.example.org/subscriptions/#{path}?reader_id=#{@bo.id}&amp;token=#{token}"
+        assert_equal url, email("<r:recipient:subscription_#{name}_url/>")
+        assert_equal %(<a href="#{url}" class="b">Go</a>), email(%(<r:recipient:subscription_#{name}_link class="b">Go</r:recipient:subscription_#{name}_link>))
+      end
+      assert_match(/>renew your subscription</, email("<r:recipient:subscription_renewal_link/>"))
+    end
+
+    test "a recipient with no token is given one" do
+      @bo.update_columns(perishable_token: "")
+      assert_match(/token=\S{10,}/, email("<r:recipient:subscription_renewal_url/>"))
+      assert_predicate @bo.reload.perishable_token, :present?
+    end
+
+    test "officers, named by the group roles setting" do
+      group = %(<r:group id="#{@waikato.id}">)
+      assert_equal "Ann", show("#{group}<r:secretary:reader:forename/></r:group>")
+      assert_equal "Ann", show("#{group}<r:secretary><r:reader:forename/></r:secretary></r:group>")
+      assert_equal "", show("#{group}<r:president:reader:forename/></r:group>")
+      set_field(@branch_page, "president_reader_id", @bo.id)
+      assert_equal "Bo", show("#{group}<r:president:reader:forename/></r:group>")
+      set_field(@branch_page, "president_reader_id", 999_999)
+      assert_equal "", show("#{group}<r:president:reader:forename/></r:group>")
+      assert_raises(PageTags::TagError) { show("<r:secretary>x</r:secretary>") }
+      settings("membership.group_roles" => "treasurer = 3")
+      assert_not_includes Page.new.tags, "secretary"
+      assert_includes Page.new.tags, "treasurer:reader"
+    end
+
+    test "lists of groups, named by the group lists setting" do
+      assert_not_includes Page.new.tags, "branches"
+      holder = @waikato.parent
+      settings("membership.group_lists" => "branches = #{holder.id}\ntitles = #{holder.id}")
+      names = holder.children.map(&:name).sort
+      assert_operator names.size, :>, 1
+      assert_equal names.join(","), show("<r:branches:each:group><r:name/>,</r:branches:each:group>").chomp(",")
+      assert_equal names.reverse.join(","), show(%(<r:branches><r:each order="desc"><r:group:name/>,</r:each></r:branches>)).chomp(",")
+      assert_equal "Ann", show(%(<r:branches:each:group><r:secretary:reader:forename/></r:branches:each:group>))
+      assert_equal @waikato.name, show(%(<r:branch id="#{@waikato.id}"><r:group:name/></r:branch>))
+      assert_equal "", show(%(<r:branch id="999999"><r:group:name/></r:branch>))
+      assert_equal "Home", show("<r:title/>"), "a name already taken keeps its meaning"
+      assert_raises(RadiantReader::Tags::TagError) { show(%(<r:branches:each by="nonsense">x</r:branches:each>)) }
+    end
+
+    test "a link to a group's branch admin page" do
+      link = ->(group, inner = "<r:admin_link/>") { show(%(<r:group id="#{group.id}">#{inner}</r:group>)) }
+      assert_equal %(<a href="/branch_admin/#{@waikato.id}">/branch_admin/#{@waikato.id}</a>), link.(@waikato)
+      assert_equal %(<a href="/branch_admin/#{@waikato.id}" class="a">Admin</a>), link.(@waikato, %(<r:admin_link class="a">Admin</r:admin_link>))
+      assert_equal "", link.(@waikato.parent)
+      @waikato.update!(homepage: nil)
+      assert_equal "", link.(@waikato)
+    end
+  end
+end

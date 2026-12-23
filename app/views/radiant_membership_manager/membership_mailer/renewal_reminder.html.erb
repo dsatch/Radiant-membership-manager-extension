@@ -1,0 +1,14 @@
+<% words = "radiant_membership_manager.renewal_reminder" %>
+<p><%= t("#{words}.dear", name: @reader.name || @reader.preferred_name) %></p>
+
+<p><%= t("#{words}.expires", short_name: @short_name, count: @days) %></p>
+
+<p><%= t("#{words}.renew_html", link: link_to(@renew_url, @renew_url)) %></p>
+
+<p><%= t("#{words}.print_html", link: link_to(@print_url, @print_url)) %></p>
+
+<p>
+  <%= t("#{words}.thanks") %>
+  <br>
+  <%= t("#{words}.team", short_name: @short_name) %>
+</p>

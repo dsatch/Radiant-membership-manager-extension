@@ -38,6 +38,7 @@ en:
       "non_renewed_members_group_id": "Non-renewed members group"
       "resigned_group_id": "Resigned group"
       "group_roles": "Group roles"
+      "group_lists": "Group lists for page tags"
       "main_group_label": "Main group label"
       "payment_provider": "Payment provider"
       "bank_account": "Bank account"
@@ -491,6 +492,18 @@ en:
       login: "Login"
       signup: "Signup"
       login_or_signup: "%{login} or %{signup}"
+    renewal_reminder:
+      subject:
+        one: "Your %{short_name} subscription will expire in 1 day"
+        other: "Your %{short_name} subscription will expire in %{count} days"
+      dear: "Dear %{name},"
+      expires:
+        one: "Your %{short_name} subscription will expire in 1 day"
+        other: "Your %{short_name} subscription will expire in %{count} days"
+      renew_html: "To renew your subscription online please visit %{link}."
+      print_html: "To print your subscription renewal form please visit %{link}."
+      thanks: "Thank you,"
+      team: "The %{short_name} team."
     access:
       with_membership: "Access comes with membership."
       link: "Join, renew or change your membership"

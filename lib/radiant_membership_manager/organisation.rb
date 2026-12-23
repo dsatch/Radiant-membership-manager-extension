@@ -86,6 +86,10 @@ module RadiantMembershipManager
                   "president = 216. The page tags show each group's holder, such as <r:president:reader>; the reader " \
                   "group holds everyone with that role in any group. Include secretary = the secretaries' group to let " \
                   "secretaries name their successor"),
+      Setting.new("membership.group_lists", :group_lists, nil, false,
+                  "Lists of groups for page tags, one per line as the list's name, in the plural, and the reader group that " \
+                  "holds them, such as branches = 202. <r:branches:each> then goes through every group directly below it, " \
+                  "<r:branches:each:group:name> shows each one's name, and <r:branch id=\"203\"> is one of them"),
       Setting.new("membership.reports.group_columns", :group_columns, nil, false,
                   "Extra yes/no columns in the magazine deliveries and expiries reports, one per line as a heading and a " \
                   "reader group's id, such as indigenous_group_member = 209"),
@@ -229,6 +233,9 @@ module RadiantMembershipManager
           value.lines.map(&:strip).reject(&:empty?).all? { |line| line.match?(/\A[^=]*[^=\s][^=]*=\s*\d+\z/) }
       when :group_roles
         "must be one field and group id per line, such as newsletter_editor = 214" unless
+          value.lines.map(&:strip).reject(&:empty?).all? { |line| line.match?(/\A[a-z][a-z0-9_]*\s*=\s*\d+\z/) }
+      when :group_lists
+        "must be one list and group id per line, such as branches = 202" unless
           value.lines.map(&:strip).reject(&:empty?).all? { |line| line.match?(/\A[a-z][a-z0-9_]*\s*=\s*\d+\z/) }
       when :payment_methods
         "must be one Xero account code and payment method per line, such as 1-1000 = Direct Debit, the method one of " \

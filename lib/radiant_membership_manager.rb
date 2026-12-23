@@ -67,6 +67,7 @@ require "radiant_membership_manager/payment_notice"
 require "radiant_membership_manager/products_notice"
 require "radiant_membership_manager/member_subscriptions"
 require "radiant_membership_manager/admin_subscriptions"
+require "radiant_membership_manager/renewal_reminders"
 require "radiant_membership_manager/membership_pages"
 
 module RadiantMembershipManager

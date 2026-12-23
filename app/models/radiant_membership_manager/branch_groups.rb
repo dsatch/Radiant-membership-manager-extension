@@ -14,6 +14,13 @@ module RadiantMembershipManager
       allowed_by?(home_page_fields(group), reader)
     end
 
+    # Whether a group has branch admin pages to link to: one members can
+    # choose (below the members group, none below it) with a home page.
+    def branch?(group)
+      members = ::Radiant::Config["membership.members_group_id"].to_s.strip
+      group.homepage_id.present? && !members.empty? && group.ancestor_ids.map(&:to_s).include?(members) && group.children.none?
+    end
+
     # The groups a reader administers, in the groups' order.
     def administered_by(reader)
       fields = ::PageField.where(name: ACCESS_FIELDS).where.not(content: [nil, ""]).group_by(&:page_id)

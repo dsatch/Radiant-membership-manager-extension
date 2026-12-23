@@ -69,7 +69,7 @@ module RadiantMembershipManager
                  membership.surcharge_percent membership.surcharge_account_code],
       groups: %w[membership.secretary_group_id membership.roles_group_id membership.members_group_id membership.newsletter_group_id
                  membership.non_members_group_id membership.past_members_group_id membership.non_renewed_members_group_id
-                 membership.resigned_group_id membership.group_roles membership.main_group_label
+                 membership.resigned_group_id membership.group_roles membership.group_lists membership.main_group_label
                  membership.subscription_groups.tracking_category membership.reports.group_columns
                  membership.reports.newsletter_group_id membership.reports.newsletter_target_group_ids],
       magazine: %w[membership.magazine.name membership.magazine.member_pricing membership.magazine.member_price
@@ -83,7 +83,7 @@ module RadiantMembershipManager
     }.freeze
 
     # Settings edited in a box of several lines, one item per line.
-    MULTILINE = %i[multiline special_cases code_notes group_columns group_roles payment_methods].freeze
+    MULTILINE = %i[multiline special_cases code_notes group_columns group_roles group_lists payment_methods].freeze
 
     # Other gems' settings the organisation reads by name, without
     # depending on those gems (Organisation#marketplace_group_ids).

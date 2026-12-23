@@ -38,6 +38,8 @@ module RadiantMembershipManager
     #   (RadiantReader::Regions and the Readers tab).
     # - RadiantReader::Message gains the messages branch admins write
     #   (BranchMessage), and their groups are on the account page.
+    # - Page gains the membership tags (PageTags), and isn't cached once a
+    #   tag has greeted a member.
     # - The access denied page links to the subscriptions page.
     # - Online payments go through the payment provider extension the
     #   membership.payment_provider setting names (OnlinePayments).
@@ -78,6 +80,8 @@ module RadiantMembershipManager
         RadiantReader::Reader.include(RadiantMembershipManager::ReaderMembership)
       end
       RadiantReader::Message.prepend(BranchMessage) unless RadiantReader::Message < BranchMessage
+      ::Page.include(PageTags) unless ::Page < PageTags
+      ::Page.prepend(PageTags::Caching) unless ::Page < PageTags::Caching
       BranchTextFilter # so it's among Radiant's text filters
       RadiantMembershipManager::Settings.register
       RadiantMembershipManager::Engine.add_admin_regions

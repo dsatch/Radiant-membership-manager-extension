@@ -4,8 +4,8 @@ module RadiantMembershipManager
   # What the <r:hello_or_login/>, <r:hello_or_blank/> and <r:register/>
   # tags show. They moved here from the marketplace, whose old code
   # defined them, because they link to the membership manager's pages;
-  # the names are unchanged, so pages using them keep working. The engine
-  # registers them as Radius tags once Radiant's extension API is settled.
+  # the names are unchanged, so pages using them keep working. PageTags
+  # registers them as Radius tags.
   #
   # Two changes from the marketplace's version: the reader's name is
   # escaped, so a name containing HTML shows as typed instead of becoming
