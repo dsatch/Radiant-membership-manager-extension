@@ -39,7 +39,8 @@ module RadiantMembershipManager
     # - RadiantReader::Membership keeps a reader from being both a friend and
     #   a member of a group (GroupFriends).
     # - RadiantReader::Message gains the messages branch admins write
-    #   (BranchMessage), and their groups are on the account page.
+    #   (BranchMessage) and the unsubscribe link in newsletters, and their
+    #   groups are on the account page.
     # - Page gains the membership tags (PageTags), and isn't cached once a
     #   tag has greeted a member.
     # - Only administrators change a page's secretary and branch admin
@@ -161,7 +162,8 @@ module RadiantMembershipManager
           option, label: "radiant_membership_manager.messages.#{option}", after_selected_groups: true,
                   none_found: "radiant_membership_manager.messages.target_selection_was_empty",
                   offered: ->(_message) { MessageRecipients.new(organisation: RadiantMembershipManager.organisation).options.include?(option) }
-        ) do |_message, groups|
+        ) do |message, groups|
+          message.to_newsletter_subscribers = option == "newsletter_and_selected_groups"
           today = Date.current
           ids = MessageRecipients.new(organisation: RadiantMembershipManager.organisation)
                                  .call(option, ReportData.members(on: today), groups.map(&:id), on: today).map(&:id)

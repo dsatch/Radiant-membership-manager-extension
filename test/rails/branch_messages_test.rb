@@ -221,7 +221,7 @@ module RadiantMembershipManager
       body = "See https://trees.example.com/a?b=1&c=2.\n\nOr (http://x.nz) javascript:alert(1) https://x.nz/\"onclick=1"
       send_it(write(body:))
       assert_includes html, '<p>See <a href="https://trees.example.com/a?b=1&amp;c=2">https://trees.example.com/a?b=1&amp;c=2</a>.</p>'
-      links = Nokogiri::HTML.fragment(html).css("a")
+      links = Nokogiri::HTML.fragment(html).css("a").reject { _1.text == "Unsubscribe" }
       assert_equal ["https://trees.example.com/a?b=1&c=2", "http://x.nz", "https://x.nz/"], links.map { _1["href"] }
       assert_equal [["href"]], links.map { _1.attributes.keys }.uniq
     end

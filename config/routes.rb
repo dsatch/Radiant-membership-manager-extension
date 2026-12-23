@@ -6,6 +6,9 @@ RadiantMembershipManager::Engine.routes.draw do
   match "membership/details", to: "membership#details", as: :membership_details, via: :all
   match "membership/register", to: "membership#register", as: :register_membership, via: :all
   match "membership/update", to: "membership#update", as: :update_membership, via: :all
+  # The unsubscribe link in newsletters.
+  get "membership/unsubscribe/:token", to: "unsubscribes#show", as: :unsubscribe
+  post "membership/unsubscribe/:token", to: "unsubscribes#create"
   # The member's subscription pages, at the old addresses and methods.
   resources :subscriptions, only: %i[index new create] do
     collection do

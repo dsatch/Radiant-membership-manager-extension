@@ -12,6 +12,9 @@
   <% count = recipients(@message.branch_list).size %>
   <p><%= mt "branch_messages.replies_to", email: @message.branch_author.email %></p>
   <p><%= mt "branch_messages.will_go_to", count:, list: mt("branch_admin.lists.#{@message.branch_list}") %></p>
+  <% if organisation.newsletter_group_id %>
+    <p><%= mt "unsubscribe.added" %></p>
+  <% end %>
   <% unavailable = @message.branch_page_id && !@message.page_html %>
   <% if unavailable %>
     <p id="page_unavailable"><%= mt "branch_messages.page_unavailable" %></p>

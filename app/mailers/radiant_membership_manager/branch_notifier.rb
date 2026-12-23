@@ -2,7 +2,7 @@ module RadiantMembershipManager
   # The email of a branch admin's message: the reader extension's, in the
   # same layout, from the site's own address, so mail servers trust it,
   # but in the author's and group's names, and with replies to the author.
-  class BranchNotifier < RadiantReader::ReaderNotifier
+  class BranchNotifier < NewsletterNotifier
     # The reader's notifier takes the sender's name and address from
     # created_by when the settings have none.
     class Authored < SimpleDelegator

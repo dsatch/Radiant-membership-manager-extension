@@ -260,6 +260,12 @@ Only administrators can add, change or remove `secretary_reader_id` and `branch_
 - A message can include one of the group's pages, such as a newsletter. It's sent as a visitor who isn't signed in would see it. A message to friends can't include a page that only members can see.
 - Each message is sent once.
 
+**Newsletters end with an unsubscribe link.** It's in branch admins' messages, and in administrators' messages sent to "Selected groups who are subscribed to newsletter". No other email has it.
+
+- It opens a page with an **Unsubscribe** button. Pressing it takes the person out of the newsletter group at once, without signing in. Gmail and some other email programs show an unsubscribe button of their own, which does the same.
+- They can subscribe again on their account page.
+- **It doesn't stop messages that go by group,** such as an administrator's message to everyone or to selected groups. A branch admin also still gets their own group's messages, and has no link in them if they aren't subscribed.
+
 **People without an email address** are given a made-up one at the placeholder domain, such as `1234@example.org`. They're left out of branch emails and renewal reminders, and their renewal forms are printed instead.
 
 ## 11. Reports

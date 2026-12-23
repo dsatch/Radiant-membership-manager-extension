@@ -33,6 +33,10 @@ module RadiantMembershipManager
       validates :branch_list, inclusion: { in: :branch_lists }, if: :branch_message?
     end
 
+    # Set while an administrator sends a message to newsletter subscribers,
+    # so it has the unsubscribe link (Engine.add_delivery_options).
+    attr_accessor :to_newsletter_subscribers
+
     # What was written, without the page.
     def filtered_text = filter.filter(body.to_s)
 
@@ -110,13 +114,13 @@ module RadiantMembershipManager
     def published! = outside_group? ? true : super
 
     def deliver_to(reader, sender = nil)
-      return super unless branch_message?
+      return super unless branch_message? || to_newsletter_subscribers
 
-      BranchNotifier.reader_message(reader, self, sender).deliver_now
+      (branch_message? ? BranchNotifier : NewsletterNotifier).reader_message(reader, self, sender).deliver_now
       record_delivery(reader)
       true
     rescue StandardError => e
-      Rails.logger.warn "Branch message #{id} wasn't sent to reader #{reader.id}: #{e.class}: #{e.message}"
+      Rails.logger.warn "Message #{id} wasn't sent to reader #{reader.id}: #{e.class}: #{e.message}"
       false
     end
 

@@ -597,6 +597,18 @@ en:
         expired_html: "If that link no longer works, ask for a new one at %{link}."
         thanks: "Thank you,"
         team: "The %{short_name} team."
+    unsubscribe:
+      footer: "You get this because you receive newsletters from %{short_name}."
+      link: "Unsubscribe"
+      added: "Each newsletter subscriber's email ends with a link to unsubscribe."
+      heading: "Unsubscribe from newsletters"
+      confirm: "Stop sending %{short_name} newsletters to the person this email was sent to? This doesn't change their membership or account."
+      button: "Unsubscribe"
+      done_heading: "Unsubscribed"
+      done: "%{short_name} newsletters won't be sent any more. You can subscribe again on your account page."
+      account: "Go to your account page"
+      invalid_heading: "This link doesn't work"
+      invalid: "It may have been cut short by your email program. You can also stop newsletters on your account page."
     access_fields:
       administrators_only: "Only an administrator can add or change secretary_reader_id and branch_admin_access_reader_ids here. The group's secretary can change them on its branch admin pages."
       not_changed: "The group's secretary and branch admin fields were left as they were: only an administrator can change them here."

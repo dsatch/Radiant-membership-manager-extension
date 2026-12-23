@@ -1,0 +1,6 @@
+<% content_for(:title) { mt "unsubscribe.heading" } %>
+<%= render "radiant_reader/shared/standard_reader_parts" %>
+<p><%= mt "unsubscribe.confirm" %></p>
+<%= form_tag unsubscribe_path(token: params[:token]), data: { turbo: false }, id: "unsubscribe" do %>
+  <p><%= submit_tag mt("unsubscribe.button") %></p>
+<% end %>
