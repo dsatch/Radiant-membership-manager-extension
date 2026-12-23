@@ -40,6 +40,9 @@ module RadiantMembershipManager
     #   (BranchMessage), and their groups are on the account page.
     # - Page gains the membership tags (PageTags), and isn't cached once a
     #   tag has greeted a member.
+    # - Only administrators change a page's secretary and branch admin
+    #   fields (Admin::AccessFieldLimits, on the page and page field
+    #   controllers).
     # - The access denied page links to the subscriptions page.
     # - Online payments go through the payment provider extension the
     #   membership.payment_provider setting names (OnlinePayments).
@@ -97,6 +100,7 @@ module RadiantMembershipManager
       [:account, :not_allowed, :access, "radiant_membership_manager/access/membership", {}],
       [:reader_configuration, :edit, :form, "radiant_membership_manager/admin/settings/edit", { after: "edit_sender" }],
       [:reader_configuration, :show, :settings, "radiant_membership_manager/admin/settings/show", {}],
+      [:page, :edit, :extended_metadata, "radiant_membership_manager/admin/pages/access_fields_note", {}],
       [:group, :edit, :form, "radiant_membership_manager/admin/groups/levy", { after: "edit_group" }],
       # The reader's membership fields, subscriptions and orders, and the
       # ID and member number columns, as before.
@@ -126,6 +130,10 @@ module RadiantMembershipManager
       REMOVED_REGIONS.each { |set, view, region, partial| admin.public_send(set).public_send(view)[region].delete(partial) }
       [RadiantReader::Admin::ReadersController, RadiantReader::Admin::GroupsController].each do |pages|
         pages.helper(RadiantMembershipManager::Admin::ReaderPagesHelper, RadiantMembershipManager::SubscriptionsHelper)
+      end
+      limits = RadiantMembershipManager::Admin::AccessFieldLimits
+      { ::Admin::PagesController => limits::Pages, ::Admin::PageFieldsController => limits::Fields }.each do |pages, limit|
+        pages.include(limit) unless pages < limit
       end
       add_delivery_options
       controller = RadiantReader::Admin::ReaderConfigurationController

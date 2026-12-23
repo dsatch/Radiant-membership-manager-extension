@@ -256,6 +256,76 @@ module RadiantMembershipManager
       assert field(@branch_page, "president_reader_id").blank?
     end
 
+    # A page form's fields, as Radiant's form sends them.
+    def fields_form(*fields) = { page: { title: "Waikato branch", fields_attributes: fields.each_with_index.to_h { |f, i| [i.to_s, f] } } }
+
+    # Someone who may edit the page: a designer, or a branch admin with a
+    # login limited to their group's pages (the page permissions extension).
+    def page_editor(kind)
+      admin_user(kind, admin: false).tap do |user|
+        next user.update!(designer: true) if kind == "designer"
+
+        @bo.update!(user_id: user.id)
+        @branch_page.update!(group_id: @waikato.id)
+      end
+    end
+
+    %w[designer limited].each do |kind| test "a #{kind} user can't change the fields that say who a group's branch admins are" do
+      secretary = PageField.find_by(page_id: @branch_page.id, name: "secretary_reader_id")
+      other = PageField.create!(page_id: @branch_page.id, name: "president_reader_id", content: "1")
+      address = "/admin/pages/#{@branch_page.id}"
+      page_editor(kind)
+      admin_sign_in(kind)
+      get "#{address}/edit"
+      assert_select ".access_fields_note", /Only an administrator/
+
+      put address, params: fields_form({ id: secretary.id, name: secretary.name, content: @ann.id }, { id: other.id, name: other.name, content: "2" })
+      assert_equal "Waikato branch", @branch_page.reload.title
+      assert_equal "2", other.reload.content, "other fields are saved"
+      assert_nil flash[:error], "nothing was kept out that had changed"
+
+      [{ id: secretary.id, name: secretary.name, content: @bo.id }, { id: secretary.id, name: "other", content: @bo.id },
+       { id: secretary.id, name: secretary.name, _destroy: "true" }, { id: other.id, name: "secretary_reader_id", content: @bo.id },
+       { name: "branch_admin_access_reader_ids", content: @bo.id }, { name: "Branch_Admin_Access_Reader_IDs ", content: @bo.id },
+       { name: "secr\u00e9tary_reader_id", content: @bo.id }].each do |posted|
+        put address, params: fields_form(posted)
+        assert_match(/only an administrator/, flash[:error], posted.inspect)
+        assert_equal [["president_reader_id", "2"], ["secretary_reader_id", @ann.id.to_s]],
+                     PageField.where(page_id: @branch_page.id).pluck(:name, :content).sort, posted.inspect
+      end
+      put address, params: { page: { fields_attributes: [{ name: "branch_admin_access_reader_ids", content: @bo.id }, { name: "motto", content: "Grow" }] } }, as: :json
+      assert_nil field(@branch_page, "branch_admin_access_reader_ids")
+      assert_equal "Grow", field(@branch_page, "motto")
+      put "/admin/pages/#{@south_page.id}", params: { page: { title: "South", field_ids: [secretary.id] } }
+      assert_equal @branch_page.id, secretary.reload.page_id
+      post "/admin/pages/#{@branch_page.id}/children", params: { page: { title: "New", slug: "new", breadcrumb: "New", parent_id: @branch_page.id,
+                                                                  fields_attributes: { "0" => { name: "secretary_reader_id", content: @bo.id } } } }
+      assert_nil field(Page.find_by!(slug: "new"), "secretary_reader_id")
+
+      post "/admin/page_fields", params: { page_field: { name: "secretary_reader_id" }, page_field_counter: 3 }
+      assert_response :forbidden
+      assert_select "input", 0
+      assert_select "p", /Only an administrator/
+      post "/admin/page_fields", params: { page_field: { name: "motto" }, page_field_counter: 3 }
+      assert_response :success
+      patch "/admin/page_fields/#{secretary.id}", params: { page_field: { content: @bo.id } }
+      delete "/admin/page_fields/#{secretary.id}"
+      patch "/admin/page_fields/#{other.id}", params: { page_field: { name: "secretary_reader_id" } }
+      assert_equal [@ann.id.to_s, "president_reader_id"], [secretary.reload.content, other.reload.name]
+    end end
+
+    test "an administrator changes and adds them" do
+      secretary = PageField.find_by(page_id: @branch_page.id, name: "secretary_reader_id")
+      admin_sign_in
+      get "/admin/pages/#{@branch_page.id}/edit"
+      assert_select ".access_fields_note", 0
+      post "/admin/page_fields", params: { page_field: { name: "branch_admin_access_reader_ids" }, page_field_counter: 3 }
+      assert_response :success
+      put "/admin/pages/#{@branch_page.id}", params: fields_form({ id: secretary.id, name: secretary.name, content: @bo.id },
+                                                                 { name: "branch_admin_access_reader_ids", content: @ann.id })
+      assert_equal [@bo.id.to_s, @ann.id.to_s], [secretary.reload.content, field(@branch_page, "branch_admin_access_reader_ids")]
+    end
+
     test "the account page lists the groups someone administers" do
       sign_in
       get "/account"

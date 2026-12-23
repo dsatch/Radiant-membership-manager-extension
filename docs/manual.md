@@ -1,0 +1,307 @@
+# Membership manual
+
+How membership works, for the people who run it: administrators, office staff, group secretaries and branch admins. It explains the rules behind the pages. The [README](../README.md) is for developers.
+
+**Contents**
+
+1. [The main ideas](#1-the-main-ideas)
+2. [Who can do what](#2-who-can-do-what)
+3. [Reader groups](#3-reader-groups)
+4. [Joining, renewing and changing](#4-joining-renewing-and-changing)
+5. [How prices are worked out](#5-how-prices-are-worked-out)
+6. [Paying](#6-paying)
+7. [How members get into groups, and leave them](#7-how-members-get-into-groups-and-leave-them)
+8. [Officers](#8-officers)
+9. [Branch admins](#9-branch-admins)
+10. [Newsletters and messages](#10-newsletters-and-messages)
+11. [Reports](#11-reports)
+12. [Xero](#12-xero)
+13. [Setting up a new organisation](#13-setting-up-a-new-organisation)
+14. [Through the year](#14-through-the-year)
+15. [Common questions](#15-common-questions)
+
+## 1. The main ideas
+
+| Word | What it means |
+|---|---|
+| **Reader** | Anyone with an account on the website. Not every reader is a member. |
+| **Member** | A reader with an active subscription: paid, not cancelled, and running today. |
+| **Subscription** | What a member chose for a period, usually to 31 December: a level, groups, add-ons, the magazine. |
+| **Order** | What a subscription costs, line by line, and when and how it was paid. A subscription is paid when its order has a paid date. |
+| **Reader group** | A list of readers. Groups decide who sees restricted pages, who gets messages, and what a subscription can include. |
+| **Home page of a group** | The page chosen as "Group home page" when editing a group. Its page fields name the group's officers and branch admins. |
+
+**Subscriptions and groups are separate records.** A subscription says what someone paid for. Their groups say what they can see and receive. Paying normally updates the groups, but a subscription running out doesn't ([section 7](#7-how-members-get-into-groups-and-leave-them)).
+
+## 2. Who can do what
+
+| | Where they work | What they can do |
+|---|---|---|
+| **Administrator** | Radiant's admin, under Readers | Everything here: settings, readers, groups, subscriptions, orders, products, reports, Xero |
+| **Group's secretary** | The group's branch admin pages | Everything a branch admin can, plus choosing the other branch admins and handing on the role |
+| **Branch admin** | The group's branch admin pages | See, download and message the group's members, change their contact details, and give officer roles other than secretary |
+| **Member** | Their account page | Change their own details and email address, and buy, renew, change and print their subscription |
+
+A reader in the **secretaries group** (`membership.secretary_group_id`) can also register new people while signed in. The new person's account is active straight away. Anyone else who is signed in and opens the registration page is sent to update their own details.
+
+A branch admin doesn't need a login to Radiant's admin. Editing the group's web pages does need one, and is set up separately with the page permissions extension.
+
+## 3. Reader groups
+
+Groups are arranged in a tree under **Readers → Groups**. The settings say which groups have a special meaning, by id:
+
+| Setting | The group |
+|---|---|
+| Members group | Every member with an active subscription is in it. Everything a subscription can include is below it. |
+| Secretaries group | Everyone who is secretary of any group. Required. |
+| Member roles group | A heading. Each group below it, such as Councillors, is listed as a role in the members report. |
+| Newsletter group | Readers who have said yes to newsletters. |
+| Non-members group | Readers who registered but haven't joined. They leave it when they join. |
+| Past members group | Readers who once paid but have no active subscription. |
+| Non-renewed members group | Readers whose subscription ended last year and who haven't renewed. |
+| Resigned group | Readers who have resigned. Staff put them here. |
+
+The last five go **outside** the members group.
+
+**Below the members group,** a group with no groups under it is one that members can choose, with its own yearly levy. A group with others under it is only a heading. For example:
+
+    Members                 (the members group)
+      Branches              (a heading)
+        North               (can be chosen)
+        South               (can be chosen)
+      Special interest      (can be chosen)
+
+The magazine's delivery groups are the exception: they follow from the magazine choice.
+
+## 4. Joining, renewing and changing
+
+**Registering** (`/membership/register`) makes an account, not a membership. The person gets an email to activate it, and a member number. The newsletter and non-members boxes are shown, ticked, if those groups are set.
+
+**Buying a subscription** (`/subscriptions`) runs from today to 31 December. Someone with a running subscription can't buy another; they renew or change it.
+
+**An unpaid subscription is reused.** If someone starts to buy but doesn't pay, buying again changes that same subscription and order, so there is never a second invoice. They can also cancel it.
+
+**Renewing** offers the same choices again: for next year if a subscription is running, or for this year if it has ended.
+
+**Changing part-way through** ("add features") makes a new subscription from today to the same end date. The member pays the new price less a credit for the unused part of the old one. The old subscription is cancelled when the new one is paid. Contributions, shop products and card surcharges aren't credited.
+
+**A paid subscription that's running can't be cancelled** by the member.
+
+Administrators can do the same for any reader from the reader's edit page or **Readers → Subscriptions**.
+
+## 5. How prices are worked out
+
+A subscription's price is the total of:
+
+- **its level**, such as small or large. With levels switched off, there is one level and nobody is asked;
+- **add-ons**, either optional or required for everyone (such as an admin levy);
+- **the levy of each group** they choose;
+- **the magazine**, if there is one;
+- **a contribution** to a fund, if switched on;
+- **shop products**, if any;
+- **the card surcharge**, only when paying online.
+
+**Part years.** Yearly prices are charged by the quarter. The quarter days are 15 February, 15 May, 15 August and 15 November, and each one still to come before the subscription ends costs a quarter of a year. So joining in January costs a full year, and in June costs half. **From 15 November, nothing is left to charge for the rest of that year,** so a subscription bought then costs nothing and is marked paid.
+
+**Main group.** If switched on, each member chooses one of their groups as their main group, such as a main branch. Its levy can be free for life members, and the admin levy goes to that group's accounts.
+
+**Special cases** are codes on a reader's record, such as life member. The settings list the codes and say what each makes free: level and add-on fees marked free for life members, the main group's levy, all group levies, or the magazine.
+
+**The magazine** is priced in one of three ways: *flat* (one copy at one price for every member), *tier* (they choose where it's sent and how many copies), or *optional* (as tier, but only if they want it).
+
+## 6. Paying
+
+| How | What happens |
+|---|---|
+| **Online by card** | The member goes to the payment provider and comes back. The order is marked paid at once, their groups are updated and the office is emailed. |
+| **Direct credit or post** | The member prints a form with the bank account. The order stays unpaid until staff record the payment. |
+| **Recorded by staff** | In **Readers → Orders**, enter the paid date and payment method and save. The member's groups are updated. |
+| **Recorded in Xero** | The payment sync marks the order paid. **Groups aren't updated until someone re-applies them** ([section 7](#7-how-members-get-into-groups-and-leave-them)). |
+
+Other rules:
+
+- An order is paid online only once, and only if the amount matches. Otherwise it's left for the office to look into.
+- An order that costs nothing is paid straight away as "NoCharge".
+- An order paid online can't be deleted. Deleting any other order deletes its subscription too.
+- A paid contribution that the member asked to have treated as a donation gets a receipt by email.
+- The office is emailed when a paid order has products to post.
+
+## 7. How members get into groups, and leave them
+
+**When someone pays** online, or staff save a paid order, and the subscription is running, they are:
+
+- put in the members group, the groups they chose and their magazine group;
+- taken out of the past members, non-renewed, resigned and non-members groups.
+
+**When a subscription runs out, nothing happens by itself.** The person stays in their groups, still sees members' pages and still counts as a current member on the branch admin pages.
+
+**The "Re-apply subscription groups" button** puts this right. It's at the foot of Membership administration on **Readers → Settings**. For every reader except those in the resigned group, it:
+
+1. takes them out of the members group, every group below it and the magazine groups;
+2. puts them in the past members group if they ever paid;
+3. if they have an active subscription, puts them back in the right groups and out of the status groups;
+4. rebuilds the non-renewed members group.
+
+It then lists every change. **It also removes anyone who was put in a members' group by hand without a subscription that includes it.** Groups outside the members group are left alone, apart from the status groups above.
+
+Use it after the new year, once most renewals are in, and after a Xero payment sync.
+
+**When someone resigns,** staff put them in the resigned group and take them out of their other groups, because the button leaves resigned readers as they are.
+
+## 8. Officers
+
+An officer always belongs to a group: the president *of North branch*. Three things work together, joined by the role's name:
+
+| What | Where | What it says |
+|---|---|---|
+| **Group roles setting** | Readers → Settings | Which roles groups can have, such as `president` |
+| **Page field** | The group's home page | Who has the role in this group: `president_reader_id`, holding a reader's id |
+| **Page tag** | Any page | Shows them: `<r:group id="12"><r:president:reader:name/></r:group>` |
+
+- **Each role has one person** in each group.
+- **The setting never says who the officers are.** Only the home page does.
+- With the role in the setting but no field, the tag shows nothing. With a field but no role in the setting, the tag shows an error.
+- **Groups that share a home page share their officers** and branch admins.
+- Write field names in small letters, exactly as the role's name followed by `_reader_id`.
+
+**A group for everyone with a role is optional.** An organisation might keep a Presidents group for the presidents of all its branches, to message them together. Adding its id to the setting, as in `president = 216`, keeps it up to date from the branch admin pages: a new president joins it, and the old one leaves unless they're president of another group.
+
+- Being put in the Presidents group by hand doesn't make someone a group's president.
+- Changing the field on the home page doesn't change who is in the Presidents group.
+
+**Only current group members can be given a role.** Officers who leave the group keep their role until someone changes it.
+
+## 9. Branch admins
+
+A group's branch admins are **its secretary**, always, and **anyone on its list**, the `branch_admin_access_reader_ids` field on the group's home page. The other officers have no extra access.
+
+Their pages are at `/branch_admin/` followed by the group's id, and are linked from their account page under "Groups you administer".
+
+### What they see
+
+| List | Who is on it |
+|---|---|
+| **Current members** | Everyone in the reader group now |
+| **Past members** | Anyone whose subscription included the group and ended by the end of last year, and who isn't in the group now |
+| **Last year's members** | The same, for subscriptions that ended last year |
+
+Each list can be downloaded, and its email addresses copied.
+
+### What they can change
+
+Under **Edit**, for anyone on those lists: name, postal address, phones, notes and the newsletter box. They can't change an email address; members do that themselves.
+
+| Role boxes | Secretary | Other branch admins |
+|---|---|---|
+| President, treasurer and other officers | Yes | Yes |
+| Secretary | Yes | No |
+| Branch admin | Yes | No |
+
+### Handing on the secretary role
+
+1. The secretary opens their group's branch admin page.
+2. They click **Edit** beside the person taking over, who must be a current member.
+3. They tick **Secretary** and save.
+
+The new secretary has the branch admin pages at once. The old one loses them and is taken to the group's home page, unless they're also on the branch admin list. To stay a branch admin, the secretary ticks **Branch admin** on their own page first.
+
+The secretary's box can't simply be unticked, so a group isn't left without one.
+
+**If a secretary leaves without handing over,** an administrator edits the group's home page and changes `secretary_reader_id`.
+
+### The two protected fields
+
+Only administrators can add, change or remove `secretary_reader_id` and `branch_admin_access_reader_ids` on a page. Anyone else who can edit the page can change the rest of it; these two are left as they were. To set up a group's first secretary, an administrator:
+
+1. chooses the group's home page, on the group's edit page;
+2. adds the field `secretary_reader_id` to that page, holding the secretary's reader id (the ID column in **Readers**, not the member number).
+
+## 10. Newsletters and messages
+
+**The newsletter group is the one opt-in.** Members change it on their account page; staff and branch admins can change it for them.
+
+**Administrators** send messages from **Readers → Messages**. As well as everyone or selected groups, they can choose selected groups and then only:
+
+- those subscribed to the newsletter;
+- current members (with an active subscription);
+- current members and non-renewed members;
+- those who haven't turned off renewal emails or already paid for next year.
+
+**Branch admins** message their own group's current, past or last year's members:
+
+- With a newsletter group set, only people in it get the message. The group's branch admins always do.
+- Replies go to the branch admin who sent it.
+- A message can include one of the group's pages, such as a newsletter. It's sent as a visitor who isn't signed in would see it.
+- Each message is sent once.
+
+**People without an email address** are given a made-up one at the placeholder domain, such as `1234@example.org`. They're left out of branch emails and renewal reminders, and their renewal forms are printed instead.
+
+## 11. Reports
+
+**Readers → Reports** has downloads for spreadsheets. Some appear only when their settings are filled in.
+
+| Report | What it lists |
+|---|---|
+| Members | Everyone with a membership status, with details, groups and special cases |
+| Payments | Every paid order |
+| Allocations | Every line of every paid order |
+| Expiries | Subscriptions that ended in the past year and weren't renewed |
+| Past members ("Readers who never had a subscription but have member only groups") | People with no active subscription who are still in a members' group |
+| Renewal opt-outs | Members who don't want renewal emails |
+| Magazine deliveries | Who to post the magazine to, and how many copies |
+| Newsletter selection | People in one group who are also in any of some others |
+| Active subscriptions by main group | A count for each main group |
+
+**Check the past members report before re-applying groups:** it shows who the button would take out.
+
+## 12. Xero
+
+- **Orders go to Xero as invoices** when they're made. One that couldn't be sent waits on **Readers → Xero**, with a button to send it.
+- **Payments come back** through the payment sync, run by a button or a weekly scheduled job. An order is marked paid once its invoice is fully paid.
+- **The payment method** comes from the bank account the payment went into, by a setting. Other accounts count as Credit Card.
+- **Account codes** belong to each level, add-on, group levy and product, with a second code for payments in advance.
+- After a sync, re-apply subscription groups so that new members get their groups.
+
+## 13. Setting up a new organisation
+
+Settings are under **Readers → Settings**, in the Membership administration section. Each has an explanation beside it.
+
+1. **Organisation:** name, website, email addresses, postal address, and what member numbers are called.
+2. **Groups:** make the members group and the groups below it, then the secretaries, newsletter, non-members, past members, non-renewed and resigned groups. Enter their ids in the settings.
+3. **Features:** switch on only what you need: levels, main groups, magazine, donations.
+4. **Prices:** levels and add-ons in the table, a levy on each group's edit page, special cases, and tax details.
+5. **Payments:** the bank account and, if used, the online payment provider. Check the law where you are before adding a card surcharge.
+6. **Officers:** list the roles in Group roles. Choose each group's home page, and add `secretary_reader_id` to it.
+7. **Xero,** if used: the README explains connecting it.
+8. **Test it:** register as a new member, buy a subscription, record its payment, and check the groups.
+
+The settings page lists anything that doesn't fit together, such as a surcharge with no account.
+
+## 14. Through the year
+
+| When | What to do |
+|---|---|
+| **Any time** | Record payments, send waiting orders to Xero, run the payment sync, then re-apply groups |
+| **Before renewals** | Check prices for next year |
+| **November** | Send the renewal reminder. It is **not automatic**: someone runs a command on the server, or schedules it. List who would get it first, because sending twice reminds people twice. |
+| **November or December** | Print renewal forms for people who have no real email address or turned off renewal emails, from **Readers → Print Subscriptions** |
+| **Early in the new year** | Check the past members report, then re-apply subscription groups |
+| **When officers change** | The secretary updates the roles on the branch admin pages |
+
+The reminder goes to members whose paid subscription ends this year, except those who have paid for next year, turned off renewal emails, or have no real email address.
+
+## 15. Common questions
+
+**Someone paid but can't see members' pages.** Check their order has a paid date and that the subscription is running today. If the payment came through Xero, re-apply subscription groups.
+
+**Someone's subscription ended but they still see members' pages.** Groups change only when they're re-applied.
+
+**Someone can't be given a role.** They must be in the group now. Past members have no role boxes.
+
+**A branch admin can't open their pages.** Check the group has a home page, and that their reader id, not their member number, is in one of its two fields.
+
+**An officer tag shows an error.** Add the role to the Group roles setting.
+
+**An officer tag shows nothing.** Check the field on the group's home page: its name, and that it holds the id of a reader who exists.
+
+**Someone isn't getting branch messages.** Check their newsletter box and their email address.

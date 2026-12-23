@@ -562,6 +562,9 @@ en:
       save: "Save changes"
       back: "Back to members"
       updated: "Updated member"
+    access_fields:
+      administrators_only: "Only an administrator can add or change secretary_reader_id and branch_admin_access_reader_ids here. The group's secretary can change them on its branch admin pages."
+      not_changed: "The group's secretary and branch admin fields were left as they were: only an administrator can change them here."
     branch_messages:
       heading: "Messages"
       group_heading: "%{group} messages"

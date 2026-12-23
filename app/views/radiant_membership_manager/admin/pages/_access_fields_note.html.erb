@@ -1,0 +1,4 @@
+<%# Below a page's fields, for someone who can't change these two. %>
+<% if !current_user.admin? && @page.fields.any? { RadiantMembershipManager::Admin::AccessFieldLimits.access_field?(_1.name) } %>
+  <%= render "radiant_membership_manager/admin/pages/access_fields_row" %>
+<% end %>

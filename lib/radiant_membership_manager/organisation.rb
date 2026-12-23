@@ -81,11 +81,11 @@ module RadiantMembershipManager
                   "Notes printed on the invoices and renewal forms of members with a special case, one per line as " \
                   "the code and the note, such as 107 = As you are a Life Member, your base subscription is paid by the association."),
       Setting.new("membership.group_roles", :group_roles, nil, false,
-                  "The roles a group's secretary can give its members on the branch admin pages, one per line as the " \
-                  "field on the group's home page (without _reader_id) and the role's reader group, such as " \
-                  "president = 216. The page tags show each group's holder, such as <r:president:reader>; the reader " \
-                  "group holds everyone with that role in any group. For a role with no reader group, give the field alone, such as treasurer. Include secretary = the secretaries' group to let " \
-                  "secretaries name their successor"),
+                  "This lists which officer roles your groups can have, not who holds them: each group's home page names " \
+                  "its own officers, in fields such as president_reader_id. Enter one role per line, as the field's name " \
+                  "without _reader_id, such as treasurer. If you also keep one reader group for everyone with that role, " \
+                  "add its id, such as president = 216. Branch admins give the roles on their group's pages, and page " \
+                  "tags such as <r:president:reader> show who has them"),
       Setting.new("membership.group_lists", :group_lists, nil, false,
                   "Lists of groups for page tags, one per line as the list's name, in the plural, and the reader group that " \
                   "holds them, such as branches = 202. <r:branches:each> then goes through every group directly below it, " \
