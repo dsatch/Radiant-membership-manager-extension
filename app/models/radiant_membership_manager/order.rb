@@ -9,6 +9,11 @@ module RadiantMembershipManager
   # deleted; marking an order paid cancels the subscription it replaces;
   # orders list newest first.
   #
+  # Changed, as Dean decided on 24 December 2026: however an order comes to
+  # be paid, the member is put in the groups they subscribed to. Before,
+  # that was only for payments online or entered on the order's admin page,
+  # not those from Xero or an order that costs nothing.
+  #
   # paid! marks it paid and sends the donation receipt and products notice.
   # A new order is sent to Xero as an invoice as it's made, as before
   # (XeroInvoicing); one that can't be waits on the Xero page. The
@@ -34,7 +39,8 @@ module RadiantMembershipManager
     before_validation :settle
     validates :amount, presence: true, numericality: true
     validate { OrderPayment.errors(paid_on:, payment_method:).each { |attribute, message| errors.add(attribute, message) } }
-    after_save :cancel_replaced_subscription, if: -> { OrderPayment.just_paid?(paid_on_was: paid_on_before_last_save, paid_on:) && saved_change_to_paid_on? }
+    after_save :cancel_replaced_subscription, if: :just_paid?
+    after_save :give_groups, if: :just_paid?
     before_destroy :check_deletable
     after_create_commit :send_to_xero
 
@@ -97,7 +103,11 @@ module RadiantMembershipManager
       self.paid_on, self.payment_method = OrderPayment.settle(amount:, paid_on:, payment_method:, today: Date.current)
     end
 
+    def just_paid? = saved_change_to_paid_on? && OrderPayment.just_paid?(paid_on_was: paid_on_before_last_save, paid_on:)
     def cancel_replaced_subscription = old_subscription&.cancel!
+
+    # Read afresh, since the subscription here may not know it's paid yet.
+    def give_groups = Subscription.find_by(id: subscription_id)&.apply_groups!
 
     # As the old after_create :create_xero_invoice: only with a Xero
     # connection, and never stopping the order being made.

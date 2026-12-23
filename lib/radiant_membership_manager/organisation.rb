@@ -83,9 +83,12 @@ module RadiantMembershipManager
       Setting.new("membership.group_roles", :group_roles, nil, false,
                   "This lists which officer roles your groups can have, not who holds them: each group's home page names " \
                   "its own officers, in fields such as president_reader_id. Enter one role per line, as the field's name " \
-                  "without _reader_id, such as treasurer. If you also keep one reader group for everyone with that role, " \
-                  "add its id, such as president = 216. Branch admins give the roles on their group's pages, and page " \
-                  "tags such as <r:president:reader> show who has them"),
+                  "without _reader_id, such as treasurer. Branch admins give the roles on their group's pages, and page " \
+                  "tags such as <r:president:reader> show who has them. Adding a group id is optional, and only for a " \
+                  "reader group that collects everyone with that role across all your groups, such as a Presidents " \
+                  "group you send messages to. Enter it as president = 216, where 216 is that Presidents group's id, " \
+                  "not the id of the group the president serves. Anyone given the role on a branch admin page then " \
+                  "joins that group, and leaves it when they no longer have the role in any group"),
       Setting.new("membership.group_lists", :group_lists, nil, false,
                   "Lists of groups for page tags, one per line as the list's name, in the plural, and the reader group that " \
                   "holds them, such as branches = 202. <r:branches:each> then goes through every group directly below it, " \

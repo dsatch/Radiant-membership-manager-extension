@@ -225,6 +225,33 @@ module RadiantMembershipManager
       assert_select "form[action='/admin/readers/xero/sync_payments'] button", "New synchronisation"
     end
 
+    test "a member whose payment comes from Xero gets their groups" do
+      connect
+      settings("membership.members_group_id" => @waikato.root.id.to_s)
+      order = order_for_this_year
+      @ann.update!(group_ids: [])
+      # An old record with a gap in it.
+      order.reader.update_columns(post_line1: nil)
+      @xero.invoices.fetch(order.xero_id).fully_paid_on_date = Date.current
+      @xero.payments << { payment_id: "pay-1", invoice_id: order.xero_id, account_code: "1-1000" }
+      post "/admin/readers/xero/sync_payments"
+      assert order.reload.paid?
+      assert_equal [@waikato.root.id, @waikato.id].sort, order.reader.reload.group_ids.sort
+    end
+
+    test "so does one whose order costs nothing, but not before the subscription begins" do
+      settings("membership.members_group_id" => @waikato.root.id.to_s)
+      @ann.update!(group_ids: [])
+      year = Date.current.year
+      [[year + 1, []], [year, [@waikato.root.id, @waikato.id].sort]].each do |starts, groups|
+        sub = Subscription.new(reader: @ann, begins_on: Date.new(starts, 1, 1), expires_on: Date.new(starts, 12, 31))
+        sub.choices = { level: "0-10", groups: [@waikato.id] }
+        sub.save!
+        assert_equal "NoCharge", Order.create!(subscription: sub).payment_method
+        assert_equal groups, @ann.reload.group_ids.sort, starts
+      end
+    end
+
     test "a sync Xero refuses says so and is left unfinished" do
       connect
       @xero.refuse = "rate limited"

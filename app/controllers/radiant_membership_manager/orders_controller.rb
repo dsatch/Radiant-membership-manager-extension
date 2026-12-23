@@ -83,7 +83,7 @@ module RadiantMembershipManager
         outcome
       end
       if outcome == :pay
-        @subscription.reload.apply_groups!(pricing)
+        @subscription.reload
         tell_office
       elsif outcome == :wrong_amount
         Rails.logger.error("Order #{@order.id}: paid #{result.amount} online, but the order is #{@order.amount}; not marked paid")

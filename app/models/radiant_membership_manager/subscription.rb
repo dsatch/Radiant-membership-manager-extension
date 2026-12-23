@@ -113,7 +113,7 @@ module RadiantMembershipManager
     # The subscription as MemberSubscriptions takes it.
     # Puts the reader in the groups this subscription gives, once it's
     # active, as AppliesSubscriptionGroups did when an order was paid
-    # online: out of the past, non-renewed, resigned and non-members
+    # (Order#give_groups): out of the past, non-renewed, resigned and non-members
     # groups, and into the members group, its subscription groups and its
     # magazine tier's group (ReapplyGroups#apply). Without a members group
     # setting, it adds the subscription's groups alone.
@@ -129,7 +129,9 @@ module RadiantMembershipManager
             else
               reader.group_ids | given
             end
-      reader.update!(group_ids: ids.uniq)
+      # Not checking the rest of the reader's record: a gap in an old one
+      # mustn't stop their payment being recorded.
+      reader.group_ids = ids.uniq
     end
 
     def to_rule

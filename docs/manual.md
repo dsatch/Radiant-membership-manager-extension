@@ -31,7 +31,7 @@ How membership works, for the people who run it: administrators, office staff, g
 | **Reader group** | A list of readers. Groups decide who sees restricted pages, who gets messages, and what a subscription can include. |
 | **Home page of a group** | The page chosen as "Group home page" when editing a group. Its page fields name the group's officers and branch admins. |
 
-**Subscriptions and groups are separate records.** A subscription says what someone paid for. Their groups say what they can see and receive. Paying normally updates the groups, but a subscription running out doesn't ([section 7](#7-how-members-get-into-groups-and-leave-them)).
+**Subscriptions and groups are separate records.** A subscription says what someone paid for. Their groups say what they can see and receive. Paying updates the groups, but a subscription running out doesn't ([section 7](#7-how-members-get-into-groups-and-leave-them)).
 
 ## 2. Who can do what
 
@@ -116,22 +116,24 @@ A subscription's price is the total of:
 | **Online by card** | The member goes to the payment provider and comes back. The order is marked paid at once, their groups are updated and the office is emailed. |
 | **Direct credit or post** | The member prints a form with the bank account. The order stays unpaid until staff record the payment. |
 | **Recorded by staff** | In **Readers → Orders**, enter the paid date and payment method and save. The member's groups are updated. |
-| **Recorded in Xero** | The payment sync marks the order paid. **Groups aren't updated until someone re-applies them** ([section 7](#7-how-members-get-into-groups-and-leave-them)). |
+| **Recorded in Xero** | The payment sync marks the order paid and updates the member's groups. |
 
 Other rules:
 
 - An order is paid online only once, and only if the amount matches. Otherwise it's left for the office to look into.
-- An order that costs nothing is paid straight away as "NoCharge".
+- An order that costs nothing is paid straight away as "NoCharge", and the member gets their groups.
 - An order paid online can't be deleted. Deleting any other order deletes its subscription too.
 - A paid contribution that the member asked to have treated as a donation gets a receipt by email.
 - The office is emailed when a paid order has products to post.
 
 ## 7. How members get into groups, and leave them
 
-**When someone pays** online, or staff save a paid order, and the subscription is running, they are:
+**When an order is paid,** by any route, and its subscription is running, the member is:
 
 - put in the members group, the groups they chose and their magazine group;
 - taken out of the past members, non-renewed, resigned and non-members groups.
+
+**A renewal paid early changes nothing yet,** because next year's subscription hasn't started. If it includes different groups, the member gets them when groups are re-applied in the new year.
 
 **When a subscription runs out, nothing happens by itself.** The person stays in their groups, still sees members' pages and still counts as a current member on the branch admin pages.
 
@@ -144,7 +146,7 @@ Other rules:
 
 It then lists every change. **It also removes anyone who was put in a members' group by hand without a subscription that includes it.** Groups outside the members group are left alone, apart from the status groups above.
 
-Use it after the new year, once most renewals are in, and after a Xero payment sync.
+Use it after the new year, once most renewals are in.
 
 **When someone resigns,** staff put them in the resigned group and take them out of their other groups, because the button leaves resigned readers as they are.
 
@@ -260,7 +262,6 @@ Only administrators can add, change or remove `secretary_reader_id` and `branch_
 - **Payments come back** through the payment sync, run by a button or a weekly scheduled job. An order is marked paid once its invoice is fully paid.
 - **The payment method** comes from the bank account the payment went into, by a setting. Other accounts count as Credit Card.
 - **Account codes** belong to each level, add-on, group levy and product, with a second code for payments in advance.
-- After a sync, re-apply subscription groups so that new members get their groups.
 
 ## 13. Setting up a new organisation
 
@@ -281,7 +282,7 @@ The settings page lists anything that doesn't fit together, such as a surcharge 
 
 | When | What to do |
 |---|---|
-| **Any time** | Record payments, send waiting orders to Xero, run the payment sync, then re-apply groups |
+| **Any time** | Record payments, send waiting orders to Xero, and run the payment sync |
 | **Before renewals** | Check prices for next year |
 | **November** | Send the renewal reminder. It is **not automatic**: someone runs a command on the server, or schedules it. List who would get it first, because sending twice reminds people twice. |
 | **November or December** | Print renewal forms for people who have no real email address or turned off renewal emails, from **Readers → Print Subscriptions** |
@@ -292,7 +293,7 @@ The reminder goes to members whose paid subscription ends this year, except thos
 
 ## 15. Common questions
 
-**Someone paid but can't see members' pages.** Check their order has a paid date and that the subscription is running today. If the payment came through Xero, re-apply subscription groups.
+**Someone paid but can't see members' pages.** Check their order has a paid date and that the subscription is running today. If it's a renewal paid last year, re-apply subscription groups.
 
 **Someone's subscription ended but they still see members' pages.** Groups change only when they're re-applied.
 
