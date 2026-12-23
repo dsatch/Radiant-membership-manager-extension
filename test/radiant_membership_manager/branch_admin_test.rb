@@ -284,6 +284,20 @@ class BranchAdminTest < Minitest::Test
                  Organisation.from_settings(ROLES).group_roles)
   end
 
+  # STNZ's president is named on the group's home page, in no reader group.
+  def test_a_role_with_no_reader_group
+    settings = ORG.merge("membership.group_roles" => "secretary = 219\npresident\n")
+    assert_empty Organisation.errors(settings).select { _1.first == "membership.group_roles" }
+    refute_empty Organisation.errors(settings.merge("membership.group_roles" => "president =")).select { _1.first == "membership.group_roles" }
+    assert_equal({ "secretary" => 219, "president" => nil }, Organisation.from_settings(settings).group_roles)
+
+    rules = BranchAdmin.new(organisation: Organisation.from_settings(settings), group: GROUP)
+    c = rules.update_roles(43, %w[president], page_fields: { "president_reader_id" => "41" })
+    assert_equal [{ "president_reader_id" => "43" }, {}, {}], [c.page_fields, c.join, c.leave]
+    c = rules.update_roles(41, [], page_fields: { "president_reader_id" => "41" })
+    assert_equal [{ "president_reader_id" => nil }, {}, {}], [c.page_fields, c.join, c.leave]
+  end
+
   def test_the_placeholder_domain_is_a_setting
     plain = BranchAdmin.new(organisation: Organisation.from_settings(ORG.merge("membership.placeholder_email_domain" => nil)), group: GROUP)
     assert_includes plain.bcc(plain.readers("index", members)), "1234@nzffa.org.nz"

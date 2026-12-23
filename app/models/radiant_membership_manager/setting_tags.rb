@@ -4,14 +4,17 @@ module RadiantMembershipManager
   # page still shows while the other membership settings are unfinished.
   module SettingTags
     LINE = /^\s*([a-z][a-z0-9_]*)\s*=\s*(\d+)\s*$/
+    # A role needn't have a reader group.
+    ROLE = /^[ \t]*([a-z][a-z0-9_]*)[ \t]*(?:=[ \t]*\d+)?[ \t]*\r?$/
 
     module_function
 
     def definitions
       lists = named("membership.group_lists").reduce({}) { |all, (name, id)| all.merge(list_tags(name, id.to_i)) }
-      named("membership.group_roles").keys.reduce(lists) { |all, role| all.merge(role_tags(role)) }
+      roles.reduce(lists) { |all, role| all.merge(role_tags(role)) }
     end
 
+    def roles = ::Radiant::Config["membership.group_roles"].to_s.scan(ROLE).flatten
     def named(key) = ::Radiant::Config[key].to_s.scan(LINE).to_h
 
     # A group's officer: the reader named by the role's field on the

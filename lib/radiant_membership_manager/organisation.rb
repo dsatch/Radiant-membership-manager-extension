@@ -84,7 +84,7 @@ module RadiantMembershipManager
                   "The roles a group's secretary can give its members on the branch admin pages, one per line as the " \
                   "field on the group's home page (without _reader_id) and the role's reader group, such as " \
                   "president = 216. The page tags show each group's holder, such as <r:president:reader>; the reader " \
-                  "group holds everyone with that role in any group. Include secretary = the secretaries' group to let " \
+                  "group holds everyone with that role in any group. For a role with no reader group, give the field alone, such as treasurer. Include secretary = the secretaries' group to let " \
                   "secretaries name their successor"),
       Setting.new("membership.group_lists", :group_lists, nil, false,
                   "Lists of groups for page tags, one per line as the list's name, in the plural, and the reader group that " \
@@ -232,8 +232,8 @@ module RadiantMembershipManager
         "must be one heading and group id per line, such as indigenous_group_member = 209" unless
           value.lines.map(&:strip).reject(&:empty?).all? { |line| line.match?(/\A[^=]*[^=\s][^=]*=\s*\d+\z/) }
       when :group_roles
-        "must be one field and group id per line, such as newsletter_editor = 214" unless
-          value.lines.map(&:strip).reject(&:empty?).all? { |line| line.match?(/\A[a-z][a-z0-9_]*\s*=\s*\d+\z/) }
+        "must be one field per line, with its group id if it has one, such as newsletter_editor = 214" unless
+          value.lines.map(&:strip).reject(&:empty?).all? { |line| line.match?(/\A[a-z][a-z0-9_]*(\s*=\s*\d+)?\z/) }
       when :group_lists
         "must be one list and group id per line, such as branches = 202" unless
           value.lines.map(&:strip).reject(&:empty?).all? { |line| line.match?(/\A[a-z][a-z0-9_]*\s*=\s*\d+\z/) }
@@ -389,8 +389,13 @@ module RadiantMembershipManager
 
     # The roles secretaries give on the branch admin pages: home page
     # field (without _reader_id) => role group id, such as
-    # "president" => 216.
-    def group_roles = named_groups(:group_roles)
+    # "president" => 216, or nil for a role with no reader group.
+    def group_roles
+      self[:group_roles].to_s.lines.map(&:strip).reject(&:empty?).to_h do |line|
+        field, group_id = line.split("=", 2).map(&:strip)
+        [field, group_id && Integer(group_id, 10)]
+      end
+    end
 
     # The secretaries' reader group. Every organisation has one.
     def secretary_group_id = Integer(self[:secretary_group_id], 10)

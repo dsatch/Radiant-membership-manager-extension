@@ -24,8 +24,8 @@ module RadiantMembershipManager
                 phone mobile notes].freeze
 
     # A role box on the edit page: the home page field (without
-    # _reader_id), the role's reader group, and whether the reader holds
-    # the role in this group.
+    # _reader_id), the role's reader group (nil if it has none), and
+    # whether the reader holds the role in this group.
     Role = Data.define(:field, :group_id, :ticked)
 
     # What saving the role boxes changes: the group's home page fields
@@ -136,13 +136,13 @@ module RadiantMembershipManager
         if ticked.include?(role.field) && !role.ticked
           previous = page_fields[key].to_s.strip
           fields[key] = reader_id.to_s
-          join[reader_id] << role.group_id
-          unless previous.empty? || held_elsewhere?(role.field, previous.to_i, holders)
+          join[reader_id] << role.group_id if role.group_id
+          unless role.group_id.nil? || previous.empty? || held_elsewhere?(role.field, previous.to_i, holders)
             leave[previous.to_i] << role.group_id
           end
         elsif !ticked.include?(role.field) && role.ticked && role.field != "secretary"
           fields[key] = nil
-          leave[reader_id] << role.group_id unless held_elsewhere?(role.field, reader_id, holders)
+          leave[reader_id] << role.group_id unless role.group_id.nil? || held_elsewhere?(role.field, reader_id, holders)
         end
       end
       RoleChanges.new(page_fields: fields, join: join.to_h, leave: leave.to_h)

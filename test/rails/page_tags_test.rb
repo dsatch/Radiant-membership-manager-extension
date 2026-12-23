@@ -71,6 +71,11 @@ module RadiantMembershipManager
       settings("membership.group_roles" => "treasurer = 3")
       assert_not_includes Page.new.tags, "secretary"
       assert_includes Page.new.tags, "treasurer:reader"
+
+      settings("membership.group_roles" => "secretary = 1\r\npresident\r\n  treasurer")
+      set_field(@branch_page, "president_reader_id", @bo.id)
+      assert_equal "Bo", show("#{group}<r:president:reader:forename/></r:group>", page: Page.find(@home.id)), "a role with no reader group"
+      assert_equal "", show("#{group}<r:treasurer:reader:forename/></r:group>", page: Page.find(@home.id))
     end
 
     test "lists of groups, named by the group lists setting" do
