@@ -29,14 +29,22 @@
       <%= label_tag "newsletter_box_#{box.key}", newsletter_box_label(box) %>
     </p>
   <% end %>
-  <% if @roles.any? %>
+  <% if @roles.any? || @current || @branch_admin %>
     <h3><%= mt "branch_admin.roles_heading", group: @group.name %></h3>
     <% @roles.each do |role| %>
       <% held = role.field == "secretary" && role.ticked %>
+      <% closed = role.field == "secretary" && !@by_secretary %>
       <p>
-        <%= check_box_tag "roles[]", role.field, role.ticked, id: "role_#{role.field}", disabled: held %>
+        <%= check_box_tag "roles[]", role.field, role.ticked, id: "role_#{role.field}", disabled: held || closed %>
         <%= label_tag "role_#{role.field}", role.field.humanize %>
-        <% if held %><%= mt "branch_admin.secretary_note" %><% end %>
+        <% if closed %><%= mt "branch_admin.secretary_only" %><% elsif held %><%= mt "branch_admin.secretary_note" %><% end %>
+      </p>
+    <% end %>
+    <% if @current || @branch_admin %>
+      <p>
+        <%= check_box_tag "roles[]", "branch_admin", @branch_admin, id: "role_branch_admin", disabled: !@by_secretary %>
+        <%= label_tag "role_branch_admin", mt("branch_admin.branch_admin") %>
+        <% if !@by_secretary %><%= mt "branch_admin.secretary_only" %><% elsif @member == current_reader %><%= mt "branch_admin.own_access_note" %><% end %>
       </p>
     <% end %>
   <% end %>

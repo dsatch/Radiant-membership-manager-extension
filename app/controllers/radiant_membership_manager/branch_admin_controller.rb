@@ -87,6 +87,8 @@ module RadiantMembershipManager
       @page_fields = BranchGroups.home_page_fields(@group)
       @current = rules.current?(@member.id, members)
       @roles = rules.role_boxes(@member.id, @page_fields, current: @current)
+      @by_secretary = rules.secretary?(current_reader.id, @page_fields)
+      @branch_admin = rules.on_access_list?(@member.id, @page_fields)
       @newsletters = choices.boxes(:branch_admin, @member.group_ids)
     end
 
@@ -108,9 +110,11 @@ module RadiantMembershipManager
     end
 
     def save_roles
-      changes = rules.update_roles(@member.id, ticked(:roles), page_fields: @page_fields, current: @current,
+      changes = rules.update_roles(@member.id, ticked(:roles), page_fields: @page_fields, current: @current, by_secretary: @by_secretary,
                                    holders: BranchGroups.role_holders(@group, @roles.map(&:field)))
-      changes.page_fields.each do |name, value|
+      access = rules.update_access(@member.id, ticked(:roles).include?("branch_admin"), page_fields: @page_fields,
+                                   current: @current, by_secretary: @by_secretary)
+      changes.page_fields.merge(access).each do |name, value|
         ::PageField.find_or_initialize_by(page_id: @group.homepage_id, name:).update!(content: value)
       end
       changes.leave.each { |id, groups| RadiantReader::Membership.where(reader_id: id, group_id: groups).destroy_all }

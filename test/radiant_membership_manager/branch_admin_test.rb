@@ -252,27 +252,27 @@ class BranchAdminTest < Minitest::Test
 
   def test_saving_the_role_boxes
     fields = { "president_reader_id" => "41", "secretary_reader_id" => "46" }
-    c = roles_admin.update_roles(43, %w[president councillor], current: true, page_fields: fields)
+    c = roles_admin.update_roles(43, %w[president councillor], by_secretary: true, current: true, page_fields: fields)
     assert_equal({ "president_reader_id" => "43", "councillor_reader_id" => "43" }, c.page_fields)
     assert_equal({ 43 => [216, 203] }, c.join)
     assert_equal({ 41 => [216] }, c.leave, "the old president leaves the presidents group")
 
-    c = roles_admin.update_roles(43, %w[president], current: true, page_fields: fields, holders: { "president" => [41] })
+    c = roles_admin.update_roles(43, %w[president], by_secretary: true, current: true, page_fields: fields, holders: { "president" => [41] })
     assert_equal({}, c.leave, "unless they're president of another group")
 
-    c = roles_admin.update_roles(41, [], current: true, page_fields: fields)
+    c = roles_admin.update_roles(41, [], by_secretary: true, current: true, page_fields: fields)
     assert_equal [{ "president_reader_id" => nil }, {}, { 41 => [216] }], [c.page_fields, c.join, c.leave]
-    c = roles_admin.update_roles(41, [], current: true, page_fields: fields, holders: { "president" => [41] })
+    c = roles_admin.update_roles(41, [], by_secretary: true, current: true, page_fields: fields, holders: { "president" => [41] })
     assert_equal({}, c.leave)
 
-    c = roles_admin.update_roles(46, [], current: true, page_fields: fields)
+    c = roles_admin.update_roles(46, [], by_secretary: true, current: true, page_fields: fields)
     assert_equal [{}, {}, {}], [c.page_fields, c.join, c.leave], "a secretary can't untick themselves"
-    c = roles_admin.update_roles(43, %w[secretary], current: true, page_fields: fields)
+    c = roles_admin.update_roles(43, %w[secretary], by_secretary: true, current: true, page_fields: fields)
     assert_equal [{ "secretary_reader_id" => "43" }, { 43 => [219] }, { 46 => [219] }], [c.page_fields, c.join, c.leave],
                  "but can name a successor, who then has the pages"
     assert BranchAdmin.allowed?(43, secretary_reader_id: c.page_fields["secretary_reader_id"], access_reader_ids: nil)
 
-    c = roles_admin.update_roles(41, %w[president], current: true, page_fields: fields)
+    c = roles_admin.update_roles(41, %w[president], by_secretary: true, current: true, page_fields: fields)
     assert_equal [{}, {}, {}], [c.page_fields, c.join, c.leave], "nothing changed"
   end
 
@@ -283,12 +283,29 @@ class BranchAdminTest < Minitest::Test
     fields = { "president_reader_id" => "43", "secretary_reader_id" => "46" }
     assert_equal ["president"], roles_admin.role_boxes(43, fields, current: false).map(&:field), "only the role they still hold"
     assert_empty roles_admin.role_boxes(47, fields, current: false)
-    c = roles_admin.update_roles(47, %w[president secretary], page_fields: fields, current: false)
+    c = roles_admin.update_roles(47, %w[president secretary], page_fields: fields, by_secretary: true, current: false)
     assert_equal [{}, {}, {}], [c.page_fields, c.join, c.leave]
-    c = roles_admin.update_roles(43, %w[president secretary], page_fields: fields, current: false)
+    c = roles_admin.update_roles(43, %w[president secretary], page_fields: fields, by_secretary: true, current: false)
     assert_equal [{}, {}, {}], [c.page_fields, c.join, c.leave]
-    c = roles_admin.update_roles(43, [], page_fields: fields, current: false)
+    c = roles_admin.update_roles(43, [], page_fields: fields, by_secretary: true, current: false)
     assert_equal [{ "president_reader_id" => nil }, {}, { 43 => [216] }], [c.page_fields, c.join, c.leave]
+  end
+
+  def test_only_the_secretary_hands_on_the_role_and_names_branch_admins
+    fields = { "secretary_reader_id" => "46", "branch_admin_access_reader_ids" => "3, 9,9,x" }
+    assert roles_admin.secretary?(46, fields)
+    refute roles_admin.secretary?(9, fields)
+    c = roles_admin.update_roles(9, %w[secretary president], page_fields: fields, current: true, by_secretary: false)
+    assert_equal({ "president_reader_id" => "9" }, c.page_fields)
+
+    save = ->(id, ticked, current: true, by_secretary: true) { roles_admin.update_access(id, ticked, page_fields: fields, current:, by_secretary:) }
+    assert_equal({ "branch_admin_access_reader_ids" => "3, 9, 41" }, save[41, true])
+    assert_equal({ "branch_admin_access_reader_ids" => "3" }, save[9, false])
+    assert_equal({ "branch_admin_access_reader_ids" => "3" }, save[9, false, current: false], "a past member can be taken off")
+    [[41, true, { by_secretary: false }], [9, false, { by_secretary: false }], [41, true, { current: false }], [9, true, {}], [41, false, {}]]
+      .each { |id, ticked, how| assert_equal({}, save.call(id, ticked, **how), [id, ticked, how]) }
+    assert roles_admin.on_access_list?(3, fields)
+    refute roles_admin.on_access_list?(46, fields), "the secretary needn't be on it"
   end
 
   def test_the_group_roles_setting_is_checked
@@ -307,9 +324,9 @@ class BranchAdminTest < Minitest::Test
     assert_equal({ "secretary" => 219, "president" => nil }, Organisation.from_settings(settings).group_roles)
 
     rules = BranchAdmin.new(organisation: Organisation.from_settings(settings), group: GROUP)
-    c = rules.update_roles(43, %w[president], current: true, page_fields: { "president_reader_id" => "41" })
+    c = rules.update_roles(43, %w[president], by_secretary: true, current: true, page_fields: { "president_reader_id" => "41" })
     assert_equal [{ "president_reader_id" => "43" }, {}, {}], [c.page_fields, c.join, c.leave]
-    c = rules.update_roles(41, [], current: true, page_fields: { "president_reader_id" => "41" })
+    c = rules.update_roles(41, [], by_secretary: true, current: true, page_fields: { "president_reader_id" => "41" })
     assert_equal [{ "president_reader_id" => nil }, {}, {}], [c.page_fields, c.join, c.leave]
   end
 

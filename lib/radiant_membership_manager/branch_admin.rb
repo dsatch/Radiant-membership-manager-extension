@@ -108,6 +108,29 @@ module RadiantMembershipManager
       LISTS.any? { |list| readers(list, members, on:).any? { |r| r.id == reader_id } }
     end
 
+    # Whether a reader is the group's secretary, who alone, as Dean
+    # decided, hands on that role and says who its other branch admins are.
+    def secretary?(reader_id, page_fields) = page_fields["secretary_reader_id"].to_i == reader_id
+
+    # Whether a reader is on the group's list of branch admins. (Its
+    # secretary is one without being on it.)
+    def on_access_list?(reader_id, page_fields) = access_list(page_fields).include?(reader_id)
+
+    # Saving the branch admin box: the home page field that changes, if
+    # any, by name. by_secretary: whether the group's secretary is saving
+    # it. Only readers in the group now can be added (current).
+    def update_access(reader_id, ticked, page_fields:, current:, by_secretary:)
+      list = access_list(page_fields)
+      return {} if !by_secretary || ticked == list.include?(reader_id) || (ticked && !current)
+
+      { "branch_admin_access_reader_ids" => (ticked ? [*list, reader_id] : list - [reader_id]).join(", ") }
+    end
+
+    def access_list(page_fields)
+      self.class.admin_ids(secretary_reader_id: nil, access_reader_ids: page_fields["branch_admin_access_reader_ids"])
+    end
+    private :access_list
+
     # Whether a reader is in the group now, not only on its past lists.
     def current?(reader_id, members) = readers("index", members).any? { _1.id == reader_id }
 
@@ -136,10 +159,13 @@ module RadiantMembershipManager
     # before, or a reader whose box is unticked, leaves the role's group
     # unless they hold the role in another group. The secretary role can't
     # be unticked, so a group always has a secretary: a secretary hands it
-    # on by ticking it for their successor.
-    def update_roles(reader_id, ticked, page_fields:, current:, holders: {})
+    # on by ticking it for their successor. No other branch admin can
+    # (by_secretary: whether the group's secretary is saving).
+    def update_roles(reader_id, ticked, page_fields:, current:, by_secretary:, holders: {})
       fields, join, leave = {}, Hash.new { |h, k| h[k] = [] }, Hash.new { |h, k| h[k] = [] }
       role_boxes(reader_id, page_fields, current:).each do |role|
+        next if role.field == "secretary" && !by_secretary
+
         key = "#{role.field}_reader_id"
         if ticked.include?(role.field) && !role.ticked
           previous = page_fields[key].to_s.strip

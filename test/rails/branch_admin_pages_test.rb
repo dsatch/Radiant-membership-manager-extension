@@ -203,6 +203,40 @@ module RadiantMembershipManager
       assert_redirected_to "/account", "the home page is a draft"
     end
 
+    test "the secretary names the other branch admins, who can't" do
+      settings("membership.group_roles" => "secretary = #{@secretaries.id}\npresident")
+      sign_in
+      get at("/edit/#{@bo.membership_id}")
+      assert_select "#role_branch_admin:not([checked]):not([disabled])"
+      post at("/update/#{@bo.membership_id}"), params: { reader: {}, roles: ["branch_admin"] }
+      assert_equal @bo.id.to_s, field(@branch_page, "branch_admin_access_reader_ids")
+      post at("/update/#{@cy.membership_id}"), params: { reader: {}, roles: ["branch_admin"] }
+      assert_equal @bo.id.to_s, field(@branch_page, "branch_admin_access_reader_ids"), "not a past member"
+
+      reset!
+      sign_in "bo@example.nz"
+      get at("/edit/#{@bo.membership_id}")
+      assert_select "#role_branch_admin[checked][disabled]"
+      assert_select "#role_secretary[disabled]:not([checked])"
+      assert_select "#role_president:not([disabled])"
+      post at("/update/#{@bo.membership_id}"), params: { reader: {}, roles: %w[secretary president] }
+      post at("/update/#{@noemail.membership_id}"), params: { reader: {}, roles: ["branch_admin"] }
+      assert_equal @ann.id.to_s, field(@branch_page, "secretary_reader_id")
+      assert_equal @bo.id.to_s, field(@branch_page, "president_reader_id")
+      assert_equal @bo.id.to_s, field(@branch_page, "branch_admin_access_reader_ids")
+
+      reset!
+      sign_in
+      get at("/edit/#{@ann.membership_id}")
+      assert_select "p", /tick this to stay one after handing on/
+      post at("/update/#{@bo.membership_id}"), params: { reader: {}, roles: ["president"] }
+      assert field(@branch_page, "branch_admin_access_reader_ids").blank?
+      reset!
+      sign_in "bo@example.nz"
+      get at
+      refused
+    end
+
     test "only current members are given roles" do
       settings("membership.group_roles" => "secretary = #{@secretaries.id}\npresident")
       sign_in
