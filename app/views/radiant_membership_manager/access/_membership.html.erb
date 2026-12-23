@@ -4,7 +4,7 @@
     subscriptions page offers whichever fits: joining, renewing or changing
     a current membership. %>
 <% members_group = RadiantMembershipManager.organisation.members_group_id %>
-<% if @groups_with_access.to_a.any? { |group| [group.id, *group.ancestor_ids].include?(members_group) } %>
+<% if @groups_with_access.to_a.any? { |group| !group.friends? && [group.id, *group.ancestor_ids].include?(members_group) } %>
   <p id="membership_access">
     <%= t "radiant_membership_manager.access.with_membership" %>
     <%= link_to t("radiant_membership_manager.access.link"), RadiantMembershipManager::Engine.routes.url_helpers.subscriptions_path %>

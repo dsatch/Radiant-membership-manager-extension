@@ -25,6 +25,16 @@ module RadiantMembershipManager
            subject: t("radiant_membership_manager.renewal_reminder.subject", short_name: @short_name, count: days))
     end
 
+    # To someone a branch admin has registered as a friend of their group:
+    # who registered them, and a link to choose a password.
+    def friend_registered(reader, group:, by:, organisation: RadiantMembershipManager.organisation)
+      @reader, @group, @by, @short_name = reader, group, by, organisation.short_name
+      @password_url = MemberLinks.password_url(reader)
+      @reset_url = MemberLinks.password_reset_url
+      mail(to: reader.email, from: organisation.sender, reply_to: organisation.reply_to_email,
+           subject: t("radiant_membership_manager.friends.email.subject", group: group.name))
+    end
+
     def donation_receipt(receipt)
       @receipt = receipt
       mail(to: receipt.to, cc: receipt.cc, from: receipt.from, subject: receipt.subject)

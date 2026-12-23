@@ -1,0 +1,20 @@
+<%# A group's friends (GroupFriends): the way to its friends group, or the
+    button to add one. %>
+<% friends = RadiantMembershipManager::GroupFriends.group_for(@group) %>
+<% ft = ->(key, **values) { t("radiant_membership_manager.admin.groups.friends.#{key}", **values) } %>
+<% if @group.friends? && @group.parent %>
+  <div class="box" id="group_friends">
+    <p><%= ft["friends_of"] %> <%= link_to @group.parent.name, admin_group_path(@group.parent) %>. <%= ft["about"] %></p>
+  </div>
+<% elsif friends %>
+  <div class="box" id="group_friends">
+    <h3><%= ft["heading"] %></h3>
+    <p><%= link_to friends.name, admin_group_path(friends) %> (<%= friends.readers.count %>)</p>
+  </div>
+<% elsif RadiantMembershipManager::GroupFriends.offered?(@group) %>
+  <div class="box" id="group_friends">
+    <h3><%= ft["heading"] %></h3>
+    <p><%= ft["about"] %></p>
+    <%= button_to ft["add"], admin_friends_group_path(@group) %>
+  </div>
+<% end %>

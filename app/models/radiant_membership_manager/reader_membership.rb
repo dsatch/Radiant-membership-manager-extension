@@ -4,12 +4,14 @@ module RadiantMembershipManager
   # group shortcuts). The engine includes it in RadiantReader::Reader.
   #
   # Kept as before: a reader has subscriptions and their orders; every
-  # reader needs a first line of address, a city and a postcode; every
   # reader is given the next member number when saved without one, and
   # member numbers are unique; the reader's name is "forename surname",
   # with no double spaces (Xero refuses them), or nil without both.
   #
   # Changed for any organisation:
+  # - A reader needs a first line of address, a city and a postcode only
+  #   where there's a magazine to post (Dean, 24 December 2026). Every
+  #   reader used to.
   # - The member number is membership_id (NZFFA's sites called it
   #   nzffa_membership_id).
   # - Forename, surname and email aren't required twice: the reader gem
@@ -33,7 +35,7 @@ module RadiantMembershipManager
       has_many :subscriptions, class_name: "RadiantMembershipManager::Subscription", foreign_key: :reader_id
       has_many :orders, through: :subscriptions, class_name: "RadiantMembershipManager::Order"
 
-      validates :post_line1, :post_city, :postcode, presence: true
+      validates :post_line1, :post_city, :postcode, presence: true, if: -> { RadiantMembershipManager.organisation.magazine? }
       before_validation :assign_membership_id
       validates :membership_id, uniqueness: true
     end

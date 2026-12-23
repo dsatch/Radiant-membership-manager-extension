@@ -1,0 +1,14 @@
+<% words = "radiant_membership_manager.friends.email" %>
+<p><%= t("#{words}.dear", name: @reader.name) %></p>
+
+<p><%= t("#{words}.registered", by: @by.name, group: @group.name, short_name: @short_name) %></p>
+
+<p><%= t("#{words}.password_html", link: link_to(@password_url, @password_url)) %></p>
+
+<p><%= t("#{words}.expired_html", link: link_to(@reset_url, @reset_url)) %></p>
+
+<p>
+  <%= t("#{words}.thanks") %>
+  <br>
+  <%= t("#{words}.team", short_name: @short_name) %>
+</p>

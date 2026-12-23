@@ -1,6 +1,6 @@
 <% include_stylesheet("admin/reader") %>
 <% content_for :page_css do %>
-  <%= css_for_readers_groups @group.readers %>
+  <style type="text/css"><%= raw css_for_readers_groups(@group.readers) %></style>
 <% end %>
 <div class="clear" style="clear: both; margin-bottom: 52px;"></div>
 <h1><%= t("reader_extension.group_members").titlecase %></h1>

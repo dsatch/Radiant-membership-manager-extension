@@ -42,6 +42,10 @@ RadiantMembershipManager::Engine.routes.draw do
     get "email", to: "branch_admin#email", as: :branch_admin_email
     get "email_past_members", to: "branch_admin#email_past_members", as: :branch_admin_email_past_members
     get "email_last_year_members", to: "branch_admin#email_last_year_members", as: :branch_admin_email_last_year_members
+    # The group's friends, when it has a friends group.
+    get "friends", to: "branch_admin#friends", as: :branch_admin_friends
+    get "email_friends", to: "branch_admin#email_friends", as: :branch_admin_email_friends
+    resources :friends, only: %i[new create destroy], controller: "branch_friends", as: :branch_friends, param: :membership_id
     get "edit/:membership_id", to: "branch_admin#edit", as: :branch_admin_edit
     match "update/:membership_id", to: "branch_admin#update", as: :branch_admin_update, via: %i[post put patch]
     resources :messages, controller: "branch_messages", as: :branch_messages do

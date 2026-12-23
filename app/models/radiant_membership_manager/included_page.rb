@@ -13,12 +13,13 @@ module RadiantMembershipManager
     # ones at or below its home page, or below a page that belongs to it
     # (with the page permissions extension), that the group's members may
     # see. So a page for some other group, such as the committee's, isn't
-    # offered.
-    def offered(group)
+    # offered. friends: the group's friends group, for a message to them:
+    # the pages they may see, in place of the members'.
+    def offered(group, friends: nil)
       parents = ::Page.pluck(:id, :parent_id).to_h
       restrictions = RadiantReader::Permission.where(permitted_type: ::Page.polymorphic_name).pluck(:permitted_id, :group_id)
                                               .each_with_object({}) { |(page, id), all| (all[page] ||= []) << id }
-      tops, member_ids = own_page_ids(group), member_group_ids(group)
+      tops, member_ids = own_page_ids(group), (friends ? [friends.id] : member_group_ids(group))
       ids = parents.keys.select do |id|
         chain = chain(id, parents)
         chain.intersect?(tops) && RadiantReader::Permissions.page_visible?(chain.map { restrictions.fetch(_1, []) }, member_ids)
@@ -26,7 +27,7 @@ module RadiantMembershipManager
       ::Page.where(id: ids, status_id: ::Status[:published].id, virtual: false).reorder(published_at: :desc, id: :desc)
     end
 
-    def find(group, id) = (offered(group).find_by(id:) if id.present?)
+    def find(group, id, friends: nil) = (offered(group, friends:).find_by(id:) if id.present?)
 
     # The page as it goes in the email, or nil if it can't be shown. It's
     # drawn as a visitor who isn't signed in would see it, so nobody's own

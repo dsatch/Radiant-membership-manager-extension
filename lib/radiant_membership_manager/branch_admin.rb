@@ -14,6 +14,9 @@ module RadiantMembershipManager
     # year, and those whose expired last year, less anyone in the group.
     LISTS = %w[index past_members last_year_members].freeze
 
+    # The group's friends (GroupFriends), listed when it has a friends group.
+    FRIENDS = "friends".freeze
+
     # The downloads' columns, as before.
     COLUMNS = %w[nzffa_membership_id name email phone postal_address].freeze
 
@@ -35,11 +38,15 @@ module RadiantMembershipManager
 
     attr_reader :organisation, :group
 
-    # group: the reader group (Groups::Group).
-    def initialize(organisation:, group:)
+    # group: the reader group (Groups::Group). friends_group_id: its
+    # friends group, if it has one.
+    def initialize(organisation:, group:, friends_group_id: nil)
       @organisation = organisation
+      @friends_group_id = friends_group_id
       @group = group
     end
+
+    def lists = @friends_group_id ? [*LISTS, FRIENDS] : LISTS
 
     # Whether a reader may open a group's pages: the reader ids in its
     # home page's branch_admin_access_reader_ids field, separated by
@@ -73,6 +80,7 @@ module RadiantMembershipManager
       when "index" then members.map(&:reader).select { |r| in_group?(r) }
       when "past_members" then past(members) { |expires| expires <= last }
       when "last_year_members" then past(members) { |expires| expires > first && expires <= last }
+      when FRIENDS then members.map(&:reader).select { |r| friend?(r) && !in_group?(r) }
       else raise ArgumentError, "unknown list: #{list}"
       end
     end
@@ -105,7 +113,7 @@ module RadiantMembershipManager
     # Whether a secretary may edit a reader: only readers on one of the
     # group's lists, as decided.
     def editable?(reader_id, members, on: Date.today)
-      LISTS.any? { |list| readers(list, members, on:).any? { |r| r.id == reader_id } }
+      lists.any? { |list| readers(list, members, on:).any? { |r| r.id == reader_id } }
     end
 
     # Whether a reader is the group's secretary, who alone, as Dean
@@ -193,10 +201,13 @@ module RadiantMembershipManager
     private
 
     def in_group?(reader) = reader.group_ids.include?(group.id)
+    def friend?(reader) = !@friends_group_id.nil? && reader.group_ids.include?(@friends_group_id)
 
+    # Not friends, who may have an old subscription they never paid for.
     def past(members)
       members.select do |m|
-        m.subscriptions.any? { |s| s.group_ids.include?(group.id) && yield(s.expires_on) } && !in_group?(m.reader)
+        m.subscriptions.any? { |s| s.group_ids.include?(group.id) && yield(s.expires_on) } &&
+          !in_group?(m.reader) && !friend?(m.reader)
       end.map(&:reader)
     end
 

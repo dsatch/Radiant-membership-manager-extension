@@ -11,9 +11,12 @@ module RadiantMembershipManager
     def index = list("index")
     def past_members = list("past_members")
     def last_year_members = list("last_year_members")
+    def friends = list("friends")
     def email = addresses("index")
     def email_past_members = addresses("past_members")
     def email_last_year_members = addresses("last_year_members")
+
+    def email_friends = addresses("friends")
 
     def edit
       find_member
@@ -47,6 +50,8 @@ module RadiantMembershipManager
     private
 
     def list(name)
+      raise ActiveRecord::RecordNotFound unless rules.lists.include?(name)
+
       @list = name
       @readers = rules.sorted(rules.readers(name, members, on: Date.current))
       respond_to do |format|
@@ -70,6 +75,8 @@ module RadiantMembershipManager
     end
 
     def addresses(name)
+      raise ActiveRecord::RecordNotFound unless rules.lists.include?(name)
+
       @list = name
       @addresses = rules.bcc(rules.emailable(name, members, admin_ids: BranchGroups.admin_ids(@group), on: Date.current))
       render :email
@@ -84,6 +91,7 @@ module RadiantMembershipManager
     end
 
     def find_boxes
+      @friend = rules.readers("friends", members).any? { _1.id == @member.id }
       @page_fields = BranchGroups.home_page_fields(@group)
       @current = rules.current?(@member.id, members)
       @roles = rules.role_boxes(@member.id, @page_fields, current: @current)

@@ -36,6 +36,8 @@ module RadiantMembershipManager
     # - The routes go ahead of Radiant's, mounted at the root from here.
     # - Its settings and admin pages are added to the reader's admin
     #   (RadiantReader::Regions and the Readers tab).
+    # - RadiantReader::Membership keeps a reader from being both a friend and
+    #   a member of a group (GroupFriends).
     # - RadiantReader::Message gains the messages branch admins write
     #   (BranchMessage), and their groups are on the account page.
     # - Page gains the membership tags (PageTags), and isn't cached once a
@@ -82,6 +84,7 @@ module RadiantMembershipManager
       unless RadiantReader::Reader < RadiantMembershipManager::ReaderMembership
         RadiantReader::Reader.include(RadiantMembershipManager::ReaderMembership)
       end
+      RadiantReader::Membership.include(GroupFriends::Memberships) unless RadiantReader::Membership < GroupFriends::Memberships
       RadiantReader::Message.prepend(BranchMessage) unless RadiantReader::Message < BranchMessage
       ::Page.include(PageTags) unless ::Page < PageTags
       ::Page.prepend(PageTags::Caching) unless ::Page < PageTags::Caching
@@ -112,6 +115,8 @@ module RadiantMembershipManager
       # members, in place of the reader extension's boxes, which list every
       # page and every reader.
       [:group, :show, :main, "radiant_membership_manager/admin/groups/existing_pages", {}],
+      # Its friends group, or the button to add one.
+      [:group, :show, :main, "radiant_membership_manager/admin/groups/friends", {}],
       [:group, :show, :main, "radiant_membership_manager/admin/groups/members", {}]
     ].freeze
 
@@ -139,6 +144,8 @@ module RadiantMembershipManager
       controller = RadiantReader::Admin::ReaderConfigurationController
       controller.helper(RadiantMembershipManager::Admin::SettingsHelper)
       controller.prepend(RadiantMembershipManager::Admin::SetupTablesUpdate) unless controller < RadiantMembershipManager::Admin::SetupTablesUpdate
+      readers = RadiantReader::Admin::ReadersController
+      readers.prepend(RadiantMembershipManager::Admin::FriendTicks) unless readers < RadiantMembershipManager::Admin::FriendTicks
       groups = RadiantReader::Admin::GroupsController
       groups.prepend(RadiantMembershipManager::Admin::GroupLevyUpdate) unless groups < RadiantMembershipManager::Admin::GroupLevyUpdate
     end

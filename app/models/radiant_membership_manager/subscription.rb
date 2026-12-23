@@ -54,6 +54,9 @@ module RadiantMembershipManager
       paid.where(reader_id: reader.id, begins_on: Date.new(year, 1, 1).., expires_on: Date.new(year, 12, 31)..).newest_first.first
     end
 
+    # Whether anyone has ever paid for a subscription.
+    def self.any_paid? = joins(:order).where.not(orders: { paid_on: nil }).exists?
+
     def self.most_recent_subscription_for(reader) = where(reader_id: reader.id, cancelled_on: nil).newest_first.first
     def self.active_subscription_for(reader, on = Date.current) = active(on).where(reader_id: reader.id).newest_first.first
 
@@ -127,7 +130,7 @@ module RadiantMembershipManager
               ReapplyGroups.new(organisation:, groups: pricing.tree, magazine_group_ids: pricing.magazine&.magazine_group_ids || [])
                            .apply(reader.group_ids, given)
             else
-              reader.group_ids | given
+              (reader.group_ids - pricing.tree.friends_ids(given)) | given
             end
       # Not checking the rest of the reader's record: a gap in an old one
       # mustn't stop their payment being recorded.

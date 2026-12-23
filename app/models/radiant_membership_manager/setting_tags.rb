@@ -51,7 +51,7 @@ module RadiantMembershipManager
       tags = { list => :expand.to_proc,
                "#{list}:each" => lambda { |tag|
                  order = RadiantReader::Tags.order(tag, RadiantReader::Group.column_names, "name", "asc")
-                 groups = RadiantReader::Group.find_by(id: parent_id)&.children || RadiantReader::Group.none
+                 groups = RadiantReader::Group.find_by(id: parent_id)&.children&.where(friends: false) || RadiantReader::Group.none
                  groups.reorder(Arel.sql(order)).map { |group|
                    tag.locals.public_send(:"#{kept}=", group)
                    tag.expand

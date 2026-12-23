@@ -45,10 +45,21 @@ module RadiantMembershipManager
     # The non-members group is NZFFA's small-scale forest grower
     # newsletter (255), which the old code took members out of, as Dean
     # decided.
+    #
+    # They stop being a friend of any group they've joined.
     def apply(group_ids, subscription_group_ids)
       status = [organisation.past_members_group_id, organisation.non_renewed_members_group_id, organisation.resigned_group_id,
                 organisation.non_members_group_id].compact
-      (group_ids - status) | [organisation.members_group_id, *subscription_group_ids]
+      given = [organisation.members_group_id, *subscription_group_ids]
+      (group_ids - status - groups.friends_ids(given)) | given
+    end
+
+    # The friends groups a reader can't be in: those of the groups they're
+    # in, and of any a paid subscription has given them, since a past
+    # member isn't a friend.
+    def ended_friendships(group_ids, subscriptions, on:)
+      paid = subscriptions.select { |s| s.paid? && s.begins_on <= on }
+      groups.friends_ids([*group_ids, *(organisation.members_group_id if paid.any?), *paid.flat_map(&:group_ids)].uniq)
     end
 
     # A reader's groups with their subscription's taken away, and into the
@@ -73,6 +84,7 @@ module RadiantMembershipManager
         next [m.reader.id, before] if resigned?(before)
         ids = remove(before, ever_paid: m.subscriptions.any?(&:paid?))
         ids = apply(ids, m.active_subscription.group_ids) if m.active_subscription
+        ids -= ended_friendships(ids, m.subscriptions, on:)
         removed, added = before - ids, ids - before
         log << "Removed #{removed.inspect} from reader_id: #{m.reader.id}\n" unless removed.empty?
         log << "Added #{added.inspect} to reader_id: #{m.reader.id}\n" if added.any?

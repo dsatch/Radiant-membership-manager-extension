@@ -53,3 +53,8 @@
     <%= link_to mt("branch_admin.back"), branch_admin_path(@group) %>
   </p>
 <% end %>
+<% if @friend %>
+  <h3><%= mt "friends.remove_heading", group: @group.name %></h3>
+  <p><%= mt "friends.remove_about" %></p>
+  <%= button_to mt("friends.remove"), branch_friend_path(@group, @member.membership_id), method: :delete, id: "remove_friend" %>
+<% end %>

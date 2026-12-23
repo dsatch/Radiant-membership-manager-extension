@@ -1,0 +1,30 @@
+<%= render "radiant_membership_manager/branch_admin/parts" %>
+<h2><%= mt "friends.register_heading", group: @group.name %></h2>
+<p><%= mt "friends.register_about" %></p>
+<%= form_for :reader, url: branch_friends_path(@group) do |f| %>
+  <%= error_messages_for :reader, object: @friend %>
+  <% required = %i[forename surname email] %>
+  <% required += %i[post_line1 post_city postcode] if organisation.magazine? %>
+  <% field = lambda do |name, kind = :text_field| %>
+    <p>
+      <%= f.label name, mt("branch_admin.fields.#{name}"), class: (:required if required.include?(name)) %>
+      <br>
+      <%= f.public_send(kind, name, value: @friend.public_send(name)) %>
+    </p>
+  <% end %>
+  <% %i[forename surname].each { |name| field.(name) } %>
+  <% field.(:email, :email_field) %>
+  <% %i[phone mobile].each { |name| field.(name) } %>
+  <h3><%= mt "reader_form.postal_address" %></h3>
+  <% %i[post_line1 post_line2 post_city post_province post_country postcode].each { |name| field.(name) } %>
+  <% if organisation.newsletter_group_id %>
+    <p>
+      <%= check_box_tag "newsletter", "1", @newsletter, id: "newsletter" %>
+      <%= label_tag "newsletter", mt("friends.newsletter") %>
+    </p>
+  <% end %>
+  <p>
+    <%= f.submit mt("friends.register") %>
+    <%= link_to mt("friends.back"), branch_admin_friends_path(@group) %>
+  </p>
+<% end %>

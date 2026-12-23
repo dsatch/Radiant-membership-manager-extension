@@ -19,9 +19,16 @@ module RadiantMembershipManager
       def parent_id = ancestor_ids.last
     end
 
-    def initialize(groups = [])
+    # friends: a group's id => the id of its friends group. Friends groups
+    # are below the groups they belong to, but aren't in the tree: they're
+    # no part of a subscription, and don't make their group a heading.
+    def initialize(groups = [], friends: {})
       @groups = groups.to_a
+      @friends = friends.freeze
     end
+
+    # The friends groups of the groups given.
+    def friends_ids(group_ids) = @friends.values_at(*group_ids).compact
 
     def each(&) = @groups.each(&)
 

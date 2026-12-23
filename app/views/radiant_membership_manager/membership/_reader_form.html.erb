@@ -47,7 +47,7 @@
   </p>
   <h3><%= mt "reader_form.postal_address" %></h3>
   <p>
-    <%= f.label :post_line1, mt("reader_form.post_line1"), class: :required %>
+    <%= f.label :post_line1, mt("reader_form.post_line1"), class: (:required if organisation.magazine?) %>
     <br>
     <%= f.text_field :post_line1 %>
   </p>
@@ -57,7 +57,7 @@
     <%= f.text_field :post_line2 %>
   </p>
   <p>
-    <%= f.label :post_city, mt("reader_form.post_city"), class: :required %>
+    <%= f.label :post_city, mt("reader_form.post_city"), class: (:required if organisation.magazine?) %>
     <br>
     <%= f.text_field :post_city %>
   </p>
@@ -72,7 +72,7 @@
     <%= f.text_field :post_country %>
   </p>
   <p>
-    <%= f.label :postcode, mt("reader_form.postcode"), class: :required %>
+    <%= f.label :postcode, mt("reader_form.postcode"), class: (:required if organisation.magazine?) %>
     <br>
     <%= f.text_field :postcode %>
   </p>

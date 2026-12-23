@@ -152,9 +152,12 @@ module RadiantMembershipManager
       assert_nil OrderLine.new(particular: "Admin levy").quantity
     end
 
-    test "readers need an address, and get the next member number" do
+    test "readers need an address where there's a magazine, and get the next member number" do
       bare = RadiantReader::Reader.new(forename: "Bo", surname: "Bare", email: "bo@example.nz",
                                        password: "password1", password_confirmation: "password1")
+      Radiant::Config["membership.features.magazine?"] = "false"
+      assert bare.valid?, bare.errors.full_messages.to_sentence
+      Radiant::Config["membership.features.magazine?"] = "true"
       refute bare.valid?
       %i[post_line1 post_city postcode].each { |field| assert bare.errors.added?(field, :blank), field.to_s }
       # The reader gem's own checks aren't doubled.

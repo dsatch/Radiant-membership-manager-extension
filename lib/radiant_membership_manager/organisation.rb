@@ -119,6 +119,10 @@ module RadiantMembershipManager
                   "registration page. Blank: no link"),
       Setting.new("membership.features.subscription_on_details?", :boolean, "true", true,
                   "The member's details page shows their subscription, with its options and tax invoices. Off: contact details only"),
+      Setting.new("membership.features.group_friends?", :boolean, "false", true,
+                  "Groups can have friends: people who are registered but haven't joined, in a friends group below the group " \
+                  "itself. Add one from a group's page. Its branch admins can then register friends, message them and remove " \
+                  "them. Friends who join the group stop being friends"),
       Setting.new("membership.xero.invoices_since", :date, nil, false,
                   "The first day whose orders are sent to Xero as invoices, such as 2020-01-01. Blank: every order"),
       Setting.new("membership.xero.payment_methods", :payment_methods, nil, false,
@@ -152,7 +156,7 @@ module RadiantMembershipManager
       Setting.new("membership.donations.signature_url", :url, nil, false, "An image of the signature for donation receipts")
     ].freeze
 
-    FEATURES = %i[levels main_group magazine donations subscription_on_details].freeze
+    FEATURES = %i[levels main_group magazine donations subscription_on_details group_friends].freeze
     # What the direct-credit line can fill in.
     DIRECT_CREDIT_NAMES = %w[account member_id_label].freeze
     MAGAZINE_PRICING = %w[flat tier optional].freeze

@@ -1,15 +1,19 @@
 <%= render "radiant_membership_manager/branch_admin/parts" %>
 <h2><%= @group.name %> <%= mt "branch_admin.lists.#{@list}" %></h2>
-<%= link_to_unless @list == "index", mt("branch_admin.lists.index"), branch_admin_path(@group) %>
-<br>
-<%= link_to_unless @list == "past_members", mt("branch_admin.lists.past_members"), branch_admin_past_members_path(@group) %>
-<br>
-<%= link_to_unless @list == "last_year_members", mt("branch_admin.lists.last_year_members"), branch_admin_last_year_members_path(@group) %>
-<br>
+<% paths = { "index" => branch_admin_path(@group), "past_members" => branch_admin_past_members_path(@group),
+             "last_year_members" => branch_admin_last_year_members_path(@group), "friends" => branch_admin_friends_path(@group) } %>
+<% rules.lists.each do |list| %>
+  <%= link_to_unless @list == list, mt("branch_admin.lists.#{list}"), paths.fetch(list) %>
+  <br>
+<% end %>
 <p>
   <%= link_to mt("branch_messages.new"), new_branch_message_path(@group, list: @list) %>
   |
   <%= link_to mt("branch_messages.heading"), branch_messages_path(@group) %>
+  <% if rules.lists.include?("friends") %>
+    |
+    <%= link_to mt("friends.register"), new_branch_friend_path(@group) %>
+  <% end %>
 </p>
 <%= link_to mt("branch_admin.email.index"), branch_admin_email_path(@group) %>
 <br>
@@ -17,6 +21,10 @@
 <br>
 <%= link_to mt("branch_admin.email.last_year_members"), branch_admin_email_last_year_members_path(@group) %>
 <br>
+<% if rules.lists.include?("friends") %>
+  <%= link_to mt("branch_admin.email.friends"), branch_admin_email_friends_path(@group) %>
+  <br>
+<% end %>
 <p>
   <%= mt "branch_admin.download_as" %>
   <%= link_to mt("branch_admin.csv"), url_for(format: :csv) %>

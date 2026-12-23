@@ -13,8 +13,9 @@ module RadiantMembershipManager
     private
 
     def organisation = RadiantMembershipManager.organisation
-    def rules = @rules ||= BranchAdmin.new(organisation:, group: @group)
-    def members = @members ||= BranchGroups.members(@group)
+    def rules = @rules ||= BranchAdmin.new(organisation:, group: @group, friends_group_id: friends_group&.id)
+    def friends_group = defined?(@friends_group) ? @friends_group : @friends_group = GroupFriends.shown_for(@group)
+    def members = @members ||= BranchGroups.members(@group, friends: friends_group)
     def mt(key, **values) = t("radiant_membership_manager.#{key}", **organisation.interpolations, **values)
 
     def require_branch_admin

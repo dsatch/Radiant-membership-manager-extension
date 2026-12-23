@@ -130,10 +130,13 @@ module RadiantMembershipManager
       # reader's subscription groups taken away and, with an active
       # subscription, given back, and the non-renewed members group
       # rebuilt, answered with the log as plain text, as before. Saved all
-      # or nothing. Needs the members group setting, as the button does.
+      # or nothing. Needs the members group setting and a subscription that
+      # has been paid for, as the button does: without any, it would only
+      # take out members put in their groups by hand (Dean, 24 December
+      # 2026).
       def reapply_subscription_groups
         organisation = pricing.organisation
-        return head(:not_found) unless organisation.members_group_id
+        return head(:not_found) unless organisation.members_group_id && Subscription.any_paid?
 
         result = ReapplyGroups.new(organisation:, groups: pricing.tree,
                                    magazine_group_ids: pricing.magazine&.magazine_group_ids || [])

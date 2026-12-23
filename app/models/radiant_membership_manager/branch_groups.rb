@@ -9,7 +9,7 @@ module RadiantMembershipManager
 
     # Fix: a group with no home page can't be opened. The old check failed.
     def allowed?(group, reader)
-      return false unless reader && group.homepage
+      return false unless reader && group.homepage && !group.friends?
 
       allowed_by?(home_page_fields(group), reader)
     end
@@ -18,24 +18,24 @@ module RadiantMembershipManager
     # choose (below the members group, none below it) with a home page.
     def branch?(group)
       members = ::Radiant::Config["membership.members_group_id"].to_s.strip
-      group.homepage_id.present? && !members.empty? && group.ancestor_ids.map(&:to_s).include?(members) && group.children.none?
+      group.homepage_id.present? && !members.empty? && group.ancestor_ids.map(&:to_s).include?(members) && !group.friends? && group.children.where(friends: false).none?
     end
 
     # The groups a reader administers, in the groups' order.
     def administered_by(reader)
       fields = ::PageField.where(name: ACCESS_FIELDS).where.not(content: [nil, ""]).group_by(&:page_id)
       pages = fields.select { |_, list| allowed_by?(list.to_h { [_1.name, _1.content] }, reader) }.keys
-      RadiantReader::Group.where(homepage_id: pages).to_a
+      RadiantReader::Group.where(homepage_id: pages, friends: false).to_a
     end
 
     # The group's home page's fields, name => content.
     def home_page_fields(group) = ::PageField.where(page_id: group.homepage_id).to_h { [_1.name, _1.content] }
 
-    # Everyone who could be on one of the group's lists: its readers, and
-    # those with a subscription that included it.
-    def members(group, on: Date.current)
+    # Everyone who could be on one of the group's lists: its readers, its
+    # friends, and those with a subscription that included it.
+    def members(group, friends: nil, on: Date.current)
       past = Subscription.where(id: GroupSubscription.where(group_id: group.id).select(:subscription_id)).select(:reader_id)
-      readers = RadiantReader::Reader.in_any_group([group]).or(RadiantReader::Reader.where(id: past))
+      readers = RadiantReader::Reader.in_any_group([group, *friends]).or(RadiantReader::Reader.where(id: past))
       ReportData.members(on:, readers:)
     end
 

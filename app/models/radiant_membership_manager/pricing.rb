@@ -18,9 +18,15 @@ module RadiantMembershipManager
       @organisation = organisation
     end
 
-    # The reader groups, as the rules' tree.
+    # The reader groups, as the rules' tree, without the friends groups or
+    # anything below them (GroupFriends).
     def tree
-      @tree ||= Groups.new(RadiantReader::Group.all.map { Groups::Group.new(id: _1.id, name: _1.name, ancestry: _1.ancestry, position: _1.position.to_i) })
+      @tree ||= begin
+        friends, groups = RadiantReader::Group.all.partition(&:friends?)
+        groups.reject! { |group| group.ancestor_ids.intersect?(friends.map(&:id)) }
+        Groups.new(groups.map { Groups::Group.new(id: _1.id, name: _1.name, ancestry: _1.ancestry, position: _1.position.to_i) },
+                   friends: friends.select(&:parent_id).to_h { [_1.parent_id, _1.id] })
+      end
     end
 
     def magazine

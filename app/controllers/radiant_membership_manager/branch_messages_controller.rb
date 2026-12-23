@@ -25,7 +25,7 @@ module RadiantMembershipManager
     end
 
     def new
-      list = BranchAdmin::LISTS.find { _1 == params[:list] } || "index"
+      list = rules.lists.find { _1 == params[:list] } || "index"
       @message = RadiantReader::Message.new(branch_list: list)
     end
 
@@ -63,7 +63,7 @@ module RadiantMembershipManager
         return refuse("all_failed")
       end
 
-      @message.reader_message_deliveries.create!(target_group_ids: @message.for_past_members? ? [] : [@group.id])
+      @message.reader_message_deliveries.create!(target_group_ids: @message.outside_group? ? [] : [@group.id])
       flash[:notice] = mt("branch_messages.sent", count: readers.size - failures.size)
       if failures.any?
         flash[:error] = mt("branch_messages.some_failed", count: failures.size,
@@ -78,8 +78,20 @@ module RadiantMembershipManager
     def drafts = messages.where(sent_at: nil, branch_author_id: current_reader.id)
     def sent = messages.where.not(sent_at: nil).reorder(sent_at: :desc).includes(:branch_author)
 
-    # The group's pages a message can include.
-    def pages = @pages ||= IncludedPage.offered(@group).to_a
+    # The group's pages a message can include, as [label, id]. Where the
+    # group has friends, the label says when they or members can't see one.
+    def pages
+      @pages ||= begin
+        for_members = IncludedPage.offered(@group).to_a
+        for_friends = friends_group ? IncludedPage.offered(@group, friends: friends_group).to_a : for_members
+        (for_members | for_friends).map do |page|
+          only = if !for_friends.include?(page) then mt("branch_messages.members_only")
+                 elsif !for_members.include?(page) then mt("branch_messages.friends_only")
+                 end
+          ["#{page.title} (#{page.path})#{" - #{only}" if only}", page.id]
+        end
+      end
+    end
 
     def find_message = @message = drafts.or(messages.where.not(sent_at: nil)).find(params[:id])
 
@@ -93,6 +105,8 @@ module RadiantMembershipManager
     # Nobody without a real email address; and nobody at all when that
     # leaves no one from the list.
     def recipients(list)
+      return [] unless rules.lists.include?(list)
+
       (@recipients ||= {})[list] ||= begin
         admin_ids = BranchGroups.admin_ids(@group)
         listed = with_real_addresses(rules.emailable(list, members, admin_ids:, on: Date.current).map(&:id))

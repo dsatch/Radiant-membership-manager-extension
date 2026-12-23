@@ -429,7 +429,10 @@ module RadiantMembershipManager
           "    - options = options_for_select(chosen_in_form_order(f.object.chosen_group_ids).map { |id| [group_name(id), id] }, f.object.main_group_id)\n"],
          ["f.select :main_branch_id", "f.select :main_group_id"], *MAGAZINE_AND_CONTRIBUTION]
       in [:stnz, "membership/_reader_form.html.haml"]
-        [["  %p\n    -if @reader.new_record?\n      =f.submit 'Signup'", "#{BOXES}  %p\n    -if @reader.new_record?\n      =f.submit 'Signup'"]]
+        [["  %p\n    -if @reader.new_record?\n      =f.submit 'Signup'", "#{BOXES}  %p\n    -if @reader.new_record?\n      =f.submit 'Signup'"],
+         # An address is needed only where there's a magazine (Dean, 24 December 2026).
+         ["'Address', :class => :required", "'Address'"], ["'Town or City', :class => :required", "'Town or City'"],
+         ['"Postcode", :class => :required', '"Postcode"']]
       in [:nzffa, "membership/_reader_form.html.haml"]
         [[/  %h3 Email Newsletters\n.*?(?=  %p\n    -if @reader.new_record\?)/m, BOXES]]
       in [:nzffa, "membership/details.html.haml"]

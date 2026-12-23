@@ -43,9 +43,13 @@
     <fieldset id="reapply_subscription_groups">
       <h3><%= rt["heading"] %></h3>
       <p><%= rt["about"] %></p>
+      <% if RadiantMembershipManager::Subscription.any_paid? %>
       <p><%= rt["slow"] %></p>
       <%= button_to rt["button"], reapply_subscription_groups_admin_subscriptions_path, method: :post,
                     style: "background-color: red; color: white; padding: 5px 15px; font-size: 110%; font-weight: bold" %>
+      <% else %>
+        <p id="reapply_not_yet"><%= rt["not_yet"] %></p>
+      <% end %>
     </fieldset>
   <% end %>
 </div>

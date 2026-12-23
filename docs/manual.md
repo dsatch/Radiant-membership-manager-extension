@@ -28,6 +28,7 @@ How membership works, for the people who run it: administrators, office staff, g
 | **Member** | A reader with an active subscription: paid, not cancelled, and running today. |
 | **Subscription** | What a member chose for a period, usually to 31 December: a level, groups, add-ons, the magazine. |
 | **Order** | What a subscription costs, line by line, and when and how it was paid. A subscription is paid when its order has a paid date. |
+| **Friend** | Someone registered as a friend of a group they haven't joined yet. Only if group friends are switched on. |
 | **Reader group** | A list of readers. Groups decide who sees restricted pages, who gets messages, and what a subscription can include. |
 | **Home page of a group** | The page chosen as "Group home page" when editing a group. Its page fields name the group's officers and branch admins. |
 
@@ -39,7 +40,7 @@ How membership works, for the people who run it: administrators, office staff, g
 |---|---|---|
 | **Administrator** | Radiant's admin, under Readers | Everything here: settings, readers, groups, subscriptions, orders, products, reports, Xero |
 | **Group's secretary** | The group's branch admin pages | Everything a branch admin can, plus choosing the other branch admins and handing on the role |
-| **Branch admin** | The group's branch admin pages | See, download and message the group's members, change their contact details, and give officer roles other than secretary |
+| **Branch admin** | The group's branch admin pages | See, download and message the group's members, change their contact details, and give officer roles other than secretary. Register and remove the group's friends |
 | **Member** | Their account page | Change their own details and email address, and buy, renew, change and print their subscription |
 
 A reader in the **secretaries group** (`membership.secretary_group_id`) can also register new people while signed in. The new person's account is active straight away. Anyone else who is signed in and opens the registration page is sent to update their own details.
@@ -73,9 +74,19 @@ The last five go **outside** the members group.
 
 The magazine's delivery groups are the exception: they follow from the magazine choice.
 
+### Friends groups
+
+With **Group friends** switched on, a group can have a friends group below it, such as *North Friends*. It's for people who are interested but haven't joined. To add one, an administrator opens the group's page and presses **Add a friends group**. It can be renamed.
+
+- **It doesn't make its group a heading.** Members can still choose North, and never see North Friends as a choice.
+- **Someone is a friend of a group or a member of it, never both.** Joining ends the friendship, whether they pay for a subscription or an administrator puts them in the group.
+- **A past member can't be a friend again.** Once their subscription has ended they're a past member, and are messaged as one.
+- **It goes by group.** A member of North can be a friend of South.
+- **Being a friend gives no access to members' pages.** To let friends see a restricted page, add the friends group to it, and to any restricted page above it.
+
 ## 4. Joining, renewing and changing
 
-**Registering** (`/membership/register`) makes an account, not a membership. The person gets an email to activate it, and a member number. The newsletter and non-members boxes are shown, ticked, if those groups are set.
+**Registering** (`/membership/register`) makes an account, not a membership. The person gets an email to activate it, and a member number. The newsletter and non-members boxes are shown, ticked, if those groups are set. A postal address is needed only if the organisation has a magazine.
 
 **Buying a subscription** (`/subscriptions`) runs from today to 31 December. Someone with a running subscription can't buy another; they renew or change it.
 
@@ -131,7 +142,7 @@ Other rules:
 **When an order is paid,** by any route, and its subscription is running, the member is:
 
 - put in the members group, the groups they chose and their magazine group;
-- taken out of the past members, non-renewed, resigned and non-members groups.
+- taken out of the past members, non-renewed, resigned and non-members groups, and the friends of any group they joined.
 
 **A renewal paid early changes nothing yet,** because next year's subscription hasn't started. If it includes different groups, the member gets them when groups are re-applied in the new year.
 
@@ -144,9 +155,13 @@ Other rules:
 3. if they have an active subscription, puts them back in the right groups and out of the status groups;
 4. rebuilds the non-renewed members group.
 
+Friends stay friends, unless they've joined the group or are past members of it.
+
 It then lists every change. **It also removes anyone who was put in a members' group by hand without a subscription that includes it.** Groups outside the members group are left alone, apart from the status groups above.
 
 Use it after the new year, once most renewals are in.
+
+**The button is hidden until someone has paid for a subscription.** Without subscriptions, it would only empty the groups. Once the first one is paid it appears, so if your members were put in their groups by hand, **don't press it until they all have subscriptions.**
 
 **When someone resigns,** staff put them in the resigned group and take them out of their other groups, because the button leaves resigned readers as they are.
 
@@ -186,6 +201,7 @@ Their pages are at `/branch_admin/` followed by the group's id, and are linked f
 | **Current members** | Everyone in the reader group now |
 | **Past members** | Anyone whose subscription included the group and ended by the end of last year, and who isn't in the group now |
 | **Last year's members** | The same, for subscriptions that ended last year |
+| **Friends** | The group's friends, if it has a friends group |
 
 Each list can be downloaded, and its email addresses copied.
 
@@ -198,6 +214,14 @@ Under **Edit**, for anyone on those lists: name, postal address, phones, notes a
 | President, treasurer and other officers | Yes | Yes |
 | Secretary | Yes | No |
 | Branch admin | Yes | No |
+
+### Friends
+
+**Register a friend** makes an account for someone new. They're active straight away, are put in the group's friends, and get an email with a link to choose their password. The box "They've agreed to receive newsletters" is ticked to start with; untick it if they haven't.
+
+- **Someone already registered can't be added this way.** An administrator ticks the friends group on their page in Readers.
+- **To remove a friend,** open **Edit** beside them and press **Remove from friends**. Their account stays. Only an administrator can add them back.
+- **Friends can't be given roles.**
 
 ### Handing on the secretary role
 
@@ -229,11 +253,11 @@ Only administrators can add, change or remove `secretary_reader_id` and `branch_
 - current members and non-renewed members;
 - those who haven't turned off renewal emails or already paid for next year.
 
-**Branch admins** message their own group's current, past or last year's members:
+**Branch admins** message their own group's current, past or last year's members, or its friends:
 
-- With a newsletter group set, only people in it get the message. The group's branch admins always do.
+- With a newsletter group set, only people in it get the message. The group's branch admins always do. Without one, it goes to everyone on the list.
 - Replies go to the branch admin who sent it.
-- A message can include one of the group's pages, such as a newsletter. It's sent as a visitor who isn't signed in would see it.
+- A message can include one of the group's pages, such as a newsletter. It's sent as a visitor who isn't signed in would see it. A message to friends can't include a page that only members can see.
 - Each message is sent once.
 
 **People without an email address** are given a made-up one at the placeholder domain, such as `1234@example.org`. They're left out of branch emails and renewal reminders, and their renewal forms are printed instead.
@@ -269,7 +293,7 @@ Settings are under **Readers → Settings**, in the Membership administration se
 
 1. **Organisation:** name, website, email addresses, postal address, and what member numbers are called.
 2. **Groups:** make the members group and the groups below it, then the secretaries, newsletter, non-members, past members, non-renewed and resigned groups. Enter their ids in the settings.
-3. **Features:** switch on only what you need: levels, main groups, magazine, donations.
+3. **Features:** switch on only what you need: levels, main groups, magazine, donations, group friends.
 4. **Prices:** levels and add-ons in the table, a levy on each group's edit page, special cases, and tax details.
 5. **Payments:** the bank account and, if used, the online payment provider. Check the law where you are before adding a card surcharge.
 6. **Officers:** list the roles in Group roles. Choose each group's home page, and add `secretary_reader_id` to it.
@@ -296,6 +320,8 @@ The reminder goes to members whose paid subscription ends this year, except thos
 **Someone paid but can't see members' pages.** Check their order has a paid date and that the subscription is running today. If it's a renewal paid last year, re-apply subscription groups.
 
 **Someone's subscription ended but they still see members' pages.** Groups change only when they're re-applied.
+
+**Someone ticked as a friend didn't stay one.** They're a member or past member of that group.
 
 **Someone can't be given a role.** They must be in the group now. Past members have no role boxes.
 

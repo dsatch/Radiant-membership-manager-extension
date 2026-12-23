@@ -2,7 +2,7 @@
   <%= error_messages_for :message, object: @message %>
   <p>
     <%= mt "branch_messages.send_to" %>
-    <% RadiantMembershipManager::BranchAdmin::LISTS.each do |list| %>
+    <% rules.lists.each do |list| %>
       <br>
       <%= f.radio_button :branch_list, list, id: "list_#{list}" %>
       <%= label_tag "list_#{list}", "#{mt("branch_admin.lists.#{list}")} (#{recipients(list).size})" %>
@@ -29,7 +29,7 @@
     <p>
       <%= f.label :branch_page_id, mt("branch_messages.page") %>
       <br>
-      <%= f.select :branch_page_id, pages.map { |page| ["#{page.title} (#{page.path})", page.id] }, { include_blank: mt("branch_messages.no_page") } %>
+      <%= f.select :branch_page_id, pages, { include_blank: mt("branch_messages.no_page") } %>
       <br>
       <%= mt "branch_messages.page_note" %>
     </p>

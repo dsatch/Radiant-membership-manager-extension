@@ -84,6 +84,7 @@ module RadiantMembershipManager
       assert_select "table#orders td a[href='/admin/readers/#{@ann.id}/edit']", @ann.name
       assert css_select("table#orders td").any? { _1.inner_html.strip == "07 123<br>021 456" }, "a phone number to a line"
       assert_select "table#orders td a.group_link[href='/admin/readers/groups/#{@members.id}']"
+      assert_select "style", /group_tag.farm-forestry-timbers/, "in a style element, not shown as text"
       assert_match(/\.group_tag\.farm-forestry-timbers \{ background-color/, response.body)
 
       get "/admin/readers/groups/#{@members.id}"

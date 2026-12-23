@@ -262,7 +262,8 @@ class OrganisationTest < Minitest::Test
             %w[id today] + # given by the order pages
             %w[magazine] + # given by the reports page
             %w[organisation] + # given by the reader and group pages: the short name
-            %w[callback link reason list names author email] # given by the Xero page: its sign-in address, a link, what Xero said
+            %w[callback link reason list names author email] + # given by the Xero page: its sign-in address, a link, what Xero said
+            %w[by groups] # given by the group friends pages: who registered a friend, the groups they were ticked for
     RadiantMembershipManager::LOCALE_FILES.each do |file|
       File.read(file).scan(/%\{(\w+)\}/).flatten.each { |key| assert_includes known, key, file }
     end

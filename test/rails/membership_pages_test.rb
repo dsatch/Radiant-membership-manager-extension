@@ -43,9 +43,13 @@ module RadiantMembershipManager
     end
 
     test "the registration form with mistakes" do
-      each_site do
-        assert_same_page(*both_ways { post "/membership/register", params: { reader: NEW_READER.except("post_city", "postcode") } })
-        assert_select "#errorExplanation h2", "2 errors prohibited this reader from being saved"
+      # An address is needed only with a magazine (Dean, 24 December 2026).
+      { stnz: "surname", nzffa: "postcode" }.each do |site, missing|
+        site == :stnz ? like_stnz : like_nzffa
+        assert_same_page(*both_ways { post "/membership/register", params: { reader: NEW_READER.merge(missing => "") } })
+        assert_select "#errorExplanation h2", /prohibited this reader from being saved/
+        post "/membership/register", params: { reader: NEW_READER.except("post_line1", "post_city", "postcode") }
+        assert_equal site == :stnz, response.redirect?, site
       end
     end
 
