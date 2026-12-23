@@ -288,7 +288,8 @@ module RadiantMembershipManager
     def name = self[:name]
     def short_name = self[:short_name] || name
     def website = self[:website]
-    def website_host = URI(website).host.delete_prefix("www.")
+    # Blank until the website is set, as pages use it in their wording.
+    def website_host = website && URI(website).host.to_s.delete_prefix("www.")
     def contact_email = self[:contact_email]
     def sender_email = self[:sender_email]
     def reply_to_email = self[:reply_to_email] || sender_email

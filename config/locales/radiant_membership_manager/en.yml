@@ -305,7 +305,10 @@ en:
           magazine: "Magazine"
           donations: "Donations"
           payments_and_printing: "Payments and printing"
+    subscriptions_closed: "Subscriptions aren't open yet"
     registration:
+      closed_heading: "Registration isn't open yet"
+      closed_contact: "If you have a question, email"
       thanks: "Thanks for registering with %{short_name}."
       registered_by_secretary: "Registration of %{name} was successful."
       heading: "Registration"

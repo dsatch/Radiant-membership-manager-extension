@@ -1,0 +1,8 @@
+<h2><%= mt "registration.closed_heading" %></h2>
+<% unless current_reader %>
+  <p>
+    <%= mt "registration.already_registered" %>
+    <%= link_to mt("registration.sign_in_here"), membership_details_path + "/" %>
+  </p>
+<% end %>
+<%= render "radiant_membership_manager/membership/closed_contact" %>

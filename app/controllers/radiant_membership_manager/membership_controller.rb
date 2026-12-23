@@ -9,6 +9,8 @@ module RadiantMembershipManager
     skip_before_action :require_reader, only: :register
     before_action :require_reader, only: %i[details update]
 
+    before_action :require_open_registration, only: :register
+
     layout -> { false if request.xhr? }
 
     def details
@@ -37,6 +39,13 @@ module RadiantMembershipManager
     end
 
     private
+
+    def require_open_registration
+      return if OpenToPublic.registration?(secretary: current_reader&.secretary? || false)
+
+      expires_now
+      render :closed, status: :forbidden
+    end
 
     def organisation = RadiantMembershipManager.organisation
     def choices = @choices ||= NewsletterChoices.new(organisation:)

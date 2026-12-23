@@ -18,6 +18,7 @@ module RadiantMembershipManager
     # The reader's pages are open on index, which this one isn't.
     before_action :require_reader, only: :index
     before_action :sign_in_from_token, only: TOKEN_PAGES
+    before_action :require_open_subscriptions, only: %i[new create quote_new]
 
     def index
       @page = MemberSubscriptions.page(rules, on: today)
@@ -107,6 +108,8 @@ module RadiantMembershipManager
     end
 
     private
+
+    def require_open_subscriptions = OpenToPublic.subscriptions? || render(:closed, status: :forbidden, formats: :html)
 
     def form_reader = current_reader
     def subscriptions = current_reader.subscriptions.includes(:order, :group_subscriptions)

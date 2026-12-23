@@ -88,6 +88,8 @@ With **Group friends** switched on, a group can have a friends group below it, s
 
 **Registering** (`/membership/register`) makes an account, not a membership. The person gets an email to activate it, and a member number. The newsletter and non-members boxes are shown, ticked, if those groups are set. A postal address is needed only if the organisation has a magazine.
 
+**Closing registration.** The page says "Registration isn't open yet" while **Allow registration** is off in Readers → Settings, or until the website address is set and there's an activation email (a message sent for "activation"). Secretaries can still register people, once the website address is set. The page for a new subscription says "Subscriptions aren't open yet" until a level is offered.
+
 **Buying a subscription** (`/subscriptions`) runs from today to 31 December. Someone with a running subscription can't buy another; they renew or change it.
 
 **An unpaid subscription is reused.** If someone starts to buy but doesn't pay, buying again changes that same subscription and order, so there is never a second invoice. They can also cancel it.

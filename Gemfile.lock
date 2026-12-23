@@ -1,6 +1,6 @@
 GIT
   remote: https://github.com/dsatch/radiant-ck_editor_filter-extension.git
-  revision: 76f97bfbdb7c01fe8c6eee0f825d72c609d4be6a
+  revision: 63a7050626db65721080d960fbb1f372a23accb2
   branch: rails8
   specs:
     radiant_ck_editor_filter (1.0.0.pre)
