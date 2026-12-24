@@ -25,11 +25,13 @@
     <%= f.text_field :mobile %>
   </p>
   <p>
-    <%# The field named email is a trap for spam bots, hidden by the
-        site's styles; people's email address goes in pdnlb. %>
-    <%= f.label :email, mt("reader_form.email"), class: :required %>
+    <%# The field named email is a trap for spam bots, hidden here
+        rather than by each site's styles, as it used to be (Dean, 24
+        December 2026); people's email address goes in pdnlb, so the
+        label is for that. %>
+    <%= f.label :email, mt("reader_form.email"), class: :required, for: "pdnlb" %>
     <br>
-    <%= f.text_field :email, class: :innocuous, value: "" %>
+    <%= f.text_field :email, class: :innocuous, value: "", style: "display: none", autocomplete: "off" %>
     <input class="textbox" id="pdnlb" name="reader[pdnlb]" size="30" type="text" value="<%= @reader.email %>">
   </p>
   <% unless @reader.new_record? %>

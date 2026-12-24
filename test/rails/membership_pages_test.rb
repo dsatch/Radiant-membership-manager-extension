@@ -19,6 +19,19 @@ module RadiantMembershipManager
       end
     end
 
+    test "the spam trap is hidden without the site's styles, and the label is for the real email box" do
+      each_site do
+        [-> { get "/membership/register" }, -> { sign_in; get "/membership/update" }].each do |page|
+          reset!
+          page.call
+          assert_select "input[name='reader[email]'][style='display: none'][autocomplete=off]", 1
+          assert_select "input#pdnlb:not([style])", 1
+          assert_select "label[for=pdnlb]", 1
+          assert_select "label[for=reader_email]", 0
+        end
+      end
+    end
+
     test "the registration form" do
       each_site do |site|
         assert_same_page(*both_ways { get "/membership/register" })

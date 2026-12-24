@@ -13,7 +13,8 @@ module RadiantMembershipManager
   # as nested tags. The test defines with_old_views.
   module ComparedPages
     # The page as nested tags, attributes sorted, whitespace collapsed,
-    # empty class and style attributes and form tokens left out.
+    # empty class and style attributes and form tokens left out, and the
+    # spam trap's hiding, which the old form left to each site's styles.
     def canonical(html)
       walk = lambda do |node|
         case node
@@ -23,6 +24,8 @@ module RadiantMembershipManager
         when Nokogiri::XML::Element
           attributes = node.attribute_nodes.map { [_1.name, _1.value] }
                            .reject { |name, value| %w[class style].include?(name) && value.blank? }
+                           .reject { |name, _| node["class"] == "innocuous" && %w[style autocomplete].include?(name) }
+                           .map { |name, value| node.name == "label" && name == "for" && value == "pdnlb" ? [name, "reader_email"] : [name, value] }
                            .map { |name, value| name == "value" && node["name"] == "authenticity_token" ? [name, "-"] : [name, value] }
                            .sort.map { " #{_1}=#{_2.inspect}" }.join
           "<#{node.name}#{attributes}>#{node.children.filter_map(&walk).join(' ')}</#{node.name}>"
