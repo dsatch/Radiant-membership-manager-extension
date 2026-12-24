@@ -141,3 +141,7 @@ Run the tests with `bundle install` and `bundle exec rake`: the rules' tests, th
 ## Acknowledgements
 
 The original was made for the New Zealand Farm Forestry Association by Dean Satchell, Robert Guthrie, Craig Ambrose and Benny Degezelle. It was part of the marketplace extension until 2015. Rails 8 version by Dean Satchell.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE). The original is copyright (c) 2011-2016 NZFFA, from the marketplace extension.
