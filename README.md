@@ -137,3 +137,7 @@ The port is under way on the `rails8` branch, as a new gem, `radiant_membership_
   Changed: sending orders and running a sync are buttons, not links; a failed sign-in, sync or send says why (Xero's own message), where the old pages showed an error page or nothing; the sign-in checks Xero sent back the request it was given; and the sync pauses 2 seconds between payments, not orders, to stay under Xero's limit.
 
 Run the tests with `bundle install` and `bundle exec rake`: the rules' tests, then the engine's inside Radiant (`rake test:rails`), on a temporary SQLite database. The Rails 2.3 extension is in `legacy/`, as the source the side-by-side tests compare against.
+
+## Acknowledgements
+
+Benny Degezelle wrote the original for the New Zealand Farm Forestry Association, with Dean Satchell. Rails 8 version by Dean Satchell.

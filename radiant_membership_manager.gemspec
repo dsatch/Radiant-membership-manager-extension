@@ -3,7 +3,7 @@ require_relative "lib/radiant_membership_manager/version"
 Gem::Specification.new do |spec|
   spec.name        = "radiant_membership_manager"
   spec.version     = RadiantMembershipManager::VERSION
-  spec.authors     = [ "Dean Satchell" ]
+  spec.authors     = [ "Benny Degezelle", "Dean Satchell" ]
   spec.homepage    = "https://github.com/dsatch/Radiant-membership-manager-extension"
   spec.summary     = "Membership subscriptions, orders and Xero invoicing for Radiant CMS."
   spec.description = "Descended from the NZFFA and Specialty Timbers NZ membership extension, " \
