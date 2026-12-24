@@ -48,7 +48,9 @@ module RadiantMembershipManager
       posted.to_unsafe_h.filter_map do |id, values|
         values = values.slice(*fields, "remove")
         if id.to_s.start_with?("new")
-          next if values.except("kind", "remove", *BOOLEANS, "position").values.all? { _1.to_s.strip.empty? }
+          # A price of 0 on its own is the table's default, not a new row.
+          entered = values.except("kind", "remove", *BOOLEANS, "position").values.map { _1.to_s.strip }
+          next if entered.all? { _1.empty? || _1.match?(/\A0+(\.0*)?\z/) }
 
           record = model.new
         else

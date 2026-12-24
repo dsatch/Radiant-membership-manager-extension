@@ -63,6 +63,19 @@ module RadiantMembershipManager
       assert_select "#membership_settings p.tier", /New Zealand\s*\$12\.50 4-2010/
     end
 
+    test "the settings page saves as a browser sends it, blank rows and all" do
+      Radiant::Config["membership.magazine.member_pricing"] = "tier"
+      get "/admin/reader_settings/edit"
+      assert_no_difference(-> { LevelRecord.count + MagazineTierRecord.count }) do
+        submit_form("form[action$='/admin/reader_settings']", "levels[#{@full.id}][name]" => "Full member")
+      end
+      assert_response :redirect, -> { css_select(".error li").map(&:text).join("; ") }
+      assert_equal "Full member", @full.reload.name
+      # As the table was sent before, with the spare rows' price of 0.0.
+      put "/admin/reader_settings", params: { levels: { @full.id => level_params(@full), "new_9" => { key: "", name: "", annual_price: "0.0", kind: "level", position: "0", active: "1" } } }
+      assert_response :redirect
+    end
+
     test "saving changes rows, adds new ones and ignores blank ones" do
       save(levels: { @full.id => level_params(@full, annual_price: "65.50", key: "changed"),
                      @levy.id => level_params(@levy, active: nil),
