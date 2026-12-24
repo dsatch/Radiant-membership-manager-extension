@@ -140,4 +140,4 @@ Run the tests with `bundle install` and `bundle exec rake`: the rules' tests, th
 
 ## Acknowledgements
 
-Benny Degezelle wrote the original for the New Zealand Farm Forestry Association, with Dean Satchell. Rails 8 version by Dean Satchell.
+The original was made for the New Zealand Farm Forestry Association by Dean Satchell, Robert Guthrie, Craig Ambrose and Benny Degezelle. It was part of the marketplace extension until 2015. Rails 8 version by Dean Satchell.
