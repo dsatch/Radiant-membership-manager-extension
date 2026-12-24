@@ -84,6 +84,29 @@ With **Group friends** switched on, a group can have a friends group below it, s
 - **It goes by group.** A member of North can be a friend of South.
 - **Being a friend gives no access to members' pages.** To let friends see a restricted page, add the friends group to it, and to any restricted page above it.
 
+### Listing groups on a page
+
+The **group lists** setting on **Readers → Settings** makes page tags that list the groups directly below another, such as every branch. Write one list to a line: a name in small letters, then the id of the group above them, as in `branches = 202`. Like the officer tags in section 8, these are your organisation's own, so they aren't under **Available Tags**.
+
+| Tag | What it does |
+|---|---|
+| `r:branches:each:group` | Repeats what's inside it for each branch, in order of name. Friends groups are left out |
+| `r:branch:group` | One branch, by its id: `<r:branch id="203"><r:group:name /></r:branch>` |
+
+Choose a plural name, since the tag for one group is its singular: `teams` gives `r:teams` and `r:team`. If another tag already has the name, that tag stays as it is.
+
+Every branch with its secretary:
+
+```html
+<ul>
+  <r:branches:each:group>
+    <li><r:name /><r:secretary>: <r:reader:name /></r:secretary></li>
+  </r:branches:each:group>
+</ul>
+```
+
+To list them backwards, put `order="desc"` on `r:branches:each`: `<r:branches:each order="desc"><r:group:name /></r:branches:each>`.
+
 ## 4. Joining, renewing and changing
 
 **Registering** (`/membership/register`) makes an account, not a membership. The person gets an email to activate it, and a member number. The newsletter and non-members boxes are shown, ticked, if those groups are set. A postal address is needed only if the organisation has a magazine.
@@ -189,6 +212,30 @@ An officer always belongs to a group: the president *of North branch*. Three thi
 - Changing the field on the home page doesn't change who is in the Presidents group.
 
 **Only current group members can be given a role.** Officers who leave the group keep their role until someone changes it.
+
+### Showing officers on a page
+
+Each role in the group roles setting makes a page tag of the same name. These tags are your organisation's own, so they're explained here and not under **Available Tags**.
+
+| Tag | What it does |
+|---|---|
+| `r:president` | Shows what's inside it, but only if the group has a president |
+| `r:president:reader` | The president, as a reader. Add any of the reader tags, such as `r:president:reader:name` |
+
+They work the same for every role: `r:secretary`, `r:treasurer` and so on.
+
+**They must be inside a group's tag,** since an officer belongs to a group. On a group's own home page that's `<r:group>`. On any other page, say which group: `<r:group id="12">`. Outside one, they show an error.
+
+The officers of one group, leaving out any role nobody has:
+
+```html
+<r:group id="12">
+  <r:president><p>President: <r:reader:name /></p></r:president>
+  <r:secretary><p>Secretary: <r:reader:name /></p></r:secretary>
+</r:group>
+```
+
+**Anyone who can open the page sees what these tags show,** so think before adding an officer's email address or phone number to a public page.
 
 ## 9. Group admins
 

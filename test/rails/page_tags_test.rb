@@ -93,6 +93,17 @@ module RadiantMembershipManager
       assert_raises(RadiantReader::Tags::TagError) { show(%(<r:branches:each by="nonsense">x</r:branches:each>)) }
     end
 
+    test "the manual's examples of these tags" do
+      settings("membership.group_lists" => "branches = #{@waikato.parent.id}")
+      lists, officers = Engine.root.join("docs/manual.md").read.scan(/```html\n(.*?)```/m).flatten
+      shown = show(officers.sub('id="12"', %(id="#{@waikato.id}")))
+      assert_includes shown, "<p>Secretary: Ann Smith</p>"
+      assert_not_includes shown, "President"
+      shown = show(lists)
+      assert_includes shown, "<li>#{@waikato.name}: Ann Smith</li>"
+      assert_equal @waikato.parent.children.where(friends: false).count, shown.scan("<li>").size
+    end
+
     test "a link to a group's group admin page" do
       link = ->(group, inner = "<r:admin_link/>") { show(%(<r:group id="#{group.id}">#{inner}</r:group>)) }
       assert_equal %(<a href="/group_admin/#{@waikato.id}">/group_admin/#{@waikato.id}</a>), link.(@waikato)
