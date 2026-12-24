@@ -1,0 +1,13 @@
+<fieldset id="setup_connections">
+  <h3><%= st "payments.connections" %></h3>
+  <p><%= st(RadiantMembershipManager::OnlinePayments.providers.any? ? "payments.providers" : "payments.no_providers",
+            names: RadiantMembershipManager::OnlinePayments.providers.values.map(&:name).to_sentence) %></p>
+  <p>
+    <% if RadiantMembershipManager::XeroApi.configured? %>
+      <%= st "payments.xero_keys" %> <%= link_to st("payments.xero_link"), admin_xero_index_path %>
+    <% else %>
+      <%= st "payments.no_xero_keys" %>
+    <% end %>
+  </p>
+  <p class="desc"><%= st "payments.keys_elsewhere" %></p>
+</fieldset>

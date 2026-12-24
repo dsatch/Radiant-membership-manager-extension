@@ -1,0 +1,20 @@
+<fieldset id="setup_officers">
+  <h3><%= st "officers.heading" %></h3>
+  <% if @officers.rows.empty? %>
+    <p><%= st "officers.no_groups" %></p>
+  <% else %>
+    <p class="desc"><%= st "officers.about" %></p>
+    <table class="index">
+      <thead><tr><% %w[group page secretary].each do |column| %><th><%= st "officers.columns.#{column}" %></th><% end %></tr></thead>
+      <tbody>
+        <% @officers.rows.each do |row| %>
+          <tr>
+            <td><%= link_to row.group.name, admin_group_path(row.group) %></td>
+            <td><% if row.homepage %><%= link_to row.homepage.title, edit_admin_page_path(row.homepage) %><% else %><%= text_field_tag "officers[#{row.group.id}][path]", row.path, size: 24, placeholder: "/branches/waikato", "aria-label": "#{row.group.name}: #{st('officers.columns.page')}" %><% end %></td>
+            <td><% if row.secretary %><%= link_to row.secretary.name, admin_reader_path(row.secretary) %><% else %><%= text_field_tag "officers[#{row.group.id}][email]", row.email, size: 24, "aria-label": "#{row.group.name}: #{st('officers.columns.secretary')}" %><% end %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
+</fieldset>

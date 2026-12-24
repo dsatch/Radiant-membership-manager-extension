@@ -344,18 +344,30 @@ Only administrators can add, change or remove `secretary_reader_id` and `group_a
 
 ## 13. Setting up a new organisation
 
-Settings are under **Readers → Settings**, in the Membership administration section. Each has an explanation beside it.
+Open **Readers → Setup**. It takes you through eight steps, in any order and over as many sittings as you like. If your window is too narrow to show Setup in the menu, there's a link to it at the top of the Membership administration box under **Readers → Settings**.
 
-1. **Organisation:** name, website, email addresses, postal address, and what member numbers are called.
-2. **Groups:** make the members group and the groups below it, then the secretaries, newsletter, non-members, past members, non-renewed and resigned groups. Enter their ids in the settings.
-3. **Features:** switch on only what you need: levels, main groups, magazine, donations, group friends.
-4. **Prices:** levels and add-ons in the table, a levy on each group's edit page, special cases, and tax details.
-5. **Payments:** the bank account and, if used, the online payment provider. Check the law where you are before adding a card surcharge.
-6. **Officers:** list the roles in Group roles. Choose each group's home page, and add `secretary_reader_id` to it.
-7. **Xero,** if used: the README explains connecting it.
-8. **Test it:** register as a new member, buy a subscription, record its payment, and check the groups.
+| Step | What it does |
+|---|---|
+| 1. **Your organisation** | Name, website, email addresses, postal address, and what member numbers are called |
+| 2. **What you'll use** | Levels, main groups, magazine, donations and group friends. Later steps leave out what isn't ticked |
+| 3. **Groups** | Makes the members, secretaries, newsletter and other special groups, or uses ones you have, and enters their ids for you. List your branches here, one to a line |
+| 4. **Prices** | Tax, the levels and add-ons, the magazine if you have one, and each branch's levy. It then shows what a new member would pay |
+| 5. **Getting paid** | Bank account, online payments, card surcharge and donations. Check the law where you are before adding a surcharge. It says whether Xero is ready to connect |
+| 6. **Emails and page layout** | Drafts of the activation, password and welcome emails for you to change, the layout for members' pages, and a button to send yourself a test |
+| 7. **Officers and group admins** | Optional. The officer roles, and each branch's home page and secretary |
+| 8. **Check and open** | Lists anything missing, with a link to put it right, then opens registration |
 
-The settings page lists anything that doesn't fit together, such as a surcharge with no account.
+**Registration stays closed until you open it at step 8.** A site that's already open stays open. To close it later, untick Allow registration under Settings.
+
+**Nothing you already have is replaced or deleted.** A group, email, home page or secretary that's already set is shown with a link, and you change it in its own place.
+
+**Secretaries come later.** Only someone who has registered and is in the branch can be its secretary, so come back to step 7 once your first members have joined.
+
+**Passwords and keys** for payments and Xero are never entered here. Whoever looks after the server puts them in the site's credentials.
+
+Before you tell people about it, register as a new member yourself, buy a subscription, record its payment, and check the groups.
+
+Everything Setup saves is in the ordinary settings, under **Readers → Settings**, with the ones it doesn't ask about, such as special cases. That page also lists anything that doesn't fit together, such as a surcharge with no account.
 
 ## 14. Through the year
 

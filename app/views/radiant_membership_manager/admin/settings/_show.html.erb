@@ -5,6 +5,7 @@
     </div>
     <%= t "radiant_membership_manager.admin.settings.heading" %>
   </h3>
+  <p id="membership_setup"><%= link_to t("radiant_membership_manager.admin.settings.setup_link"), admin_setup_index_path %></p>
   <%# What the organisation's checks across settings find, such as a card
       surcharge with no account for it: Radiant checks each setting only
       on its own as it saves. %>

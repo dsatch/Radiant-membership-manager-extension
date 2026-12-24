@@ -1,0 +1,17 @@
+<h1><%= st "heading" %></h1>
+<p><%= st "about_wizard" %></p>
+<p id="registration_state"><strong><%= st(RadiantMembershipManager::SetupWizard.open? ? "registration_open" : "registration_closed") %></strong></p>
+<table class="index" id="setup_steps">
+  <thead>
+    <tr><th><%= st "columns.step" %></th><th><%= st "columns.about" %></th><th><%= st "columns.status" %></th></tr>
+  </thead>
+  <tbody>
+    <% RadiantMembershipManager::SetupWizard::STEPS.each_with_index do |step, i| %>
+      <tr id="setup_<%= step %>">
+        <td class="name"><%= link_to "#{i + 1}. #{st("steps.#{step}.name")}", admin_setup_path(step) %></td>
+        <td><%= st "steps.#{step}.short" %></td>
+        <td><%= setup_status @wizard, step %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

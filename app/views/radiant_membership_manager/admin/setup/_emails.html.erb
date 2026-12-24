@@ -1,0 +1,13 @@
+<% @emails.drafts.each do |draft| %>
+  <fieldset id="setup_email_<%= draft.function %>">
+    <h3><%= st("emails.names.#{draft.function}").upcase_first %></h3>
+    <p class="desc"><%= st "emails.about.#{draft.function}" %></p>
+    <% if draft.message %>
+      <p><%= link_to draft.message.subject, edit_admin_message_path(draft.message) %> <span class="desc"><%= st "emails.already" %></span></p>
+    <% else %>
+      <p><%= label_tag "message_subject_#{draft.function}", st("emails.subject") %><br><%= text_field_tag "messages[#{draft.function}][subject]", draft.subject, id: "message_subject_#{draft.function}", class: "textbox", style: "width: 60%" %></p>
+      <p><%= label_tag "message_body_#{draft.function}", st("emails.body") %><br><%= text_area_tag "messages[#{draft.function}][body]", draft.body, id: "message_body_#{draft.function}", rows: 9, class: "textarea", style: "width: 95%" %></p>
+    <% end %>
+  </fieldset>
+<% end %>
+<p class="desc"><%= st "emails.tags_note" %></p>

@@ -1,0 +1,20 @@
+<% link = ->(step) { link_to st("steps.#{step}.name"), admin_setup_path(step) } %>
+<% problems = @wizard.problems.reject { |_, list| list.empty? } %>
+<% if problems.any? %>
+  <h3><%= st "open.missing" %></h3>
+  <ul id="setup_missing">
+    <% problems.each do |step, list| %><% list.each do |message| %><li><%= link[step] %>: <%= message %></li><% end %><% end %>
+  </ul>
+<% else %>
+  <p id="setup_ready"><strong><%= st "open.nothing_missing" %></strong></p>
+<% end %>
+<% if (suggestions = @wizard.suggestions).any? %>
+  <h3><%= st "open.suggestions" %></h3>
+  <ul id="setup_suggestions"><% suggestions.each do |step, message| %><li><%= link[step] %>: <%= message %></li><% end %></ul>
+<% end %>
+<% if RadiantMembershipManager::SetupWizard.open? %>
+  <p id="setup_opened"><%= st "open.is_open" %></p>
+<% elsif problems.empty? %>
+  <p><%= st "open.try_first" %></p>
+  <%= button_to st("open.button"), open_admin_setup_index_path, class: "button" %>
+<% end %>

@@ -35,6 +35,14 @@ module RadiantMembershipManager
             map.post :sync_payments
           end
         end
+        # The setup wizard (Readers → Setup; Dean, 24 December 2026): the
+        # checklist, and a page for each step at /admin/readers/setup/:step.
+        map.resources :setup, only: %i[index show update], path: "readers/setup" do
+          map.collection do
+            map.post :open
+            map.post :test_email
+          end
+        end
         map.resources :readers, only: [] do
           map.post :xero_contact, to: "xero#reader_contact"
           map.resources :subscriptions, only: %i[new create] do

@@ -1,0 +1,34 @@
+<fieldset id="setup_groups">
+  <h3><%= st "groups.special_heading" %></h3>
+  <table class="index">
+    <thead><tr><th><%= st "groups.columns.for" %></th><th><%= st "groups.columns.group" %></th><th><%= st "groups.columns.new_name" %></th></tr></thead>
+    <tbody>
+      <% options = @groups.options %>
+      <% @groups.rows.each do |row| %>
+        <% name = st("groups.kinds.#{row.kind}.name") %>
+        <tr id="setup_group_<%= row.kind %>">
+          <td><strong><%= name %></strong><%= " (#{st('groups.required')})" if row.required? %><br><span class="desc"><%= st "groups.kinds.#{row.kind}.about" %></span></td>
+          <% if row.group %>
+            <td colspan="2"><%= link_to row.group.name, admin_group_path(row.group) %> <span class="desc"><%= st "groups.already" %></span></td>
+          <% else %>
+            <td><%= select_tag "groups[#{row.kind}][choice]", options_for_select([[st("groups.make_new"), "new"], [st("groups.none"), ""], *options], row.choice),
+                               id: "group_choice_#{row.kind}", "aria-label": name %></td>
+            <td><%= text_field_tag "groups[#{row.kind}][name]", row.name, id: "group_name_#{row.kind}", size: 28, "aria-label": st("groups.new_name_for", kind: name) %></td>
+          <% end %>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</fieldset>
+<fieldset id="setup_choosable">
+  <h3><%= st "groups.choosable_heading" %></h3>
+  <p><%= st "groups.choosable_about" %></p>
+  <% if (members = @groups.members) && (below = RadiantMembershipManager::Pricing.new.tree.below(members.id)).any? %>
+    <p><%= st "groups.now" %></p>
+    <ul>
+      <% below.each do |group| %><li><%= "– " * (group.ancestor_ids.size - members.depth - 1) %><%= link_to group.name, admin_group_path(group.id) %></li><% end %>
+    </ul>
+  <% end %>
+  <p><%= label_tag :heading, st("groups.heading_label") %><%= text_field_tag :heading, @groups.heading, class: "textbox" %><span class="desc"><%= st "groups.heading_about" %></span></p>
+  <p><%= label_tag :names, st("groups.names_label") %><br><%= text_area_tag :names, @groups.names.join("\n"), rows: 6, class: "textarea" %></p>
+</fieldset>

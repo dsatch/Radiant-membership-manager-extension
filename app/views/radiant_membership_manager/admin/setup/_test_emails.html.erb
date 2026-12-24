@@ -1,0 +1,10 @@
+<% written = @emails.drafts.select(&:message) %>
+<% if written.any? %>
+  <div id="setup_test_emails">
+    <h3><%= st "emails.test_heading" %></h3>
+    <p class="desc"><%= st "emails.test_about", email: current_user.email %></p>
+    <% written.each do |draft| %>
+      <%= button_to st("emails.send_test", name: st("emails.names.#{draft.function}")), test_email_admin_setup_index_path(function: draft.function), class: "button" %>
+    <% end %>
+  </div>
+<% end %>

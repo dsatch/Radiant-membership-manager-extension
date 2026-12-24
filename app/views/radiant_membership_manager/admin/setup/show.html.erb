@@ -1,0 +1,39 @@
+<% body_classes << "reversed" %>
+<% steps = RadiantMembershipManager::SetupWizard::STEPS %>
+<h1><%= st "step_heading", number: steps.index(@step) + 1, count: steps.size, name: st("steps.#{@step}.name") %></h1>
+<p><%= st "steps.#{@step}.about" %></p>
+<p><%= link_to st("back_to_list"), admin_setup_index_path %></p>
+<% if @errors.present? %>
+  <div class="error" id="setup_errors">
+    <ul style="margin-bottom: 1em"><% @errors.each do |message| %><li><%= message %></li><% end %></ul>
+  </div>
+<%# The organisation's fields each say what's missing beside them. %>
+<% elsif !%w[organisation open].include?(@step) && @wizard.problems[@step].any? %>
+  <div id="setup_to_do">
+    <p><strong><%= st "still_to_do" %></strong></p>
+    <ul style="margin-bottom: 1em"><% @wizard.problems[@step].each do |message| %><li><%= message %></li><% end %></ul>
+  </div>
+<% end %>
+<% if @step == "open" %>
+  <%= render "open" %>
+<% else %>
+  <%= form_tag admin_setup_path(@step), method: :put, id: "setup_form" do %>
+    <div class="form-area">
+      <% partial = %w[groups prices emails officers].include?(@step) %>
+      <% if (keys = @wizard.keys(@step)).any? %>
+        <fieldset>
+          <% keys.each do |key| %><p><%= setup_field key %></p><% end %>
+        </fieldset>
+      <% end %>
+      <%= render @step if partial || @step == "payments" %>
+    </div>
+    <p class="buttons">
+      <input class="button" type="submit" value="<%= st "save_and_next" %>">
+      <input class="button" type="submit" name="stay" value="<%= st "save" %>">
+      <%= t "or" %>
+      <%= link_to t("cancel"), admin_setup_index_path %>
+    </p>
+  <% end %>
+  <%= render "test_emails" if @step == "emails" %>
+  <p class="desc"><%= link_to st("all_settings"), edit_admin_reader_settings_path %></p>
+<% end %>

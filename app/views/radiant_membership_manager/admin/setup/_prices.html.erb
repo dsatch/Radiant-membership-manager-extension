@@ -1,0 +1,38 @@
+<fieldset id="setup_levels">
+  <%= render "radiant_membership_manager/admin/settings/levels_table" %>
+  <p class="desc"><%= st "prices.account_codes" %></p>
+</fieldset>
+<% if @wizard.organisation.magazine? %>
+  <fieldset><%= render "radiant_membership_manager/admin/settings/tiers_table" %></fieldset>
+<% end %>
+<% if @prices.levies.any? %>
+  <fieldset id="setup_levies">
+    <h4><%= st "prices.levies_heading" %></h4>
+    <p class="desc"><%= st "prices.levies_about" %></p>
+    <table class="index">
+      <thead><tr><% %w[group annual_levy current_account_code advance_account_code].each do |field| %><th><%= st "prices.#{field}" %></th><% end %></tr></thead>
+      <tbody>
+        <% @prices.levies.each do |levy| %>
+          <% shown = levy.record.persisted? || params.dig(:levies, levy.group.id.to_s, :annual_levy).present? %>
+          <tr>
+            <td><%= link_to levy.group.name, edit_admin_group_path(levy.group) %></td>
+            <td><%= text_field_tag "levies[#{levy.group.id}][annual_levy]", (levy.record.annual_levy&.to_s("F") if shown), size: 7, "aria-label": "#{levy.group.name}: #{st('prices.annual_levy')}" %></td>
+            <% %w[current_account_code advance_account_code].each do |field| %>
+              <td><%= text_field_tag "levies[#{levy.group.id}][#{field}]", levy.record[field], size: 8, "aria-label": "#{levy.group.name}: #{st("prices.#{field}")}" %></td>
+            <% end %>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </fieldset>
+<% end %>
+<% if @errors.blank? && (example = @wizard.example) %>
+  <fieldset id="setup_example">
+    <h4><%= st "prices.example_heading" %></h4>
+    <p class="desc"><%= st "prices.example_about" %></p>
+    <table class="index">
+      <% example.lines.each do |line| %><tr><td><%= line.description %></td><td><%= setup_money line.amount %></td></tr><% end %>
+      <tr><td><strong><%= st "prices.total" %></strong></td><td><strong><%= setup_money example.total %></strong></td></tr>
+    </table>
+  </fieldset>
+<% end %>
