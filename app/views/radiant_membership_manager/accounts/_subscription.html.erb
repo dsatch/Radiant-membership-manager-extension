@@ -1,0 +1,9 @@
+<%# On the account page: the member's subscription and invoices. %>
+<% if organisation.feature?(:subscription_on_details) %>
+  <% subscription = RadiantMembershipManager::Subscription.active_subscription_for(current_reader) %>
+  <div class="dashboard_module subscription">
+    <h3><%= mt "details.subscription" %></h3>
+    <%= render "radiant_membership_manager/subscriptions/status", subscription:, options: (subscription ? %i[modify renew] : []),
+               invoices: RadiantMembershipManager::Subscription.active_anytime.where(reader_id: current_reader.id).order(:id) %>
+  </div>
+<% end %>

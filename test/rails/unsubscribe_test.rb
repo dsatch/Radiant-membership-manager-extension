@@ -77,8 +77,8 @@ module RadiantMembershipManager
       assert_includes RadiantReader::Reader.find(@bo.id).group_ids, @waikato.id, "still a member"
       post path
       assert_response :ok, "again does no harm"
-      get "/membership/update"
-      assert_response :redirect, "not signed in"
+      get "/account/edit_profile"
+      assert_redirected_to "http://www.example.com/account/login", "not signed in"
     end
 
     test "an email program's own button works, without the page's form token" do

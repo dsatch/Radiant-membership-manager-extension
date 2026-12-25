@@ -21,6 +21,12 @@ module RadiantMembershipManager
     # Member-facing text from the locale, with the organisation's details.
     def mt(key, **values) = t("radiant_membership_manager.#{key}", **organisation.interpolations, **values)
 
+    # The newsletter boxes ticked on a form.
+    def ticked_newsletter_boxes
+      keys = NewsletterChoices::FORMS.values.flatten.uniq
+      Array(params[:newsletter_boxes]).filter_map { |key| keys.find { _1.to_s == key.to_s } }
+    end
+
     # A newsletter box's label: its group's name, and the organisation's.
     def newsletter_box_label(box)
       mt("newsletter_boxes.#{box.key}", group: RadiantReader::Group.find_by(id: box.group_id)&.name.to_s)

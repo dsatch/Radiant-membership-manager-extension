@@ -1,14 +1,13 @@
-<%= flash[:error] %>
 <% if subscription.nil? %>
   <% if invoices.any? %>
     <p>
       <%= mt "subscriptions.expired" %>
-      <%= link_to mt("subscriptions.renew_link"), renew_subscriptions_path %>
+      <%= link_to mt("subscriptions.renew_link"), membership_manager.renew_subscriptions_path %>
     </p>
   <% else %>
     <p>
       <%= mt "subscriptions.none" %>
-      <%= link_to mt("subscriptions.buy_link"), new_subscription_path %>
+      <%= link_to mt("subscriptions.buy_link"), membership_manager.new_subscription_path %>
     </p>
   <% end %>
 <% else %>
@@ -17,25 +16,27 @@
   <% if subscription.paid? %>
     <ul>
       <% if options.include?(:modify) %>
-        <li><%= link_to mt("subscriptions.modify_link", year: Date.current.year), modify_subscriptions_path %></li>
+        <li><%= link_to mt("subscriptions.modify_link", year: Date.current.year), membership_manager.modify_subscriptions_path %></li>
       <% end %>
       <% if options.include?(:renew) %>
-        <li><%= link_to mt("subscriptions.renew_for", year: Date.current.year + 1), renew_subscriptions_path %></li>
+        <li><%= link_to mt("subscriptions.renew_for", year: Date.current.year + 1), membership_manager.renew_subscriptions_path %></li>
       <% end %>
     </ul>
   <% else %>
     <p><%= mt "subscriptions.unpaid" %></p>
     <% if RadiantMembershipManager::OnlinePayments.available? %>
-      <%= link_to mt("subscriptions.pay_link"), make_payment_order_path(subscription.order) %>
+      <%= link_to mt("subscriptions.pay_link"), membership_manager.make_payment_order_path(subscription.order) %>
     <% else %>
-      <%= link_to mt("subscriptions.payment_info_link"), show_payment_info_order_path(subscription.order) %>
+      <%= link_to mt("subscriptions.payment_info_link"), membership_manager.show_payment_info_order_path(subscription.order) %>
     <% end %>
     <p><%= mt "subscriptions.cancel_note" %></p>
     <%# A form, so cancelling works in any site layout, with or without scripts. %>
-    <%= button_to mt("subscriptions.cancel_button"), cancel_subscriptions_path %>
+    <%= button_to mt("subscriptions.cancel_button"), membership_manager.cancel_subscriptions_path %>
   <% end %>
 <% end %>
-<h3><%= mt "subscriptions.invoices" %></h3>
-<% invoices.each do |sub| %>
-  <%= link_to sub.begins_on.strftime("%Y"), print_subscriptions_path(id: sub.id) %>
+<% if invoices.any? %>
+  <h3><%= mt "subscriptions.invoices" %></h3>
+  <% invoices.each do |sub| %>
+    <%= link_to sub.begins_on.strftime("%Y"), membership_manager.print_subscriptions_path(id: sub.id) %>
+  <% end %>
 <% end %>

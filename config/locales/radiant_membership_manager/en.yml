@@ -535,7 +535,6 @@ en:
       closed_contact: "If you have a question, email"
       thanks: "Thanks for registering with %{short_name}."
       registered_by_secretary: "Registration of %{name} was successful."
-      heading: "Registration"
       intro: "Registration with %{name} is free. Once registered you will be signed up to our free e-newsletter. You'll also be able to join."
       already_registered: "If you are already registered you can"
       sign_in_here: "Sign in here"
@@ -543,16 +542,11 @@ en:
       print_form: "If you would rather print a subscription form,"
       download_pdf: "download this PDF"
       post_it: ". You can post this to us with a cheque."
-      logged_in: "You are registered and logged in."
-      manage_subscription: "Manage your subscription"
-      required_note: "Fields marked with * are required"
-      update_heading: "Update registration details"
+      for_someone_else: "You're signed in as a secretary, so this registers someone else. They won't need to confirm their email address."
       # Shown beside the registration form when set, as HTML: why register,
       # and what members get.
       about_html: ""
     details:
-      heading: "Contact Details"
-      update_link: "Update your contact details"
       subscription: "Subscription"
     subscriptions:
       heading: "Your Subscription"
@@ -654,21 +648,17 @@ en:
       invoice: "Invoice %{year}-%{membership_id} Date 1/12/%{year}"
       if_you_make_changes: "If you make any changes to the above amounts, please return one copy of this form to us and retain the other for your records"
     reader_form:
-      registered: "You are registered."
       forename: "First name"
       surname: "Last name"
       phone: "Home phone"
       mobile: "Mobile phone"
       email: "Email"
-      password_note: "Leave password fields blank unless you want to change your password."
       postal_address: "Postal Address"
       post_line1: "Address"
       post_line2: "Address line 2"
       post_city: "Town or City"
       post_province: "Region"
       postcode: "Postcode"
-      signup: "Signup"
-      save: "Save changes"
     newsletter_boxes:
       heading: "Email Newsletters"
       newsletter: "Receive %{short_name} newsletters via email"
@@ -722,7 +712,6 @@ en:
         fax: "Fax %{fax}"
     account_tags:
       hello: "Hello %{name}."
-      dashboard: "Dashboard"
       your_account: "Your Account"
       logout: "Logout"
       login: "Login"

@@ -30,7 +30,7 @@ module RadiantMembershipManager
     class TagError < StandardError; end
 
     desc %{
-      Greets a signed-in member, with links to their dashboard, details and logout. Otherwise shows links to log in or sign up.
+      Greets a signed-in member, with links to their account and logout. Otherwise shows links to log in or sign up.
 
       *Usage:*
       <pre><code><r:hello_or_login /></code></pre>

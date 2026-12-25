@@ -11,14 +11,15 @@ module RadiantMembershipManager
   # escaped, so a name containing HTML shows as typed instead of becoming
   # part of the page, and the account links follow reader's
   # reader.preferences_path setting instead of always using /account.
-  # The link text is in the locale file.
+  # The link text is in the locale file. The dashboard and account details
+  # are one page now, so one link (Dean, 26 December 2026).
   module AccountTags
-    Paths = Data.define(:dashboard, :login, :logout, :account_details, :register) do
+    Paths = Data.define(:account, :login, :logout, :register) do
       # account_prefix: reader's reader.preferences_path setting.
       def self.for(account_prefix: "account")
         prefix = "/#{account_prefix.to_s.delete_prefix('/').delete_suffix('/')}"
-        new(dashboard: "#{prefix}/", login: "#{prefix}/login", logout: "#{prefix}/logout",
-            account_details: "/membership/details/", register: "/membership/register/")
+        new(account: "#{prefix}/", login: "#{prefix}/login", logout: "#{prefix}/logout",
+            register: "/become-a-member/")
       end
     end
 
@@ -42,7 +43,7 @@ module RadiantMembershipManager
     end
 
     def self.hello(name, paths)
-      links = [link(paths.dashboard, t(:dashboard)), link(paths.account_details, t(:your_account)), link(paths.logout, t(:logout))]
+      links = [link(paths.account, t(:your_account)), link(paths.logout, t(:logout))]
       "#{t(:hello, name: ERB::Util.html_escape(name))} #{links.join(' | ')}"
     end
 

@@ -1,4 +1,4 @@
 <% content_for(:title) { mt "unsubscribe.done_heading" } %>
 <%= render "radiant_reader/shared/standard_reader_parts" %>
 <p><%= mt "unsubscribe.done" %></p>
-<p><%= link_to mt("unsubscribe.account"), update_membership_path %></p>
+<p><%= link_to mt("unsubscribe.account"), radiant_reader.reader_edit_profile_path %></p>

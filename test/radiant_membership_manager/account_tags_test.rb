@@ -42,15 +42,21 @@ class AccountTagsTest < Minitest::Test
     JSON.parse(out)
   end
 
+  # The old links, but for the dashboard and account details, which are one
+  # page now, and the registration form's address (Dean, 26 December 2026).
+  def as_now(html)
+    html.sub(%r{<a href='/account/?'>Dashboard</a> \| }, "").sub("/membership/details/", "/account/").sub(%r{/membership/register(/?)}, '/become-a-member\1')
+  end
+
   # HTML treats runs of spaces and line breaks alike; the old tags had
   # their source code's indentation in them.
   def squish(html) = html.gsub(/\s+/, " ").strip
 
   def test_the_same_as_the_marketplace_for_ordinary_names
     old_results(NAMES.first(2)).zip(NAMES).each do |old, name|
-      assert_equal squish(old["hello_or_login"]), squish(AccountTags.hello_or_login(reader_name: name)), name.inspect
-      assert_equal squish(old["hello_or_blank"]), squish(AccountTags.hello_or_blank(reader_name: name)), name.inspect
-      assert_equal squish(old["register"]), squish(AccountTags.register), name.inspect
+      assert_equal as_now(squish(old["hello_or_login"])), squish(AccountTags.hello_or_login(reader_name: name)), name.inspect
+      assert_equal as_now(squish(old["hello_or_blank"])), squish(AccountTags.hello_or_blank(reader_name: name)), name.inspect
+      assert_equal as_now(squish(old["register"])), squish(AccountTags.register), name.inspect
     end
   end
 
@@ -61,7 +67,7 @@ class AccountTagsTest < Minitest::Test
     assert_includes AccountTags.hello_or_login(reader_name: "<b>Jo</b> & Co"), "Hello &lt;b&gt;Jo&lt;/b&gt; &amp; Co."
     assert_includes AccountTags.hello_or_blank(reader_name: "O'Brien"), "Hello O&#39;Brien."
     old_results(NAMES.last(2)).zip(NAMES.last(2)).each do |o, name|
-      assert_equal squish(o["hello_or_login"]).sub(name, ERB::Util.html_escape(name)),
+      assert_equal as_now(squish(o["hello_or_login"])).sub(name, ERB::Util.html_escape(name)),
                    squish(AccountTags.hello_or_login(reader_name: name)), "only the name differs"
     end
   end
@@ -70,9 +76,8 @@ class AccountTagsTest < Minitest::Test
   def test_account_links_follow_readers_setting
     paths = AccountTags::Paths.for(account_prefix: "/members/")
     html = AccountTags.hello_or_login(reader_name: "Jo", paths:)
-    assert_includes html, "<a href='/members/'>Dashboard</a>"
+    assert_includes html, "<a href='/members/'>Your Account</a>"
     assert_includes html, "<a href='/members/logout'>Logout</a>"
-    assert_includes html, "<a href='/membership/details/'>Your Account</a>"
     assert_includes AccountTags.hello_or_login(reader_name: nil, paths:), "<a href='/members/login'>Login</a>"
   end
 
@@ -88,7 +93,7 @@ class AccountTagsTest < Minitest::Test
   end
 
   def test_the_side_by_side_test_notices_a_changed_link
-    old = squish(old_results(["Jo"]).first["hello_or_login"])
+    old = as_now(squish(old_results(["Jo"]).first["hello_or_login"]))
     refute_equal old, squish(AccountTags.hello_or_login(reader_name: "Jo", paths: AccountTags::Paths.for(account_prefix: "members")))
   end
 end

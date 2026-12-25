@@ -109,7 +109,11 @@ To list them backwards, put `order="desc"` on `r:branches:each`: `<r:branches:ea
 
 ## 4. Joining, renewing and changing
 
-**Registering** (`/membership/register`) makes an account, not a membership. The person gets an email to activate it, and a member number. The newsletter and non-members boxes are shown, ticked, if those groups are set. A postal address is needed only if the organisation has a magazine.
+**Registering** (`/become-a-member`) makes an account, not a membership. The person gets an email to activate it, and a member number. The newsletter and non-members boxes are shown, ticked, if those groups are set. A postal address is needed only if the organisation has a magazine.
+
+**A member's account** (`/account`) shows their contact details, subscription, invoices and groups. **Update your contact details** changes their name, phones, address, photo and newsletter. **Change your email address or password** is separate, and asks for their current password. Members who have forgotten their password use "Forgotten your password?" on the sign-in page.
+
+**Country.** The address forms have a list of countries. Set **Country for new addresses** in Readers → Settings so it starts with yours.
 
 **Closing registration.** The page says "Registration isn't open yet" while **Allow registration** is off in Readers → Settings, or until the website address is set and there's an activation email (a message sent for "activation"). Secretaries can still register people, once the website address is set. The page for a new subscription says "Subscriptions aren't open yet" until a level is offered.
 

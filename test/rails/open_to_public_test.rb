@@ -9,18 +9,11 @@ module RadiantMembershipManager
     setup { like_stnz }
     teardown { settings("reader.allow_registration?" => true) }
 
-    def register
-      post "/membership/register", params: { reader: { forename: "Sam", surname: "Tane", pdnlb: "sam@example.nz", email: "",
-                                                       password: "Totara99", password_confirmation: "Totara99" } }
-    end
-
     def assert_closed
-      %w[/membership/register /become-a-member].each do |path|
-        get path
-        assert_response :forbidden, path
-        assert_select "h2", "Registration isn't open yet"
-        assert_select "form[action='/membership/register']", 0
-      end
+      get "/become-a-member"
+      assert_response :forbidden
+      assert_select "h2", "Registration isn't open yet"
+      assert_select "form[action='/become-a-member']", 0
       assert_no_difference(-> { RadiantReader::Reader.count }) { register }
       assert_response :forbidden
     end
@@ -38,7 +31,7 @@ module RadiantMembershipManager
       RadiantReader::Message.where(function_id: "activation").destroy_all
       assert_closed
       RadiantReader::Message.create!(subject: "Activate", body: "Go", function_id: "activation")
-      get "/membership/register"
+      get "/become-a-member"
       assert_response :ok
       Radiant::Config.find_by!(key: "membership.website").destroy!
       Radiant::Config.initialize_cache
@@ -50,7 +43,7 @@ module RadiantMembershipManager
       secretary = RadiantReader::Reader.find_by!(email: "ann@example.nz")
       secretary.groups << RadiantReader::Group.find(RadiantMembershipManager.organisation.secretary_group_id)
       sign_in
-      get "/membership/register"
+      get "/become-a-member"
       assert_response :ok
       assert_difference(-> { RadiantReader::Reader.count }) { register }
     end

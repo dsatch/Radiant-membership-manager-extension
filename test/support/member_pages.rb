@@ -272,9 +272,7 @@ module RadiantMembershipManager
     # The old views, for each site, changed only where Rails 8 or the
     # engine needs it (blocks that make forms are output, names in full)
     # and where Dean decided (see each change).
-    OLD_VIEWS = %w[membership/register.html.haml membership/details.html.haml membership/update.html.haml
-                   membership/_reader_form.html.haml
-                   subscriptions/index.html.haml subscriptions/_status.html.haml subscriptions/_subscription.html.haml
+    OLD_VIEWS = %w[subscriptions/index.html.haml subscriptions/_status.html.haml subscriptions/_subscription.html.haml
                    subscriptions/new.html.haml subscriptions/modify.html.haml subscriptions/_membership_form.html.haml
                    subscriptions/_subscription_term_choices.html.haml subscriptions/_expiry_date.html.haml
                    subscriptions/_amount_to_pay.html.haml subscriptions/_quote_js.html.haml
@@ -344,21 +342,6 @@ module RadiantMembershipManager
       [/:research_fund_contribution_is_donation/, ":contribution_is_donation"]
     ].freeze
 
-    # The newsletter boxes (NewsletterChoices), as Dean decided on 17
-    # December 2026, in the old form's Haml.
-    BOXES = <<~'HAML'.gsub(/^/, "  ")
-      - boxes = choices.boxes(@reader.new_record? ? :registration : :account, (@reader.group_ids unless @reader.new_record?))
-      - if boxes.any?
-        %h3 Email Newsletters
-        - boxes.each do |box|
-          %p
-            = check_box_tag "newsletter_boxes[]", box.key, box.ticked, :id => "newsletter_box_#{box.key}"
-            = label_tag "newsletter_box_#{box.key}", newsletter_box_label(box)
-
-    HAML
-
-    MEMBER_ID = "%b= \"\#{Radiant::Config['membership.member_id_label']}:\"\n        = @reader.membership_id\n        %br\n"
-
     # The decided changes, view by view, each checked to apply.
     def self.changes(site, view)
       case [site, view]
@@ -380,7 +363,9 @@ module RadiantMembershipManager
         # Rails 2.3 gave a partial the instance variable of its name; Rails 8
         # needs it passed. Cancelling is a form, so it works without
         # scripts in any layout.
-        [["=render 'radiant_membership_manager/subscriptions/subscription'",
+        # No heading for invoices until there's one (Dean's account page, 26 December 2026).
+        [[/^%h3 Tax invoices\n- current_reader.*?\n  = /, "- if current_reader.subscriptions.active_anytime.any?\n  %h3 Tax invoices\n- current_reader.subscriptions.active_anytime.each do |sub|\n  = "],
+         ["=render 'radiant_membership_manager/subscriptions/subscription'",
           "=render 'radiant_membership_manager/subscriptions/subscription', :subscription => @subscription"],
          ["=link_to 'Cancel Subscription', cancel_subscriptions_path, :method => :post",
           "=button_to 'Cancel Subscription', cancel_subscriptions_path"]]
@@ -406,7 +391,9 @@ module RadiantMembershipManager
         # (membership.marketplace_listing_path), as the marketplace is its
         # own gem now (Dean, 21 December 2026).
         [[/\A/, WRAP], ["-if @subscription.belongs_to_fft", "-if @subscription.belongs_to_fft && organisation.marketplace_listing_path"],
-         ["'/adverts/edit_company_listing'", "organisation.marketplace_listing_path"]]
+         ["'/adverts/edit_company_listing'", "organisation.marketplace_listing_path"],
+         # The account page is the reader's now (Dean, 26 December 2026).
+         ["'/membership/details'", "'/account'"]]
       in [_, "subscriptions/_subscription.html.haml"]
         # The level's name, where it was the old column's value.
         [["=subscription.ha_of_planted_trees", "=subscription.level_name"]]
@@ -431,23 +418,18 @@ module RadiantMembershipManager
          [/    - select_opt_ids = .*\n    - select_opt_ids \+= .*\n    - options = .*\n/,
           "    - options = options_for_select(chosen_in_form_order(f.object.chosen_group_ids).map { |id| [group_name(id), id] }, f.object.main_group_id)\n"],
          ["f.select :main_branch_id", "f.select :main_group_id"], *MAGAZINE_AND_CONTRIBUTION]
-      in [:stnz, "membership/_reader_form.html.haml"]
-        [["  %p\n    -if @reader.new_record?\n      =f.submit 'Signup'", "#{BOXES}  %p\n    -if @reader.new_record?\n      =f.submit 'Signup'"],
-         # An address is needed only where there's a magazine (Dean, 24 December 2026).
-         ["'Address', :class => :required", "'Address'"], ["'Town or City', :class => :required", "'Town or City'"],
-         ['"Postcode", :class => :required', '"Postcode"']]
-      in [:nzffa, "membership/_reader_form.html.haml"]
-        [[/  %h3 Email Newsletters\n.*?(?=  %p\n    -if @reader.new_record\?)/m, BOXES]]
-      in [:nzffa, "membership/details.html.haml"]
-        [[/\A/, WRAP], ["-cols = %w[nzffa_membership_id email", "#{MEMBER_ID}        -cols = %w[email"]]
-      in [:stnz, "membership/details.html.haml"]
-        [["%b Membership ID:\n        = @reader.nzffa_membership_id\n        %br\n", MEMBER_ID],
-         ["- if false", "- if Radiant::Config['membership.features.subscription_on_details?'] == 'true'"]]
-      in [:nzffa, "membership/register.html.haml"]
-        [["Asset.find_by_id(Radiant::Config['nzffa.subscription_form_asset_id']).try(:asset).try(:url)",
-          "Radiant::Config['membership.subscription_form_path'].presence"]]
       else []
       end
+    end
+
+    # Registers through the reader's form, whose email field has a name of
+    # its own for each visitor.
+    def register(fields = {}, email: "sam@example.nz", path: "/become-a-member", **others)
+      get path
+      follow_redirect! if response.redirect?
+      person = { forename: "Sam", surname: "Tane", password: "Totara99", password_confirmation: "Totara99", email: "", phone: "07 555 1234",
+                 post_line1: "2 Rimu Street", post_city: "Tauranga", postcode: "3110" }
+      post "/become-a-member", params: { reader: person.merge(fields), (session[:email_field] || "none") => email }.merge(others)
     end
 
     # The old views' helpers.
@@ -455,8 +437,7 @@ module RadiantMembershipManager
       def old_error_messages_for(*args) = OldErrorMessages.instance_method(:error_messages_for).bind_call(self, *args)
     end
 
-    def self.old_controllers = [RadiantMembershipManager::MembershipController, RadiantMembershipManager::SubscriptionsController,
-                                RadiantMembershipManager::OrdersController]
+    def self.old_controllers = [RadiantMembershipManager::SubscriptionsController, RadiantMembershipManager::OrdersController]
 
     def with_old_views
       controllers = MemberPages.old_controllers

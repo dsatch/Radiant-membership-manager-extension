@@ -32,7 +32,10 @@ module RadiantMembershipManager
     # - The membership.* settings are added to Radiant's (Settings), with
     #   their checks, and their defaults stored by a migration.
     # - The member pages are the reader's (RadiantReader::ApplicationController):
-    #   its signed-in reader, sign-in checks and layout setting.
+    #   its signed-in reader, sign-in checks and layout setting. Registering,
+    #   contact details and the account page are the reader's own, which it
+    #   adds to (MemberAccounts and the account regions), with the
+    #   registration form at /become-a-member.
     # - The routes go ahead of Radiant's, mounted at the root from here.
     # - Its settings and admin pages are added to the reader's admin
     #   (RadiantReader::Regions and the Readers tab).
@@ -57,6 +60,12 @@ module RadiantMembershipManager
         RadiantMembershipManager::AdminRoutes.draw(self)
         mount RadiantMembershipManager::Engine, at: "/", as: :membership_manager
       end
+    end
+
+    # The registration form is at the address members know, before the
+    # reader's routes load.
+    initializer "radiant_membership_manager.registration" do
+      RadiantReader.registration_path ||= "become-a-member"
     end
 
     # The membership admin pages are in the reader's tab, as before (Dean,
@@ -99,8 +108,19 @@ module RadiantMembershipManager
     # (Dean, 21 December 2026), with their helper; a group's levy on its
     # edit page, as before.
     ADMIN_REGIONS = [
-      # A reader's own account page: the groups they administer.
+      # A reader's own account page: their member number, subscription and
+      # invoices, and the groups they administer.
+      [:account, :dashboard, :contact_details, "radiant_membership_manager/accounts/member_number", {}],
+      [:account, :dashboard, :main, "radiant_membership_manager/accounts/subscription", { after: "radiant_reader/dashboard/contact_details" }],
       [:account, :dashboard, :main, "radiant_membership_manager/dashboard/administered_groups", {}],
+      # Registering takes the member's phones and address too, and the
+      # newsletter boxes, which are also with the contact details.
+      [:account, :new, :main, "radiant_membership_manager/accounts/registration_intro", { before: "preamble" }],
+      [:account, :new, :form, "edit_phone", { before: "edit_email" }],
+      [:account, :new, :form, "edit_mobile", { before: "edit_email" }],
+      [:account, :new, :form, "edit_address", { before: "buttons" }],
+      [:account, :new, :form, "radiant_membership_manager/accounts/newsletter_boxes", { before: "buttons" }],
+      [:account, :edit_profile, :profile_form, "radiant_membership_manager/accounts/newsletter_boxes", { before: "edit_shareability" }],
       # The way to join or renew, for someone turned away from a page.
       [:account, :not_allowed, :access, "radiant_membership_manager/access/membership", {}],
       [:reader_configuration, :edit, :form, "radiant_membership_manager/admin/settings/edit", { after: "edit_sender" }],
@@ -128,8 +148,6 @@ module RadiantMembershipManager
 
     def self.add_admin_regions(admin = ::Radiant::AdminUI.instance)
       RadiantReader::Regions.install(admin)
-      # The member's details page, for other extensions to add to.
-      admin.account.membership_details ||= ::Radiant::AdminUI::RegionSet.new { |details| details.main.concat [] }
       ADMIN_REGIONS.each do |set, view, region, partial, options|
         regions = admin.public_send(set).public_send(view)
         regions.add(region, partial, options) unless regions[region].include?(partial)
@@ -138,6 +156,10 @@ module RadiantMembershipManager
       [RadiantReader::Admin::ReadersController, RadiantReader::Admin::GroupsController].each do |pages|
         pages.helper(RadiantMembershipManager::Admin::ReaderPagesHelper, RadiantMembershipManager::SubscriptionsHelper)
       end
+      accounts = RadiantReader::AccountsController
+      accounts.prepend(MemberAccounts) unless accounts < MemberAccounts
+      accounts.helper(RadiantMembershipManager::MembershipHelper, RadiantMembershipManager::SubscriptionsHelper,
+                      RadiantMembershipManager::PricingHelper)
       limits = RadiantMembershipManager::Admin::AccessFieldLimits
       { ::Admin::PagesController => limits::Pages, ::Admin::PageFieldsController => limits::Fields }.each do |pages, limit|
         pages.include(limit) unless pages < limit

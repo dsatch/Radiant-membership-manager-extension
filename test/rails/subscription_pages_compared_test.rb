@@ -57,12 +57,6 @@ module RadiantMembershipManager
       end
     end
 
-    test "nzffa: the details page with the subscription" do
-      nzffa_member
-      assert_same_page(*both_ways { sign_in; get "/membership/details" })
-      assert_select "h2", "Subscription"
-    end
-
     # NZFFA's details, as its old print had them written in.
     NZFFA_LETTERHEAD = { "membership.logo_url" => "https://www.nzffa.org.nz/images/admin/nzffa_print_logo.png",
                          "membership.name" => "New Zealand Farm Forestry Association (Inc)",

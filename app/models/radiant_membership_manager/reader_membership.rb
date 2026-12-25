@@ -35,7 +35,7 @@ module RadiantMembershipManager
       has_many :subscriptions, class_name: "RadiantMembershipManager::Subscription", foreign_key: :reader_id
       has_many :orders, through: :subscriptions, class_name: "RadiantMembershipManager::Order"
 
-      validates :post_line1, :post_city, :postcode, presence: true, if: -> { RadiantMembershipManager.organisation.magazine? }
+      validates :post_line1, :post_city, :postcode, presence: true, if: :address_required?
       before_validation :assign_membership_id
       validates :membership_id, uniqueness: true
     end
@@ -43,6 +43,9 @@ module RadiantMembershipManager
     def name
       "#{forename} #{surname}".squeeze(" ") if forename.present? && surname.present?
     end
+
+    # The reader's forms mark the address as needed too.
+    def address_required? = RadiantMembershipManager.organisation.magazine?
 
     def active_subscription(on = Date.current) = Subscription.active_subscription_for(self, on)
     def has_active_subscription?(on = Date.current) = !active_subscription(on).nil?

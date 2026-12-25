@@ -27,7 +27,7 @@ module RadiantMembershipManager
     end
 
     test "greeting whoever is signed in, never from the cache" do
-      assert_match %r{\A<a href='/account/login'>Login</a> or <a href='/membership/register/'>Signup</a>\z}, on_site("<r:hello_or_login/>")
+      assert_match %r{\A<a href='/account/login'>Login</a> or <a href='/become-a-member/'>Signup</a>\z}, on_site("<r:hello_or_login/>")
       assert_match(/private|no-cache|no-store/, response.headers["Cache-Control"])
       assert_equal "", on_site("<r:hello_or_blank/>")
       on_site("Nothing personal")
@@ -39,7 +39,7 @@ module RadiantMembershipManager
     end
 
     test "the registration form" do
-      assert_includes show("<r:register/>"), "load('/membership/register')"
+      assert_includes show("<r:register/>"), "load('/become-a-member')"
     end
 
     test "emailed links to the recipient's subscription pages" do

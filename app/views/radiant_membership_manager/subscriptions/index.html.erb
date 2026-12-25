@@ -1,3 +1,4 @@
 <h2><%= mt "subscriptions.heading" %></h2>
+<%= flash[:error] %>
 <%= render "radiant_membership_manager/subscriptions/status", subscription: @subscription, options: @page[:options],
                                                              invoices: @page[:invoices] %>
