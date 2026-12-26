@@ -25,10 +25,10 @@ module RadiantMembershipManager
 
     # Whether members' pages would show in the layout, as far as its own
     # content says: a snippet or an outer layout may show them instead.
-    def self.layout_shows_pages? = layout_has?(/<r:content\b(?![^>]*part=["'](?!body))/)
-    def self.layout_shows_messages? = layout_has?(/<r:content\b[^>]*part=["']signals/)
+    def self.layout_shows_pages?(layout = self.layout) = layout_has?(layout, /<r:content\b(?![^>]*part=["'](?!body))/)
+    def self.layout_shows_messages?(layout = self.layout) = layout_has?(layout, /<r:content\b[^>]*part=["']signals/)
 
-    def self.layout_has?(tag) = layout.nil? || layout.content.to_s.match?(Regexp.union(tag, /<r:(snippet|inside_layout)\b/))
+    def self.layout_has?(layout, tag) = layout.nil? || layout.content.to_s.match?(Regexp.union(tag, /<r:(snippet|inside_layout)\b/))
 
     def initialize(posted = nil)
       @posted = posted
@@ -43,19 +43,23 @@ module RadiantMembershipManager
       end
     end
 
-    # A draft whose subject and body are both cleared isn't saved.
-    def save
-      drafts.reject(&:message).each do |draft|
-        next if draft.subject.empty? && draft.body.empty?
-
+    # What's wrong with the drafts, as sentences.
+    def check
+      to_save.filter_map do |draft|
         name = st("emails.names.#{draft.function}")
         link = LINKS[draft.function]
-        next errors << st("emails.errors.incomplete", name:) if draft.subject.empty? || draft.body.empty?
-        next errors << st("emails.errors.no_link", name:, link:) if link && !draft.body.include?(link.delete_suffix(" />"))
+        next st("emails.errors.incomplete", name:) if draft.subject.empty? || draft.body.empty?
 
-        RadiantReader::Message.create!(subject: draft.subject, body: draft.body, function_id: draft.function)
+        st("emails.errors.no_link", name:, link:) if link && !draft.body.include?(link.delete_suffix(" />"))
       end
-      errors.empty?
+    end
+
+    def save
+      errors.concat(check)
+      return false if errors.any?
+
+      to_save.each { |draft| RadiantReader::Message.create!(subject: draft.subject, body: draft.body, function_id: draft.function) }
+      true
     end
 
     # Sends one to whoever is signed in to the admin, as a reader would get
@@ -65,14 +69,19 @@ module RadiantMembershipManager
       RadiantReader::ReaderNotifier.reader_message(RadiantReader::Reader.for_user(user), message).deliver_now
     end
 
+    # What a draft starts as. The organisation's name goes into HTML and
+    # Radius, so as plain text.
+    def self.usual(function, part, name)
+      st("emails.drafts.#{function}.#{part}", name: part == :body ? ERB::Util.html_escape(name.to_s) : name.to_s)
+    end
+
     private
+
+    # A draft whose subject and body are both cleared isn't saved.
+    def to_save = drafts.reject { |draft| draft.message || (draft.subject.empty? && draft.body.empty?) }
 
     def st(...) = self.class.st(...)
 
-    # The organisation's name goes into HTML and Radius, so as plain text.
-    def draft(function, part)
-      name = RadiantMembershipManager.organisation.name.to_s
-      st("emails.drafts.#{function}.#{part}", name: part == :body ? ERB::Util.html_escape(name) : name)
-    end
+    def draft(function, part) = self.class.usual(function, part, RadiantMembershipManager.organisation.name)
   end
 end

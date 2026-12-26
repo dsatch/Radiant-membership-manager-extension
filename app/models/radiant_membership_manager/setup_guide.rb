@@ -9,12 +9,13 @@ module RadiantMembershipManager
   # as it was changes nothing. For what's there, only what's been changed is
   # kept, so a change made elsewhere in the meantime isn't undone.
   #
-  # Two of its parts are built: the organisation, joining and levels, and
-  # then groups (SetupGuideGroups). The steps (SetupWizard) do the rest.
+  # The organisation, joining and levels are here, groups in
+  # SetupGuideGroups, and the rest in SetupGuideDetails. The steps
+  # (SetupWizard) say what's left, and open registration.
   class SetupGuide
     # Each question, in order, and the part it's in.
     QUESTIONS = { "organisation" => "about", "contact" => "about", "charge" => "joining", "approval" => "joining",
-                  "kinds" => "levels", "levels" => "levels", "extra" => "levels", "groups" => "groups", "pages" => "groups", "check" => "check" }.freeze
+                  "kinds" => "levels", "levels" => "levels", "extra" => "levels", "groups" => "groups", "pages" => "groups", **SetupGuideDetails::QUESTIONS, "check" => "check" }.freeze
     PARTS = QUESTIONS.values.uniq.freeze
 
     # The answers each question's form gives.
@@ -38,6 +39,7 @@ module RadiantMembershipManager
     def self.part(question) = QUESTIONS[question] || (SetupGuideGroups.split(question) && "groups")
 
     def groups = @groups ||= SetupGuideGroups.new(self)
+    def details = @details ||= SetupGuideDetails.new(self)
 
     def answers = @answers ||= site.merge(@saved.answers)
     def [](key) = answers[key]
@@ -48,6 +50,7 @@ module RadiantMembershipManager
       return if question == "groups" && groups.there?
 
       given = if SetupGuideGroups.split(question) then { "group_kinds" => groups.merge(question, posted) }
+              elsif SetupGuideDetails::QUESTIONS.key?(question) then details.given(question, posted)
               else
                 FIELDS.fetch(question).to_h do |key|
                   value = posted[key]
@@ -59,7 +62,7 @@ module RadiantMembershipManager
                 end
               end
       @saved.update!(answers: @saved.answers.merge(given))
-      @answers = @problems = @groups = nil
+      @answers = @problems = @groups = @details = nil
     end
 
     def forget! = SetupAnswers.destroy_all
@@ -74,6 +77,7 @@ module RadiantMembershipManager
         case question
         when "extra" then paid?
         when "pages" then groups.pages_to_make.any?
+        when *SetupGuideDetails::QUESTIONS.keys then details.asked?(question)
         else true
         end
       end
@@ -153,7 +157,7 @@ module RadiantMembershipManager
       new["membership.take_payments?"] = (self["charge"] == "website").to_s if changed?("charge")
       new["membership.new_members_need_approval?"] = (self["approval"] == "yes").to_s if changed?("approval")
       new["membership.features.levels?"] = several?.to_s if changed?("kinds")
-      new.merge(groups.settings).reject { |key, value| value == ::Radiant::Config[key].to_s }
+      new.merge(groups.settings, details.settings).reject { |key, value| value == ::Radiant::Config[key].to_s }
     end
 
     # The levels, and the extra charge, that would be made.
@@ -174,13 +178,13 @@ module RadiantMembershipManager
       first = rows.first&.then { [_1["name"], price(_1["price"]), "level"] }
       extras = charged.map { [_1.name, price(charge_price(_1)), "there-#{_1.id}"] }
       extras << [self["extra_name"], price(self["extra_price"]), "extra"] if extra?
-      [first, *extras, groups.example_levy].compact.select { |name, amount| name.present? && amount }
+      [first, *extras, details.example, groups.example_levy].compact.select { |name, amount| name.present? && amount }
     end
 
     # They've said people pay, but what's there now is free, and stays so.
     def still_free? = paid? && changed?("charge") && offered.any? && rows.all? { price(_1["price"]).to_d.zero? }
 
-    def nothing_to_do? = settings.empty? && new_levels.empty? && new_charge_prices.empty? && changed_levels.empty? && groups.nothing_to_do?
+    def nothing_to_do? = settings.empty? && new_levels.empty? && new_charge_prices.empty? && changed_levels.empty? && groups.nothing_to_do? && details.nothing_to_do?
 
     # Makes it all, or none of it. Gives what went wrong, as sentences, and
     # made says what was made.
@@ -196,16 +200,18 @@ module RadiantMembershipManager
         relevelled = changed_levels
         changes = settings.keys
         groups_made = groups.create!(publish: self["publish"] == "yes")
+        details_made = details.create!
         settings.slice(*changes).each { |key, value| failed.concat(store(key, value)) }
         SetupWizard.fill_in_from_organisation
+        failed.concat(details.errors)
         levels.each(&:save!)
         repriced.each { |charge, amount| charge.update!(annual_price: amount) }
         relevelled.each { |level, new| level.update!(new) }
         failed.concat(Levels.errors(LevelRecord.ordered.map(&:to_rule), multiple_levels: several?).map { _1.join(" ") }) if failed.empty?
         raise ActiveRecord::Rollback if failed.any?
 
-        @made = { levels: levels.size, groups: groups_made.groups, pages: groups_made.pages,
-                  changed: groups_made.changed + repriced.size + relevelled.size }
+        @made = { levels: levels.size, groups: groups_made.groups + details_made.groups, tiers: details_made.tiers, emails: details_made.emails, pages: groups_made.pages,
+                  changed: groups_made.changed + details_made.changed + repriced.size + relevelled.size }
         forget!
       end
       failed
@@ -248,13 +254,15 @@ module RadiantMembershipManager
         SETTINGS.transform_values { ::Radiant::Config[_1].to_s.gsub("\r\n", "\n") }.merge(
           "charge" => charge, "approval" => (organisation.approval? ? "yes" : "no" if there),
           "kinds" => (organisation.levels? ? "several" : "one" if there), "rows" => [], "extra" => ("no" if there), "publish" => "no", "members_home" => "public",
-          "has_groups" => (groups.there? ? "yes" : "no" if groups_there?), "group_kinds" => []
+          "has_groups" => (groups.there? ? "yes" : "no" if groups_there?), "group_kinds" => [], **details.site
         )
       end
     end
 
     def problems_with(question)
       return [] if question == "check"
+
+      return details.problems(question) if SetupGuideDetails::QUESTIONS.key?(question)
 
       SetupGuideGroups.split(question) ? groups.problems(question) : send(:"#{question}_problems")
     end
@@ -264,7 +272,7 @@ module RadiantMembershipManager
 
     def keep_kinds(kinds)
       @saved.update!(answers: @saved.answers.merge("group_kinds" => kinds))
-      @answers = @problems = @groups = nil
+      @answers = @problems = @groups = @details = nil
     end
 
     # The first question that isn't about groups.

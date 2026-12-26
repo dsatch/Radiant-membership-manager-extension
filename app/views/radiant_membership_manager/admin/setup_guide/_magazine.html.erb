@@ -1,0 +1,10 @@
+<%= guide_choices "has_magazine", %w[yes no] %>
+<div class="more when_magazine">
+  <%= guide_box "magazine_name" %>
+  <%= guide_choices "magazine_pricing", RadiantMembershipManager::SetupGuideDetails::PRICING, legend: gt("details.magazine_pricing") %>
+  <div class="more when_flat">
+    <%= guide_box "magazine_price", inputmode: "decimal" %>
+    <%= guide_box "magazine_code" if @guide.asks_codes? %>
+  </div>
+  <%= guide_yes_no "magazine_alone", @guide["magazine_alone"], gt("details.magazine_alone") %>
+</div>

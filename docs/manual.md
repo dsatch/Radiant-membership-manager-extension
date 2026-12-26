@@ -433,6 +433,9 @@ Open **Readers → Setup**, first in the menu. It takes you through eight steps,
 - **How people join**: whether membership is free, paid for on the website or paid by an invoice you send, whether someone approves each person, and your page of rules
 - **Membership levels**: one kind or several, their names and prices, and anything extra that's added to every membership each year
 - **Groups**: what you call them (branches, regions, teams, interest groups or your own word), how many, their names, and each one's home page. You can have more than one kind
+- **Keeping in touch**: newsletters, people who've registered but haven't joined, and your magazine
+- **Getting paid**: bank transfer or card, tax, what Xero needs, and donations
+- **How it looks**: the layout of members' pages, and the emails people get
 
 Each answer decides what's asked next, so a small free club has only a few questions. As you type prices, the box at the side shows what a new member would pay. Your answers are kept if you stop, and you can go back and change any of them.
 
@@ -468,7 +471,15 @@ New pages are drafts, which members can't see, unless you choose to publish them
 
 **Officers.** Choose which ones your groups have, such as secretary and president. Tick **Something else** to type your own, one to a line. They're named on a group's home page, so each group with officers needs one. You choose the people later, once they've joined and are in the group. A group for secretaries is made only if your groups have them.
 
-Nothing is made until the end. **Check and create** lists everything first, with a Change link beside each part. **Go ahead** then makes your levels, groups and pages, and saves the settings, all together.
+**Newsletters.** Say yes and people see a box to tick for them when they register. The setup makes the group they go into, or uses one you have if you type its name. It also asks whether you want to write to people who've registered but haven't joined. If you do, they're kept in a group called Registered until they join.
+
+**The magazine** is asked about when people pay on the website, as they choose it on the subscription form. Members can all pay one price, pay by where it's posted, or choose whether to have it. You then list the areas you post it to. An area has a price if members pay by area, or if people can get the magazine without joining.
+
+**Getting paid** has fewer questions if you send your own invoices: your bank account, and tax. Paying by card appears only if the website has an extension for a card payment company. Check the law where you are before adding a surcharge. Account codes, your financial year and the date to send invoices from are asked for only once Xero is connected.
+
+**Emails.** The activation, password and welcome emails are written for you, with your organisation's name in them. Change them if you like, but keep the link in the first two. Clear the welcome email's subject and message if you don't want one. An email you have already is shown with a link, and you change it under **Readers → Messages**.
+
+Nothing is made until the end. **Check and create** lists everything first, with a Change link beside each part. **Go ahead** then makes your levels, groups, pages and emails, and saves the settings, all together.
 
 **Coming back to it.** Open it again to change what you have, or to add to it:
 
@@ -478,9 +489,11 @@ Nothing is made until the end. **Check and create** lists everything first, with
 
 **Check and create** then lists only what's changing, with what it is now beside it. A new price doesn't change orders already made.
 
-It never removes a group, level or page, as members may be using it. Do that under **Readers → Groups**, **Readers → Settings** and **Content**. To rename a kind of group, such as Branches, go to **Readers → Groups**.
+Answering no to newsletters, the magazine or donations turns them off. The newsletter group stays, with the people in it, and so do the magazine's areas.
 
-The guided setup doesn't cover payments, newsletters or emails yet. The eight steps below do, and they show what's left to do.
+It never removes a group, level, page or email, as members may be using it. Do that under **Readers → Groups**, **Readers → Settings** and **Content**. To rename a kind of group, such as Branches, go to **Readers → Groups**.
+
+The eight steps below it show what's left to do. After the guided setup, use step 6 to send yourself a test email, step 7 to choose secretaries, and step 8 to open registration. You can also use the steps instead of the guided setup.
 
 | Step | What it does |
 |---|---|

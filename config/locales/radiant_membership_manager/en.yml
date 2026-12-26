@@ -389,7 +389,7 @@ en:
       setup_guide:
         begin: "Start the guided setup"
         carry_on: "Carry on with the guided setup"
-        about: "Answer a question at a time, and your levels, groups, pages and settings are made for you at the end. So far it covers your organisation, how people join, membership levels and groups. The steps below do the rest."
+        about: "Answer a question at a time, and your levels, groups, pages and settings are made for you at the end. Then use the steps below to send yourself a test email, choose secretaries and open registration."
         start_again: "Forget my answers and start again"
         start_again_confirm: "Forget every answer in the guided setup? Nothing already made is changed."
         parts_label: "Parts of the setup"
@@ -398,6 +398,9 @@ en:
           joining: "How people join"
           levels: "Membership levels"
           groups: "Groups"
+          touch: "Keeping in touch"
+          paying: "Getting paid"
+          looks: "How it looks"
           check: "Check and create"
         titles:
           organisation: "What's your organisation called?"
@@ -420,6 +423,15 @@ en:
           about: "A few things about your %{many}"
           another: "Do you have another kind of group?"
           pages: "Publish the new pages now?"
+          newsletter: "Who will you write to?"
+          magazine: "Do you publish a magazine?"
+          tiers: "Where do you post %{magazine}?"
+          paying: "How do people pay you?"
+          tax: "Tax and currency"
+          xero: "What Xero needs to know"
+          donations: "Do you take donations?"
+          layout: "Which layout should members' pages use?"
+          emails: "The emails people get"
           check: "Here's what will be made or changed"
         help:
           levels: "Give each one a name."
@@ -434,6 +446,14 @@ en:
           cards: "A group can have a home page, for its news and officers."
           another: "As well as %{many}, such as interest groups that anyone can join."
           pages: "Each has a title and a line or two, for you to finish."
+          newsletter: "Everyone who registers can be emailed about their account. These are for your news."
+          magazine: "People choose it on the subscription form."
+          tiers: "Each area has its own price a year for one copy."
+          tiers_alone: "Members all pay the same. These prices, a year for one copy, are for people who get it without joining."
+          tiers_flat: "Everyone pays the same, wherever it goes. You need at least one area."
+          donations: "People can add one to their subscription when they pay, and are sent a receipt."
+          layout: "It goes around the pages for registering, signing in and people's accounts."
+          emails: "They're ready to use. Change them if you like."
           check: "Nothing has been made or changed yet. Check it, change anything, then go ahead."
         fields:
           name:
@@ -476,6 +496,51 @@ en:
           own:
             label: "Your own word"
             note: "For more than one, such as Chapters"
+          newsletter_name:
+            label: "What's the group called?"
+            note: "People see this name beside the box they tick to get your news"
+          magazine_name:
+            label: "What's it called?"
+          magazine_price:
+            label: "How much a year?"
+          magazine_code:
+            label: "Its Xero account code"
+          bank_account:
+            label: "Bank account number"
+            note: "Printed on invoices and renewal forms"
+          payment_provider:
+            label: "Card payments go through"
+          surcharge_percent:
+            label: "Card surcharge, as a percentage"
+            note: "0 for none. Some countries ban or limit these, so check the law first"
+          surcharge_code:
+            label: "The surcharge's Xero account code"
+          tax_name:
+            label: "What's the tax called?"
+            note: "Such as GST or VAT"
+          tax_number:
+            label: "Your tax number"
+            note: "Printed on invoices and receipts"
+          currency:
+            label: "Currency for your prices"
+            note: "Its three letters, such as NZD"
+          financial_year_end:
+            label: "Last day of your financial year"
+            note: "The month then the day, such as 03-31 for 31 March"
+          xero_since:
+            label: "Send invoices from this date on"
+            note: "Optional. The year, month and day, such as 2027-04-01. Blank sends them all"
+          fund_name:
+            label: "What's the fund called?"
+            note: "Such as Research Fund"
+          fund_code:
+            label: "Its Xero account code"
+          signatory:
+            label: "Who signs the receipts?"
+            note: "Optional. A name, then their title on the next line"
+          charity_statement:
+            label: "Charity statement"
+            note: "Optional. Printed on receipts if you're a registered charity"
         other_addresses: "Use different addresses for sending, replies and the office"
         choices:
           "yes": "Yes"
@@ -540,6 +605,55 @@ en:
               label: "Yes"
             "no":
               label: "No"
+          has_newsletter:
+            "yes": "People tick a box to get it when they register, and can stop at any time"
+          has_registered:
+            "yes": "They're kept in a group called Registered until they join"
+          has_magazine:
+            "yes":
+              label: "Yes"
+            "no":
+              label: "No"
+          magazine_pricing:
+            flat:
+              label: "Every member gets it, at one price"
+              note: "The price is the same wherever they live"
+            tier:
+              label: "Every member gets it, priced by where it's posted"
+              note: "They can have more than one copy"
+            optional:
+              label: "Members choose whether to have it"
+              note: "Priced by where it's posted"
+          magazine_alone:
+            "yes": "They pay for the magazine alone, and aren't members"
+          pay_by:
+            bank:
+              label: "Bank transfer"
+            card:
+              label: "Card, on the website"
+            both:
+              label: "Either one"
+            later:
+              label: "Decide later"
+              note: "Until then, invoices won't say how to pay"
+          has_donations:
+            "yes":
+              label: "Yes"
+            "no":
+              label: "No"
+        details:
+          has_newsletter: "Do you send newsletters?"
+          has_registered: "Do you want to write to people who've registered but haven't joined?"
+          magazine_pricing: "How do members get it?"
+          magazine_alone: "Can people get it without joining?"
+          area: "Delivery area"
+          how_many_areas: "How many areas"
+          tier_price: "Price a copy, a year"
+          no_provider: "To take cards, the website needs an extension for a card payment company, and none is installed. Whoever looks after the website can add one later."
+          keys_elsewhere: "Never type passwords or keys here. Whoever looks after the server puts in the ones your card payment company gives you."
+          taxed: "Are you registered for GST, VAT or a similar tax?"
+          layout_content: "It doesn't seem to include <r:content />, so members' pages may be empty."
+          layout_signals: "It doesn't seem to include <r:content part=\"signals\" />, so people may not see messages such as \"Thanks for registering\"."
         levels:
           how_many: "How many levels"
           fewer: "One fewer"
@@ -661,6 +775,22 @@ en:
             levy: "yearly levy"
             code: "Xero account code"
           sharing: "%{name} will share its home page with %{other}, so they share officers and group admins too."
+          newsletter: "Who you'll write to"
+          magazine: "Magazine"
+          tiers: "Where the magazine is posted"
+          paying: "How people pay you"
+          tax: "Tax and currency"
+          xero: "Xero"
+          donations: "Donations"
+          layout: "Layout"
+          emails: "New emails"
+          jobs:
+            newsletter: "Newsletters"
+            non_members: "Registered but not joined"
+          job_new: "%{what}: a new group called %{name}"
+          job_used: "%{what}: the group you have called %{name}"
+          job_renamed: "%{what}: the group is called %{name} (now: %{was})"
+          job_ended: "%{what}: no longer used. The %{name} group stays, with the people in it"
           opens: "%{name} can open %{pages}"
           link: "%{name} sees the link to the members' area on the %{page} page"
           moving: "Officers and group admins are named on a group's home page, so check they're named on the new one: %{names}. The old page stays."
@@ -680,7 +810,7 @@ en:
           was: "%{now} (now: %{was})"
           nothing: "Everything is as it was, so there's nothing to make."
           still_free: "The levels you have now are free, and stay free. To charge for them, go back to Membership levels and give them prices."
-          no_codes: "Xero isn't connected, so new levels get \"-\" as their account code. Put the real codes in under Readers → Settings if you connect it."
+          no_codes: "Xero isn't connected, so account codes are set to \"-\". Put the real codes in under Readers → Settings if you connect it."
           create: "Go ahead"
         created:
           saved: "Your settings are saved. The steps below show what's left to do."
@@ -691,6 +821,12 @@ en:
           groups:
             one: "1 group"
             other: "%{count} groups"
+          tiers:
+            one: "1 delivery area"
+            other: "%{count} delivery areas"
+          emails:
+            one: "1 email"
+            other: "%{count} emails"
           pages:
             one: "1 page"
             other: "%{count} pages"
@@ -714,6 +850,22 @@ en:
           extra_name: "Type what the extra charge is called."
           extra_price: "Type how much it is, such as 5 or 7.50."
           codes: "Give each one its Xero account code."
+          newsletter_name: "Type what the newsletter group is called."
+          job_taken: "The %{name} group is for something else. Choose another name."
+          magazine_name: "Type the magazine's name."
+          magazine_pricing: "Choose how members get the magazine."
+          magazine_price: "Type the magazine's price, such as 50 or 49.50. Use 0 if it's free."
+          tier_names: "Give every delivery area a name, or make the number smaller."
+          tier_prices: "Give every delivery area a price, such as 50 or 49.50."
+          bank_account: "Type your bank account number."
+          provider: "Choose who takes your card payments."
+          surcharge_code: "Type the surcharge's Xero account code."
+          currency: "Type your currency's three letters, such as NZD."
+          tax_name: "Type what the tax is called, such as GST."
+          tax_number: "Type your tax number."
+          financial_year_end: "Type the last day of your financial year, such as 03-31."
+          fund_name: "Type what the fund is called."
+          layout: "Choose a layout."
           answer_all: "Answer every question to go on."
           roles: "Choose which officers they have."
           own_roles: "Type what your other officers are called, or untick Something else."

@@ -1,11 +1,13 @@
 require "rails/test_helper"
 require_relative "../support/admin_pages"
+require_relative "../support/guide_answers"
 
 module RadiantMembershipManager
   # The guided setup's groups: their kinds, home pages, levies, friends and
   # officers.
   class AdminSetupGuideGroupsTest < ActionDispatch::IntegrationTest
     include AdminPages
+    include GuideAnswers
 
     PATH = "/admin/readers/setup/guide".freeze
 
@@ -30,6 +32,7 @@ module RadiantMembershipManager
       answer "kinds", kinds: "one"
       answer "levels", rows: { "0" => { name: "Member", price: "20" } }
       answer "extra", extra: "no" unless charge == "free"
+      the_rest
       answer "groups", has_groups: "yes"
     end
 
@@ -78,10 +81,10 @@ module RadiantMembershipManager
       answer "another-1", another: "no"
       assert_redirected_to "#{PATH}/pages"
       answer "pages", publish: "no"
-      assert_redirected_to "#{PATH}/check"
+      assert_redirected_to "#{PATH}/newsletter"
+      get "#{PATH}/check"
 
       assert_equal 0, RadiantReader::Group.count, "nothing's made yet"
-      follow_redirect!
       assert_select "#guide_check_cards-0 h2", /Branches/
       assert_select "#guide_check_cards-0 li", "North, NZD 15.00 levy, a public page, which is its home page, and a private one"
       assert_select "#guide_check_cards-0 li", "Otago, NZD 7.50 levy, home page /otago-branch/"
@@ -196,7 +199,7 @@ module RadiantMembershipManager
       assert_select "[data-field=levy]", 0
       answer "about-0", friends: "no", officers: "no"
       answer "another-0", another: "no"
-      assert_redirected_to "#{PATH}/check", "no pages to publish"
+      assert_redirected_to "#{PATH}/newsletter", "no pages to publish"
       create!
       assert_equal [0], SubscriptionGroupRecord.pluck(:annual_levy).map(&:to_i)
     end
@@ -260,7 +263,7 @@ module RadiantMembershipManager
       get "#{PATH}/check"
       assert_select "#guide_nothing"
       answer "groups"
-      assert_redirected_to "#{PATH}/check"
+      assert_redirected_to "#{PATH}/newsletter"
       assert_equal before, everything
     end
 

@@ -34,13 +34,19 @@ module RadiantMembershipManager
       def guide_kind = RadiantMembershipManager::SetupGuideGroups.split(@question)&.last
 
       # What a kind of group's questions can say: its name, and one of them.
-      def guide_words = guide_kind ? { many: @guide.groups.many(guide_kind), one: @guide.groups.one(guide_kind) } : {}
+      def guide_words
+        return { magazine: @guide["magazine_name"] } if @question == "tiers"
+
+        guide_kind ? { many: @guide.groups.many(guide_kind), one: @guide.groups.one(guide_kind) } : {}
+      end
 
       def guide_help
         return gt("help.levels_there") if @question == "levels" && @guide.offered.any?
         return gt("help.groups_there") if @question == "groups" && @guide.groups.there?
         return gt("help.names_there") if guide_base == "names" && @guide.groups.there_already?(guide_kind)
         return gt("help.groups_by_staff") if @question == "groups" && !@guide.groups.chosen_by_members?
+
+        return gt(@guide.details.tiers_priced? ? "help.tiers_alone" : "help.tiers_flat") if @question == "tiers" && @guide.details.flat?
 
         gt("help.#{guide_base}", default: "", **guide_words)
       end
@@ -109,7 +115,7 @@ module RadiantMembershipManager
 
       def guide_level_changes(level, new)
         guide_changes(level.name, new.map do |field, value|
-          next ["price", guide_money(value), guide_money(level.annual_price)] if field == :annual_price
+          next ["price", guide_money(value), (guide_money(level[field]) if level[field])] if %i[annual_price price_per_copy].include?(field)
 
           [field == :current_account_code ? "code" : field, value, level[field]]
         end)

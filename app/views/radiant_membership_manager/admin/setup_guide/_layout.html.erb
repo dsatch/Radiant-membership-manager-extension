@@ -1,0 +1,7 @@
+<fieldset class="choices">
+  <legend class="hidden_legend"><%= guide_title %></legend>
+  <% @guide.details.layouts.each_with_index do |(name, missing), n| %>
+    <label class="choice"><%= radio_button_tag "layout", name, @guide["layout"] == name, id: "guide_layout_#{n}" %>
+      <span><%= name %><% missing.each do |what| %><small><%= gt "details.layout_#{what}" %></small><% end %></span></label>
+  <% end %>
+</fieldset>

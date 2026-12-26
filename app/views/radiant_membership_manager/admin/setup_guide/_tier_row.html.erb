@@ -1,0 +1,12 @@
+<%# One delivery area's boxes. %>
+<% details = @guide.details %>
+<fieldset class="row">
+  <legend class="hidden_legend"><%= gt "details.area" %></legend>
+  <%= hidden_field_tag "tiers[#{i}][key]", row["key"], id: nil if row["key"] %>
+  <% ["name", *("price" if details.tiers_priced?), *("code" if details.tiers_priced? && @guide.asks_codes?)].each do |field| %>
+    <div class="<%= field %>">
+      <%= label_tag "guide_tiers_#{i}_#{field}", gt(field == "price" ? "details.tier_price" : "levels.#{field}") %>
+      <%= text_field_tag "tiers[#{i}][#{field}]", row[field], id: "guide_tiers_#{i}_#{field}", inputmode: ("decimal" if field == "price") %>
+    </div>
+  <% end %>
+</fieldset>

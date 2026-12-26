@@ -1,0 +1,15 @@
+<% details = @guide.details %>
+<%= guide_choices "pay_by", details.ways, now: details.pay_by %>
+<% if details.website? && details.providers.empty? %><p class="note" id="guide_no_provider"><%= gt "details.no_provider" %></p><% end %>
+<div class="more when_bank"><%= guide_box "bank_account" %></div>
+<% if details.providers.any? && details.website? %>
+  <div class="more when_card">
+    <div class="field">
+      <%= label_tag "guide_payment_provider", gt("fields.payment_provider.label") %>
+      <%= select_tag "payment_provider", options_for_select(details.providers, @guide["payment_provider"]), id: "guide_payment_provider" %>
+    </div>
+    <%= guide_box "surcharge_percent", inputmode: "decimal" %>
+    <%= guide_box "surcharge_code" if @guide.asks_codes? %>
+    <p class="note"><%= gt "details.keys_elsewhere" %></p>
+  </div>
+<% end %>

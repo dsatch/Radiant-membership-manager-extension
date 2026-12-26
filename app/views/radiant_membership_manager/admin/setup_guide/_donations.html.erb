@@ -1,0 +1,7 @@
+<%= guide_choices "has_donations", %w[yes no] %>
+<div class="more when_donations">
+  <%= guide_box "fund_name" %>
+  <%= guide_box "fund_code" if @guide.asks_codes? %>
+  <%= guide_box "signatory", rows: true %>
+  <%= guide_box "charity_statement", rows: true %>
+</div>

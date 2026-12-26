@@ -1,11 +1,13 @@
 require "rails/test_helper"
 require_relative "../support/admin_pages"
+require_relative "../support/guide_answers"
 
 module RadiantMembershipManager
   # The guided setup (Readers → Setup): a question at a time, and nothing
   # made until the end.
   class AdminSetupGuideTest < ActionDispatch::IntegrationTest
     include AdminPages
+    include GuideAnswers
 
     PATH = "/admin/readers/setup/guide".freeze
 
@@ -35,6 +37,7 @@ module RadiantMembershipManager
       answer "charge", charge: charge
       answer "approval", approval: approval
       answer "kinds", kinds: kinds
+      the_rest
     end
 
     def existing_level(key: "full", name: "Full member", price: 60, **more)
@@ -48,7 +51,7 @@ module RadiantMembershipManager
       assert_redirected_to "#{PATH}/organisation"
       follow_redirect!
       assert_select "h1", "What's your organisation called?"
-      assert_select "nav button[disabled]", 4, "the parts to come"
+      assert_select "nav button[disabled]", 6, "the parts to come"
 
       answer "organisation", name: "Example Growers", short_name: "Growers"
       assert_redirected_to "#{PATH}/contact"
@@ -68,6 +71,10 @@ module RadiantMembershipManager
       answer "extra", extra: "yes", extra_name: "Admin fee", extra_price: "5"
       assert_redirected_to "#{PATH}/groups"
       no_groups
+      assert_redirected_to "#{PATH}/newsletter"
+      the_rest
+      get "#{PATH}/emails"
+      answer "emails"
       assert_redirected_to "#{PATH}/check"
 
       assert setting("membership.name").blank?, "nothing's saved yet"
@@ -191,6 +198,7 @@ module RadiantMembershipManager
       { "name" => "Example Growers", "website" => "http://localhost:3000", "contact_email" => "office@example.org", "sender_email" => "noreply@example.org",
         "features.levels?" => "true", "new_members_need_approval?" => "true" }.each { |key, value| set("membership.#{key}", value) }
       existing_level
+      already_settled
       set "membership.members_group_id", RadiantReader::Group.create!(name: "Members").id.to_s
       fee = LevelRecord.create!(key: "admin", name: "Admin levy", annual_price: 7, current_account_code: "201", kind: "add_on", required: true, position: 2, active: true)
       before = LevelRecord.ordered.map(&:attributes)
@@ -246,6 +254,7 @@ module RadiantMembershipManager
 
     test "a charge that's added to every membership is shown, and its price can be changed" do
       existing_level
+      already_settled
       set "membership.members_group_id", RadiantReader::Group.create!(name: "Members").id.to_s
       fee = LevelRecord.create!(key: "admin-levy", name: "Admin levy", annual_price: 30, current_account_code: "201", kind: "add_on", required: true, position: 2, active: true)
       answer "organisation", name: "Example Growers"
@@ -379,7 +388,7 @@ module RadiantMembershipManager
       answer "cards-0", rows: { "0" => { name: "North", home: "none" }, "1" => { name: "South", home: "make", levy: "5" } }
       answer "about-0", main: "yes", friends: "yes", officers: "yes", roles: %w[secretary]
       answer "another-0", another: "no"
-      assert_equal 15, SetupGuide.new.questions.size
+      assert_equal 22, SetupGuide.new.questions.size
       SetupGuide.new.questions.each do |question|
         get "#{PATH}/#{question}"
         assert_response :ok, question

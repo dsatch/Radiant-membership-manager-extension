@@ -27,6 +27,13 @@
 #guide_form:not(:has(#guide_word_other:checked)) .when_own,
 #guide_form:not(:has(#guide_officers_yes:checked)) .when_officers,
 #guide_form:not(:has(#guide_role_other:checked)) .when_own_role,
+#guide_form:not(:has(#guide_has_newsletter_yes:checked)) .when_newsletter,
+#guide_form:not(:has(#guide_has_magazine_yes:checked)) .when_magazine,
+#guide_form:not(:has(#guide_magazine_pricing_flat:checked)) .when_flat,
+#guide_form:not(:has(:is(#guide_pay_by_bank, #guide_pay_by_both):checked)) .when_bank,
+#guide_form:not(:has(:is(#guide_pay_by_card, #guide_pay_by_both):checked)) .when_card,
+#guide_form:not(:has(#guide_taxed_yes:checked)) .when_taxed,
+#guide_form:not(:has(#guide_has_donations_yes:checked)) .when_donations,
 #setup_guide .group_card:not(:has([data-field=home] [value=use]:checked)) .when_use,
 #setup_guide .group_card:not(:has([data-field=home] [value=same]:checked)) .when_same { display: none; }
 
@@ -39,6 +46,12 @@
 #setup_guide .choice small { display: block; }
 
 #setup_guide .choices legend:not(.hidden_legend) { padding: 0; margin-bottom: 8px; font-size: 16px; font-weight: bold; }
+
+#setup_guide .when_newsletter, #guide_no_provider { margin-top: 14px; }
+#setup_guide .email { padding: 0; border: 0; }
+#setup_guide .email.more { padding-top: 1.2em; border-top: 1px solid #d8d5cc; }
+#setup_guide .email legend { float: left; width: 100%; padding: 0; font-size: 16px; font-weight: bold; }
+#setup_guide .email legend + * { clear: both; margin-bottom: 8px; }
 
 #setup_guide .name_row { margin-bottom: 8px; }
 #setup_guide .plain { padding: 5px 11px; border: 1px solid #999; border-radius: 4px; background: #fff; font-size: 13px; }
