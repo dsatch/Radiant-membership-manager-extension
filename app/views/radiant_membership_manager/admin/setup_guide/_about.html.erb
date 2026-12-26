@@ -2,6 +2,9 @@
 <% main = @guide.groups.asks_main?(i) %>
 <% if main %><%= guide_yes_no "main", kind["main"], gt("groups.main", **guide_words), first: true %><% end %>
 <%= guide_yes_no "friends", kind["friends"], gt("groups.friends", **guide_words), first: !main %>
+<% if @guide.groups.asks_home?(i) %>
+  <div class="more"><%= guide_choices "home_page", %w[public private], now: kind["home_page"].presence || "public", legend: gt("groups.home_page", **guide_words) %></div>
+<% end %>
 <%= guide_yes_no "officers", kind["officers"], gt("groups.officers", **guide_words) %>
 <fieldset class="choices more when_officers">
   <legend><%= gt "groups.which_roles" %></legend>

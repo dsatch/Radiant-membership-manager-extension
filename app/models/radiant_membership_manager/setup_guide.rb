@@ -20,7 +20,7 @@ module RadiantMembershipManager
     FIELDS = { "organisation" => %w[name short_name],
                "contact" => %w[website contact_email sender_email reply_to_email back_office_emails postal_address phone logo_url],
                "charge" => %w[charge], "approval" => %w[approval rules_path], "kinds" => %w[kinds], "levels" => %w[rows],
-               "extra" => %w[extra extra_name extra_price extra_code extra_there], "groups" => %w[has_groups], "pages" => %w[publish], "check" => [] }.freeze
+               "extra" => %w[extra extra_name extra_price extra_code extra_there], "groups" => %w[has_groups], "pages" => %w[publish members_home], "check" => [] }.freeze
     ROW = %w[name description price code].freeze
     MOST = 30
 
@@ -213,7 +213,7 @@ module RadiantMembershipManager
                  end
         SETTINGS.transform_values { ::Radiant::Config[_1].to_s.gsub("\r\n", "\n") }.merge(
           "charge" => charge, "approval" => (organisation.approval? ? "yes" : "no" if there),
-          "kinds" => (organisation.levels? ? "several" : "one" if there), "rows" => [], "extra" => ("no" if there), "publish" => "no",
+          "kinds" => (organisation.levels? ? "several" : "one" if there), "rows" => [], "extra" => ("no" if there), "publish" => "no", "members_home" => "public",
           "has_groups" => ("no" if groups_there?), "group_kinds" => []
         )
       end

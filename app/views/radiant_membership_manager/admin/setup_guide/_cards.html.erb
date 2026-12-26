@@ -9,7 +9,6 @@
     <div class="row"><div><%= box["name"] %></div><div class="description"><%= box["description"] %></div></div>
     <div class="row">
       <div><%= menu["home", %w[none make use], row["home"].presence || "none"] %></div>
-      <div class="when_make"><%= menu["see", %w[members everyone], row["see"].presence || "members"] %></div>
       <div class="when_use description"><%= box["path", list: "guide_pages_#{n}", autocomplete: "off", placeholder: gt("groups.card.path_hint"), data: { action: "input->setup-guide#findPages" }] %><datalist id="guide_pages_<%= n %>"></datalist></div>
       <% if levies %><div class="price"><%= box["levy", inputmode: "decimal", placeholder: "0", data: { action: "input->setup-guide#price", setup_guide_target: ("levy" if n.zero?), line: gt("groups.levy_line", name: "NAME") }] %></div><% end %>
       <% if codes %><div class="code"><%= box["code"] %></div><% end %>

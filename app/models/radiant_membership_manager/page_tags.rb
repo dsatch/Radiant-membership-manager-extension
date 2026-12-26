@@ -46,6 +46,28 @@ module RadiantMembershipManager
     tag("hello_or_blank") { |_tag| membership_greeting(:hello_or_blank) }
 
     desc %{
+      Renders the contained elements if whoever is looking at the page is signed in and a member: in the members group, which is chosen in the reader settings. It means the same on every page. If no members group is chosen, nobody is a member.
+
+      With a @group@ attribute, a name or an id, it's whether they're in that group instead. An id still works after the group is renamed.
+
+      It works on public pages too, which are then made afresh for each visitor. Don't put it inside @r:cache@, which would show everyone the same. It changes what a page shows, but doesn't protect it: for anything confidential, use a page only members can open. In an email, it's about the recipient. A page included in a group's message shows what someone not signed in would see.
+
+      *Usage:*
+      <pre><code><r:if_member>Welcome back</r:if_member></code></pre>
+      <pre><code><r:if_member group="Seniors">...</r:if_member></code></pre>
+    }
+    tag("if_member") { |tag| tag.expand if member_here?(tag) }
+
+    desc %{
+      Renders the contained elements unless whoever is looking at the page is signed in and a member. With a @group@ attribute, a name or an id, it's unless they're in that group. See @r:if_member@.
+
+      *Usage:*
+      <pre><code><r:unless_member>How to join</r:unless_member></code></pre>
+      <pre><code><r:unless_member group="Seniors">...</r:unless_member></code></pre>
+    }
+    tag("unless_member") { |tag| tag.expand unless member_here?(tag) }
+
+    desc %{
       Shows the registration form in the page. The page needs jQuery.
 
       *Usage:*
@@ -125,7 +147,8 @@ module RadiantMembershipManager
       block ? block.call(binding) : super
     end
 
-    # A page that has greeted someone is theirs alone.
+    # A page that has greeted someone, or asked whether they're a member, is
+    # theirs alone.
     module Caching
       def cache? = !@greets_member && super
     end
@@ -139,6 +162,19 @@ module RadiantMembershipManager
       # Radiant's own users needn't have a name as readers.
       AccountTags.public_send(name, reader_name: reader && (reader.name.presence || reader.preferred_name.presence || reader.email),
                                     paths: AccountTags::Paths.for(account_prefix: ::Radiant::Config["reader.preferences_path"].presence || "account", directory:))
+    end
+
+    # Only the group itself counts, as those below the members group include
+    # its friends (Dean, 27 December 2026).
+    def member_here?(tag)
+      @greets_member = true
+      name = tag.attr["group"]
+      group = name.to_s.match?(/\A\d+\z/) ? RadiantReader::Group.find_by(id: name) : RadiantReader::Group.find_by(name:) if name
+      raise TagError, "r:#{tag.name}: no group #{name}" if name && group.nil?
+
+      id = group ? group.id : ::Radiant::Config["membership.members_group_id"].to_i
+      reader = respond_to?(:mailer_vars) ? mailer_vars&.[](:@reader) : RadiantReader::TagEnvironment.new(self).current_reader
+      reader.present? && reader.group_ids.include?(id)
     end
 
     def membership_link(tag, url, text)

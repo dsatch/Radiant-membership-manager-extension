@@ -11,15 +11,16 @@ module RadiantMembershipManager
       end
 
       # Radio buttons, each a card with its explanation.
-      def guide_choices(name, values, **options)
+      # legend: a question of its own, where the page has more than one.
+      def guide_choices(name, values, now: @guide[name], legend: nil, **options)
         cards = values.map do |value|
           note = gt("choices.#{name}.#{value}.note", default: "")
           tag.label(class: "choice") do
-            safe_join([radio_button_tag(name, value, @guide[name] == value, id: "guide_#{name}_#{value}", **options),
-                       tag.span(safe_join([gt("choices.#{name}.#{value}.label"), (tag.small(note) if note.present?)]))])
+            safe_join([radio_button_tag(name, value, now == value, id: "guide_#{name}_#{value}", **options),
+                       tag.span(safe_join([gt("choices.#{name}.#{value}.label", **guide_words), (tag.small(note) if note.present?)]))])
           end
         end
-        tag.fieldset(safe_join([tag.legend(guide_title, class: "hidden_legend"), *cards]), class: "choices")
+        tag.fieldset(safe_join([legend ? tag.legend(legend) : tag.legend(guide_title, class: "hidden_legend"), *cards]), class: "choices")
       end
 
       # A box that lists pages as their title is typed.
@@ -63,10 +64,10 @@ module RadiantMembershipManager
       end
 
       # A new group in the list at the end.
-      def guide_group_line(row)
+      def guide_group_line(row, i)
         levy = @guide.price(row["levy"]) if @guide.groups.chosen_by_members?
         home = case row["home"]
-               when "make" then gt("check.home_make_#{row["see"] == "everyone" ? "everyone" : "members"}")
+               when "make" then gt("check.home_make_#{@guide.groups.private_home?(i) ? "private" : "public"}")
                when "use" then gt("check.home_use", path: row["path"])
                else gt("check.home_none")
                end

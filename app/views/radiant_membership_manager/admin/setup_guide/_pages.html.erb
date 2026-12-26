@@ -1,1 +1,4 @@
 <%= guide_choices "publish", %w[no yes] %>
+<% if @guide.groups.asks_members_home? %>
+  <div class="more"><%= guide_choices "members_home", %w[public private], legend: gt("groups.members_home") %></div>
+<% end %>

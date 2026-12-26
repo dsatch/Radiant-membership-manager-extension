@@ -60,13 +60,13 @@ module RadiantMembershipManager
       assert_select ".group_card", 3
       assert_select "#guide_form button.plain", 0
       assert_select "[data-setup-guide-target=levy][data-line='NAME levy']", 1
-      answer "cards-0", rows: rows({ name: "North", description: "The <b>top</b> end", home: "make", see: "members", levy: "15" },
-                                   { name: "South & East", home: "make", see: "everyone", levy: "" }, { name: "Otago", home: "use", path: "/otago-branch/", levy: "7.50" })
+      answer "cards-0", rows: rows({ name: "North", description: "The <b>top</b> end", home: "make", levy: "15" },
+                                   { name: "South & East", home: "make", levy: "" }, { name: "Otago", home: "use", path: "/otago-branch/", levy: "7.50" })
       assert_redirected_to "#{PATH}/about-0"
       follow_redirect!
       assert_select "#guide_example tr", /North levy/
       assert_select "legend", "Does each member have one main branch?"
-      answer "about-0", main: "yes", friends: "yes", officers: "yes", roles: %w[secretary president nonsense other], own_roles: "Events organiser\r\n\r\nCo-ordinator\nPresident\nevents organiser"
+      answer "about-0", main: "yes", friends: "yes", home_page: "public", officers: "yes", roles: %w[secretary president nonsense other], own_roles: "Events organiser\r\n\r\nCo-ordinator\nPresident\nevents organiser"
       answer "another-0", another: "yes"
       assert_redirected_to "#{PATH}/word-1"
       follow_redirect!
@@ -83,16 +83,16 @@ module RadiantMembershipManager
       assert_equal 0, RadiantReader::Group.count, "nothing's made yet"
       follow_redirect!
       assert_select "#guide_check_cards-0 h2", /Branches/
-      assert_select "#guide_check_cards-0 li", "North, NZD 15.00 levy, a new home page, for its members only"
+      assert_select "#guide_check_cards-0 li", "North, NZD 15.00 levy, a public page, which is its home page, and a private one"
       assert_select "#guide_check_cards-0 li", "Otago, NZD 7.50 levy, home page /otago-branch/"
       assert_select "#guide_check_cards-1 li", "Native trees, no home page yet"
       assert_select "#guide_check_special li", /Members, Past members.*Secretar/
-      assert_equal ["Members, for members only, with links to the pages below it", "Branches, for members only, with links to the pages below it",
-                    "Branches, for everyone, with links to the pages below it"], css_select("#guide_check_pages li").first(3).map(&:text)
+      assert_equal ["Members, a public page with links to the groups' pages", "Members' area, a page only members can open", "The members group's home page: Members",
+                    "Branches, a public page with links to the groups' pages"], css_select("#guide_check_pages li").first(4).map(&:text)
       assert_select "#guide_check_about-0 li", "Each branch can have officers: Secretary, President, Events organiser, and Co-ordinator"
 
       create!
-      assert_match(/1 membership level or charge, 11 groups, and 5 pages made/, flash[:notice])
+      assert_match(/1 membership level or charge, 11 groups, and 7 pages made/, flash[:notice])
       members = group("Members")
       assert_equal members.id.to_s, setting("members_group_id")
       assert_equal ["Branches", "Interest groups"], members.children.pluck(:name)
@@ -108,12 +108,18 @@ module RadiantMembershipManager
                    SubscriptionGroupRecord.all.to_h { [_1.group.name, _1.annual_levy.to_f] })
 
       top = page("/members/")
-      assert_equal [top, ["Members"]], [members.homepage, top.groups.map(&:name)]
+      assert_equal [top, [], ["Members"]], [members.homepage, top.groups.to_a, page("/members/members-area/").groups.map(&:name)]
       north = page("/members/branches/north/")
-      assert_equal [north, page("/branches/south-east/"), about, nil], ["North", "South & East", "Otago", "Native trees"].map { group(_1).homepage }
-      assert_equal "<p>The &lt;b&gt;top&lt;/b&gt; end</p>", north.part("body").content
-      assert_equal [["North"], [], [], [], []], [north, page("/members/branches/"), page("/branches/south-east/"), page("/branches/"), about].map { _1.groups.map(&:name) }
-      assert_equal %w[Draft Draft Draft Draft], [top, north, page("/branches/south-east/"), page("/branches/")].map { _1.status.name }
+      assert_equal [north, page("/members/branches/south-east/"), about, nil], ["North", "South & East", "Otago", "Native trees"].map { group(_1).homepage }
+      words = north.part("body").content
+      assert_match "<p>The &lt;b&gt;top&lt;/b&gt; end</p>", words
+      assert_match %(<r:if_member group="#{group("North").id}">), words
+      assert_match "North costs NZD 15.00 a year", words
+      assert_match %(<a href="/subscriptions/modify">Add North to your membership</a>), words
+      assert_no_match(/costs/, page("/members/branches/south-east/").part("body").content)
+      assert_equal "North members' area", page("/members/branches/north/members-area/").title
+      assert_equal [[], [], [], ["North"]], [north, page("/members/branches/"), about, page("/members/branches/north/members-area/")].map { _1.groups.map(&:name) }
+      assert_equal %w[Draft Draft Draft], [top, north, page("/members/branches/north/members-area/")].map { _1.status.name }
 
       sections = Pricing.new.subscription_groups.sections
       assert_equal ["Branches", "Interest groups"], sections.map { _1.first.name }
@@ -123,22 +129,51 @@ module RadiantMembershipManager
 
     test "published pages can be seen, and the kind's page lists its groups' pages" do
       begin_with charge: "invoice"
-      kind 0, "Regions", { name: "East", home: "make", see: "everyone" }, { name: "West", home: "make", see: "members" }
-      answer "about-0", friends: "no", officers: "no"
+      kind 0, "Regions", { name: "East", home: "make" }, { name: "West", home: "make" }
+      answer "about-0", friends: "no", officers: "no", home_page: "private"
       answer "another-0", another: "no"
-      answer "pages", publish: "yes"
+      answer "pages", publish: "yes", members_home: "private"
       get "#{PATH}/check"
       assert_select "#guide_check_pages li", "Published now"
       create!
-      get "/regions/"
-      assert_select "li a[href='/regions/east/']", "East"
-      get "/regions/east/"
-      assert_match "Welcome to East.", response.body
-      assert_select "li a", text: "West", count: 0
-      assert_equal ["West"], page("/members/regions/west/").groups.map(&:name)
+      east, members = group("East"), group("Members")
+      assert_equal ["/members/members-area/", "/members/regions/east/members-area/"], [members, east].map { _1.homepage.path }
+      get "/members/"
+      assert_select "a[href='/become-a-member/']", "Join"
+      assert_select "a[href='/account/login']", "log in"
+      assert_select "li a[href='/members/regions/']", "Regions"
+      assert_select "a[href*='members-area']", 0
+      get "/members/regions/"
+      assert_select "li a[href='/members/regions/east/']", "East"
+      get "/members/regions/east/members-area/"
+      assert_equal 200, response.status, "an administrator can see everything"
+
       reset!
-      get "/members/regions/west/"
+      get "/members/regions/east/"
+      assert_match "Welcome to East.", response.body
+      assert_select "a[href='/become-a-member/']", "Join"
+      assert_select "a[href*='members-area']", 0
+      get "/members/regions/east/members-area/"
       assert_not_equal 200, response.status
+
+      reset! # signing in goes back to a page that was refused
+      ann = RadiantReader::Reader.create!(forename: "Ann", surname: "Smith", email: "ann@example.org", password: "Pinewood7", password_confirmation: "Pinewood7", activated_at: Time.current)
+      ann.groups << [members, east]
+      post "/account/reader_session", params: { reader_session: { email: "ann@example.org", password: "Pinewood7" } }
+      assert_redirected_to "/members/members-area/"
+      get "/members/"
+      assert_select "p a[href='/members/members-area/']", "Go to the members' area"
+      assert_select "li a[href*='members-area']", 0
+      get "/members/regions/east/"
+      assert_select "a[href='/members/regions/east/members-area/']", "Go to the members' area"
+      assert_select "a[href='/become-a-member/']", 0
+      get "/members/regions/east/members-area/"
+      assert_match "This page is for East only.", response.body
+      get "/members/regions/west/"
+      assert_match "Contact us if you&#39;d like to join West.", response.body, "a member, but not in this one"
+      assert_select "a[href='/become-a-member/']", 0
+      get "/members/regions/west/members-area/"
+      assert_no_match(/This page is for West only/, response.body)
       assert setting("secretary_group_id").blank?, "no officers, so no secretaries group"
       assert_empty SetupWizard.new.problems["groups"]
     end
@@ -199,7 +234,8 @@ module RadiantMembershipManager
 
     test "groups that can't be made say why" do
       RadiantReader::Group.create!(name: "Friends")
-      Page.create!(title: "Branches", slug: "branches", breadcrumb: "B", status_id: 100, parent: @home).then { Page.create!(title: "North", slug: "north", breadcrumb: "N", status_id: 100, parent: _1) }
+      Page.create!(title: "Members", slug: "members", breadcrumb: "M", status_id: 100, parent: @home)
+          .then { Page.create!(title: "Branches", slug: "branches", breadcrumb: "B", status_id: 100, parent: _1) }.then { Page.create!(title: "North", slug: "north", breadcrumb: "N", status_id: 100, parent: _1) }
       begin_with
       { { word: "" } => /Choose a word/, { word: "other", own: " " } => /Choose a word/, { word: "other", own: "friends" } => /called friends somewhere else/,
         { word: "other", own: "Members" } => /called Members somewhere else/ }.each do |params, message|
@@ -214,8 +250,8 @@ module RadiantMembershipManager
         assert_select "#guide_problems p", message
       end
       answer "names-0", rows: names("North", "South")
-      { [{ home: "make", see: "everyone" }, { home: "none" }] => /a page at \/branches\/north\/ already/, [{ home: "use" }, {}] => /choose which page/,
-        [{ home: "use", path: "/nowhere" }, {}] => /no page at \/nowhere/, [{ home: "use", path: "/branches/" }, { home: "use", path: "/branches" }] => /Two groups have/,
+      { [{ home: "make" }, { home: "none" }] => /a page at \/members\/branches\/north\/ already/, [{ home: "use" }, {}] => /choose which page/,
+        [{ home: "use", path: "/nowhere" }, {}] => /no page at \/nowhere/, [{ home: "use", path: "/members/branches/" }, { home: "use", path: "/members/branches" }] => /Two groups have/,
         [{ levy: "lots" }, {}] => /type its levy as a number/, [{ home: "what" }, {}] => /choose whether/ }.each do |cards, message|
         answer "cards-0", rows: rows({ name: "North", **cards[0] }, { name: "South", **cards[1] })
         assert_response :unprocessable_entity
@@ -241,20 +277,21 @@ module RadiantMembershipManager
     test "the members group's home page, or a page at /members/, is used for the pages below it" do
       there = Page.create!(title: "Members' area", slug: "members", breadcrumb: "M", status_id: 100, parent: @home)
       begin_with
-      kind 0, "Teams", { name: "Reds", home: "make", see: "members" }, { name: "Blues", home: "make", see: "members" }
+      kind 0, "Teams", { name: "Reds", home: "make" }, { name: "Blues", home: "make" }
       answer "about-0", main: "no", friends: "no", officers: "no"
       answer "another-0", another: "no"
       answer "pages", publish: "yes"
       get "#{PATH}/check"
-      assert_select "#guide_check_pages li", "Your page at /members/ becomes the members group's home page"
+      assert_select "#guide_check_pages li", "Your page at /members/ is used, and the groups' pages go below it"
       create!
       assert_equal there, group("Members").homepage
       assert_empty there.reload.groups, "it keeps its access"
+      assert_equal ["Members' area", "Teams"], there.children.map(&:title).sort
       assert_equal %w[Blues Reds], page("/members/teams/").children.map(&:title).sort
 
       # Adding to them later goes to the same place.
       answer "groups", has_groups: "yes"
-      kind 0, "Teams", { name: "Greens", home: "make", see: "members" }
+      kind 0, "Teams", { name: "Greens", home: "make" }
       answer "about-0", main: "no", friends: "no", officers: "no"
       answer "another-0", another: "no"
       answer "pages", publish: "yes"
@@ -262,8 +299,27 @@ module RadiantMembershipManager
       assert_select "#guide_check_pages li", 1
       pages = Page.count
       create!
-      assert_equal pages + 1, Page.count
+      assert_equal pages + 2, Page.count
       assert_equal "/members/teams/greens/", group("Greens").homepage.path
+    end
+
+    test "where the members group's home page is private, the groups' pages go below the public page above it" do
+      open = Page.create!(title: "Members", slug: "members", breadcrumb: "M", status_id: 100, parent: @home)
+      shut = Page.create!(title: "Membership", slug: "membership", breadcrumb: "M", status_id: 100, parent: open)
+      members = RadiantReader::Group.create!(name: "Everyone", homepage: shut)
+      shut.groups << members
+      Radiant::Config["membership.members_group_id"] = members.id.to_s
+      begin_with
+      kind 0, "Teams", { name: "Reds", home: "make" }
+      answer "about-0", main: "no", friends: "no", officers: "no"
+      answer "another-0", another: "no"
+      get "#{PATH}/pages"
+      assert_select "#guide_members_home_public", 0, "it has a home page"
+      answer "pages", publish: "yes"
+      create!
+      assert_equal "/members/teams/reds/", group("Reds").homepage.path
+      assert_equal shut, members.reload.homepage
+      assert_equal 1, shut.reload.groups.size
     end
 
     test "names keep the rest of each group's answers, and all of it goes if anything fails" do

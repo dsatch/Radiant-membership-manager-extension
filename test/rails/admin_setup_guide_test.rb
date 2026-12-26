@@ -359,7 +359,7 @@ module RadiantMembershipManager
       answer "groups", has_groups: "yes"
       answer "word-0", word: "Branches"
       answer "names-0", rows: { "0" => { name: "North" }, "1" => { name: "South" } }
-      answer "cards-0", rows: { "0" => { name: "North", home: "none" }, "1" => { name: "South", home: "make", see: "members", levy: "5" } }
+      answer "cards-0", rows: { "0" => { name: "North", home: "none" }, "1" => { name: "South", home: "make", levy: "5" } }
       answer "about-0", main: "yes", friends: "yes", officers: "yes", roles: %w[secretary]
       answer "another-0", another: "no"
       assert_equal 15, SetupGuide.new.questions.size

@@ -41,6 +41,31 @@ module RadiantMembershipManager
       assert_match(/private|no-cache|no-store/, response.headers["Cache-Control"])
     end
 
+    test "what members see, and everyone else" do
+      members = @waikato.root
+      which = ->(attribute = "") { "<r:if_member#{attribute}>in</r:if_member><r:unless_member#{attribute}>out</r:unless_member>" }
+      ann = RadiantReader::Reader.find_by!(email: "ann@example.nz")
+      ann.groups.clear
+      assert_equal "out", on_site(which[])
+      assert_match(/private|no-cache|no-store/, response.headers["Cache-Control"], "not kept for the next visitor")
+      sign_in
+      assert_equal "out", on_site(which[]), "signed in, but not a member"
+      ann.groups << @waikato
+      assert_equal "out in in", on_site([which[], which[%( group="#{@waikato.id}")], which[%( group="#{@waikato.name}")]].join(" "))
+      ann.groups << members
+      assert_equal "in", on_site(which[])
+      assert_equal "in", on_site(%(<r:group id="#{@waikato.id}">#{which[]}</r:group>)), "the same wherever it is"
+      settings("membership.members_group_id" => "")
+      assert_equal "out", on_site(which[]), "no members group, so no members"
+      settings("membership.members_group_id" => members.id.to_s)
+
+      assert_raises(PageTags::TagError) { show(which[' group="Nobody"']) }
+      @bo.groups.clear
+      assert_equal "out", email(which[])
+      @bo.groups << members
+      assert_equal "in", email(which[], reader: @bo.reload), "the recipient, not the sender"
+    end
+
     test "the registration form" do
       assert_includes show("<r:register/>"), "load('/account/register')"
     end

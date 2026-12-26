@@ -27,7 +27,6 @@
 #guide_form:not(:has(#guide_word_other:checked)) .when_own,
 #guide_form:not(:has(#guide_officers_yes:checked)) .when_officers,
 #guide_form:not(:has(#guide_role_other:checked)) .when_own_role,
-#setup_guide .group_card:not(:has([data-field=home] [value=make]:checked)) .when_make,
 #setup_guide .group_card:not(:has([data-field=home] [value=use]:checked)) .when_use { display: none; }
 
 #setup_guide .choices { display: grid; gap: 10px; padding: 0; border: 0; }

@@ -282,6 +282,21 @@ The officers of one group, leaving out any role nobody has:
 
 **Anyone who can open the page sees what these tags show,** so think before adding an officer's email address or phone number to a public page.
 
+### Showing members something different
+
+`r:if_member` shows its contents only to members who are signed in, and `r:unless_member` only to everyone else. They work on any page, public ones too:
+
+```html
+<r:if_member>Welcome back.</r:if_member>
+<r:unless_member>Join us, or log in.</r:unless_member>
+<r:if_member group="12">Your group's news is below.</r:if_member>
+```
+
+- **On its own**, the tag means the members group, chosen under **Readers → Settings**, on every page. People who have only registered, past members, and people who are only in a group below it aren't counted.
+- **With `group`**, it means that one group. Give its name or its id. The id keeps working if the group is renamed.
+- **For anything confidential, use a private page.** The tag changes what a page shows, but doesn't protect it or the pages below it.
+- **In an email** it's about the person the email is to. A page included in a group's message shows what someone not signed in would see.
+
 ## 9. Group admins
 
 A group's admins are **its secretary**, always, and **anyone on its list**, the `group_admin_access_reader_ids` field on the group's home page. The other officers have no extra access.
@@ -406,13 +421,24 @@ Each answer decides what's asked next, so a small free club has only a few quest
 
 **Home pages.** For each group, choose one:
 
-- **Make one for me** makes a page with the group's name and description. You choose whether only the group's members can see it, or everyone.
+- **Make pages for me** makes two pages. The public one says what the group is, what it costs and how to join, for you to add to. The private one below it is for the group's members.
 - **Use a page I have** makes a page of yours the group's home page. Who can see it doesn't change.
 - **None yet** leaves it for later.
 
-**Where new pages go.** The setup makes a **Members** page, which is the members group's home page. Below it goes a page named after your word, such as Branches, and each group's page is below that. If you have a page at `/members/`, or the members group has a home page, it uses that one.
+You then choose which of the two is the home page. That's where links to the group go, and where its officers are named.
 
-Only members can open the Members page and anything below it. So a group page that everyone can see goes under a separate Branches page at the top of your site.
+| | Public page as home | Private page as home |
+|---|---|---|
+| **A member** | Sees a link to the private page | Goes straight to the private page |
+| **Anyone else** | Sees what the group is and how to join | Is asked to log in, or told it's for members |
+
+A member who isn't in the group sees a link to add it to their membership if they pay on the website. Otherwise the page asks them to contact you.
+
+You can choose a different home page for a group later, under **Readers → Groups**. Its officers are kept with its home page, so enter them again on the new one.
+
+**Where new pages go.** The members group gets the same two pages: a public **Members** page, and a private **Members' area** below it. The setup asks which is its home page. Someone in several groups goes to only one home page when they sign in, which is usually this one. Below the Members page goes a page named after your word, such as Branches, and each group's pages are below that. If you have a page at `/members/`, or the members group has a home page, it uses those.
+
+If you change a group's levy later, change it on its public page too.
 
 New pages are drafts, which members can't see, unless you choose to publish them. Each has only a line or two, for you to finish under **Content**.
 
