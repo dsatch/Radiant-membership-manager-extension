@@ -16,6 +16,12 @@ module RadiantMembershipManager
     end
     teardown { Radiant::Config["reader.allow_registration?"] = "true" }
 
+    test "Setup is first in the Readers menu" do
+      get "/admin/readers/groups"
+      assert_equal %w[Setup Readers Groups Messages Settings], css_select("#secondary_navigation a").first(5).map(&:text)
+      assert_select "#navigation a[href='/admin/readers']", "Readers", "the tab itself still opens the readers"
+    end
+
     def save(step, **params) = put("#{PATH}/#{step}", params:)
     def setting(key) = Radiant::Config[key]
     def group(name) = RadiantReader::Group.find_by(name:)

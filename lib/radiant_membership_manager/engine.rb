@@ -74,8 +74,13 @@ module RadiantMembershipManager
     end
 
     # The membership admin pages are in the reader's tab, as before (Dean,
-    # 21 December 2026); each is added as it's ported.
+    # 21 December 2026); each is added as it's ported. Setup is first (Dean,
+    # 27 December 2026).
     nav "Readers" do |tab|
+      tab.add_item "Setup", "/admin/readers/setup", before: "Readers"
+      # Radiant's Readers tab links to its first item. It still goes to the
+      # list of readers, which not only administrators can open.
+      tab.define_singleton_method(:first) { |*count| count.empty? ? self["Readers"] || super() : super(*count) }
       tab.add_item "Applications", "/admin/readers/applications"
       tab.add_item "Subscriptions", "/admin/subscriptions"
       tab.add_item "Orders", "/admin/orders"
@@ -83,7 +88,6 @@ module RadiantMembershipManager
       tab.add_item "Reports", "/admin/reports"
       tab.add_item "Print Subscriptions", "/admin/subscriptions/batches_to_print"
       tab.add_item "Xero", "/admin/readers/xero"
-      tab.add_item "Setup", "/admin/readers/setup"
     end
 
     # For the group admin pages' Excel downloads.

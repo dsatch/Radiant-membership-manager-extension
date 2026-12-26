@@ -425,7 +425,7 @@ Only administrators can add, change or remove `secretary_reader_id` and `group_a
 
 ## 13. Setting up a new organisation
 
-Open **Readers → Setup**. It takes you through eight steps, in any order and over as many sittings as you like. If your window is too narrow to show Setup in the menu, there's a link to it at the top of the Membership administration box under **Readers → Settings**.
+Open **Readers → Setup**, first in the menu. It takes you through eight steps, in any order and over as many sittings as you like.
 
 **The guided setup** is the quickest way to begin. Press **Start the guided setup** at the top of the page. It asks one question at a time:
 
