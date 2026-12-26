@@ -1,13 +1,13 @@
 GIT
   remote: https://github.com/dsatch/radiant-ck_editor_filter-extension.git
-  revision: 63a7050626db65721080d960fbb1f372a23accb2
+  revision: 2515ea8bec14767249ed60c1ad0db93afd8236eb
   branch: rails8
   specs:
     radiant_ck_editor_filter (1.0.0.pre)
 
 GIT
   remote: https://github.com/dsatch/radiant-page_reader_group_permissions-extension.git
-  revision: d56af71c1c93c78e51c31a9e7f32b1b97ef5424b
+  revision: adfa70b2cc160ff5a8b9380576427ecf9fc8fadd
   branch: rails8
   specs:
     radiant_page_reader_group_permissions (2.0.0.pre)
@@ -15,7 +15,7 @@ GIT
 
 GIT
   remote: https://github.com/dsatch/radiant-reader-extension.git
-  revision: 5e990184da45bcd60210dbc4af412f765f0b8e27
+  revision: ae2e2b0cd285a80411ceead9c9059558d6dded8b
   branch: rails8
   specs:
     radiant_reader (4.0.0.alpha)
