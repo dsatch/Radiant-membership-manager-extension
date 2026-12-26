@@ -141,7 +141,7 @@ Administrators can do the same for any reader from the reader's edit page or **R
 
 ### Two settings that decide how people join
 
-They're under **Joining and paying** in Readers → Settings:
+They're under **Registering, joining and paying** in Readers → Settings:
 
 | | New members need approval: **off** | New members need approval: **on** |
 |---|---|---|

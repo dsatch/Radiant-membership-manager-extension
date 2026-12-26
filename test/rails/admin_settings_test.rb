@@ -10,15 +10,16 @@ module RadiantMembershipManager
 
     test "every membership setting is in one fieldset, each labelled" do
       keys = Settings::SECTIONS.values.flatten
-      assert_equal Organisation::SETTINGS.map(&:key).sort, keys.sort
+      # But the one the marketplace shows with its own.
+      assert_equal Organisation::SETTINGS.map(&:key).sort, (keys + Settings::MARKETPLACE_KEYS).sort
       assert_equal keys.size, keys.uniq.size
       keys.each { assert I18n.exists?("config.#{_1}"), "a label for #{_1}" }
     end
 
     test "each Edit opens only its section" do
       get "/admin/reader_settings/edit", params: { section: "membership" }
-      assert_select "form.reader_settings fieldset", 8
-      assert_select "#membership_administration fieldset", 8
+      assert_select "form.reader_settings fieldset", 10
+      assert_select "#membership_administration fieldset", 10
       get "/admin/reader_settings/edit", params: { section: "reader" }
       assert_select "#membership_administration", 0
     end
@@ -36,7 +37,7 @@ module RadiantMembershipManager
       get "/admin/reader_settings/edit"
       assert_response :success
       assert_select "#reader_settings, form fieldset h3", /Registration/i
-      assert_select "#membership_administration fieldset", 8
+      assert_select "#membership_administration fieldset", 10
       assert_select "#membership_joining input[type=checkbox]", 2
       assert_select "#membership_organisation input[name='config[membership.name]'][value='Example Growers']"
       assert_select "#membership_organisation textarea[name='config[membership.postal_address]']", /PO Box 1\nRotorua 3010/

@@ -120,16 +120,17 @@ module RadiantMembershipManager
                   "than what card payments cost you: check the law where you are and your card fees before setting one"),
       Setting.new("membership.surcharge_account_code", :text, nil, false, "The Xero account for card surcharges, needed when there is one"),
       Setting.new("membership.after_signup_path", :path, nil, false,
-                  "The page new readers go to once they've registered, such as /join/registered. Blank: their details page"),
+                  "The page new readers go to once they've registered, such as /join/registered. Blank: their account page"),
       Setting.new("membership.marketplace_listing_path", :path, nil, false,
-                  "Where marketplace members update their listing, offered as a last step after paying online. Blank: not offered"),
+                  "The company listing page, such as /adverts/edit_company_listing. Marketplace members are offered a link to it as " \
+                  "a last step after paying online. Blank: no link"),
       Setting.new("membership.help_path", :path, nil, false,
                   "A page that helps members choose a subscription, linked as Help from the subscription form. Blank: no link"),
       Setting.new("membership.subscription_form_path", :path, nil, false,
                   "A printable subscription form, such as a PDF, for people who'd rather post it in, linked from the " \
                   "registration page. Blank: no link"),
       Setting.new("membership.features.subscription_on_details?", :boolean, "true", true,
-                  "The member's details page shows their subscription, with its options and tax invoices. Off: contact details only"),
+                  "The member's account page shows their subscription, with its options and tax invoices. Off: contact details only"),
       Setting.new("membership.features.group_friends?", :boolean, "false", true,
                   "Groups can have friends: people who are registered but haven't joined, in a friends group below the group " \
                   "itself. Add one from a group's page. Its group admins can then register friends, message them and remove " \

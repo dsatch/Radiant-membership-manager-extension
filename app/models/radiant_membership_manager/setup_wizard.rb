@@ -28,13 +28,14 @@ module RadiantMembershipManager
       "officers" => %w[membership.group_roles]
     }.freeze
 
-    MAGAZINE_KEYS = Settings::SECTIONS.fetch(:magazine)
+    # Special cases are left for the settings page.
+    MAGAZINE_KEYS = Settings::SECTIONS.fetch(:magazine) - %w[membership.pricing.complimentary_magazine_codes]
     DONATION_KEYS = Settings::SECTIONS.fetch(:donations)
     XERO_KEYS = %w[membership.xero.invoices_since membership.xero.payment_methods].freeze
 
     # The step a setting's problem belongs to, for one the forms don't show.
     SECTION_STEPS = { organisation: "organisation", features: "features", joining: "features", prices: "prices", magazine: "prices", groups: "groups",
-                      donations: "payments", payments_and_printing: "payments" }.freeze
+                      donations: "payments", payments_and_printing: "payments", xero: "payments", reports: "groups" }.freeze
 
     def self.open? = OpenToPublic.registration?
 
