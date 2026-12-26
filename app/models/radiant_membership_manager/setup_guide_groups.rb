@@ -5,15 +5,19 @@ module RadiantMembershipManager
   # (one there is, or one made here), a levy, friends and officers.
   #
   # What's there stays as it is: a kind can add to a heading there already,
-  # and a page that's chosen keeps its own access.
+  # and a page that's chosen keeps its own access. New pages go below the
+  # members group's home page, by their kind, but for those everyone can see:
+  # a page is only as open as the ones above it.
   class SetupGuideGroups
     QUESTIONS = %w[word names cards about another].freeze
     ROW = %w[name description home path see levy code].freeze
-    WORDS = ["Branches", "Regions", "Interest groups"].freeze
+    WORDS = ["Branches", "Regions", "Teams", "Interest groups"].freeze
     OTHER = "other".freeze
-    ROLES = %w[secretary president treasurer newsletter_editor councillor].freeze
+    ROLES = %w[secretary president treasurer newsletter_editor].freeze
     # The groups every organisation with members needs.
     SPECIAL = %w[members past_members non_renewed_members resigned].freeze
+    # Links to the pages below a page.
+    LIST = "<ul>\n<r:children:each>\n<li><r:link /></li>\n</r:children:each>\n</ul>".freeze
     MOST = 100
     MOST_KINDS = 6
 
@@ -72,12 +76,41 @@ module RadiantMembershipManager
 
     def main_kind = kinds.each_index.find { |i| asks_main?(i) && kinds[i]["main"] == "yes" }
     def friends?(i) = kinds.dig(i, "friends") == "yes"
-    def roles(i) = kinds.dig(i, "officers") == "yes" ? ROLES & Array(kinds.dig(i, "roles")) : []
+
+    # The officers a kind's groups have, as the setting names them, and what
+    # each is called. An organisation can add its own, one to a line.
+    def roles(i) = role_names(i).keys
+
+    def role_names(i)
+      return {} unless kinds.dig(i, "officers") == "yes"
+
+      ticked = Array(kinds.dig(i, "roles"))
+      own = ticked.include?(OTHER) ? own_roles(i) : []
+      (ROLES & ticked).to_h { [_1, gt("groups.roles.#{_1}")] }.merge(own.to_h { [role_key(_1), _1] }) { |_, usual, _| usual }
+    end
 
     # The groups that need a home page for their officers, and have none.
     def without_pages(i) = roles(i).any? ? rows(i).reject { %w[make use].include?(_1["home"]) }.map { _1["name"] } : []
 
     def pages_to_make = kinds.each_index.flat_map { |i| rows(i).select { _1["home"] == "make" } }
+
+    # The new pages above the groups' own, as [title, who can see it], with
+    # the members group's home page first.
+    def pages_above
+      found = []
+      return found if pages_to_make.empty?
+
+      found << [members_name, "members"] unless members_page
+      kinds.each_index do |i|
+        rows(i).select { _1["home"] == "make" }.map { open?(_1) }.uniq.each { |open| found << [word(i), open ? "everyone" : "members"] unless kind_page(i, open) }
+      end
+      found
+    end
+
+    # The members group's home page. One at /members/ will do when it hasn't
+    # one, and becomes it.
+    def members_page = members&.homepage || page_at("/#{slug(members_name)}/")
+    def members_page_to_use = (members_page if pages_to_make.any? && members_page && members&.homepage.nil?)
 
     # The special groups to make or use, as setting => group's name.
     def special
@@ -123,15 +156,20 @@ module RadiantMembershipManager
       made = Made.new(groups: 0, pages: 0)
       special_rows.each { |row| made = made.with(groups: made.groups + 1) if make_special(row) }
       @members = nil
+      above = pages_above.size
+      made = made.with(pages: above)
+      if pages_to_make.any?
+        page = members_page || page!(members_name, ::Page.root, "<p>#{ERB::Util.h(gt("groups.members_page_words"))}</p>\n#{LIST}", publish).tap { _1.groups << members }
+        members.update!(homepage: page) unless members.homepage
+      end
       kinds.each_index do |i|
         top = heading(i)&.first || group!(word(i), parent: members).tap { made = made.with(groups: made.groups + 1) }
-        page = nil
         rows(i).each do |row|
           group = group!(row["name"], parent: top, description: row["description"].presence)
           levy!(group, row)
           RadiantReader::Group.create!(name: I18n.t("radiant_membership_manager.friends.group_name", group: group.name), parent: group, friends: true) if friends?(i)
           made = made.with(groups: made.groups + 1)
-          next unless (home = home_page(group, row, publish) { page ||= heading_page(i, publish).tap { |_, new| made = made.with(pages: made.pages + 1) if new }.first })
+          next unless (home = home_page(group, row, publish, i))
 
           group.update!(homepage: home)
           made = made.with(pages: made.pages + 1) if row["home"] == "make"
@@ -155,7 +193,8 @@ module RadiantMembershipManager
       case base
       when "word" then { "word" => text["word"], "own" => text["own"] }
       when "names", "cards" then { "rows" => typed_rows(posted["rows"], Array(now["rows"])) }
-      when "about" then { "main" => text["main"], "friends" => text["friends"], "officers" => text["officers"], "roles" => ROLES & Array(posted["roles"]).map(&:to_s) }
+      when "about" then { "main" => text["main"], "friends" => text["friends"], "officers" => text["officers"], "roles" => [*ROLES, OTHER] & Array(posted["roles"]).map(&:to_s),
+                           "own_roles" => posted["own_roles"].to_s.gsub("\r\n", "\n").strip }
       when "another" then { "another" => text["another"] }
       end
     end
@@ -216,7 +255,7 @@ module RadiantMembershipManager
     def new_page_problems(row, i)
       return [gt("problems.no_root")] unless ::Page.root
 
-      top = page_at("/#{slug(word(i))}/")
+      top = kind_page(i, open?(row))
       top && top.children.exists?(slug: slug(row["name"])) ? [gt("problems.page_there", name: row["name"], path: "#{top.path}#{slug(row["name"])}/")] : []
     end
 
@@ -234,12 +273,29 @@ module RadiantMembershipManager
       asked.unshift("main") if asks_main?(i)
       return [gt("problems.answer_all")] unless asked.all? { %w[yes no].include?(kind[_1]) }
 
-      kind["officers"] == "yes" && roles(i).empty? ? [gt("problems.roles")] : []
+      return [] unless kind["officers"] == "yes"
+
+      own = own_roles(i) if Array(kind["roles"]).include?(OTHER)
+      return [gt("problems.own_roles")] if own&.empty?
+
+      wrong = own.to_a.reject { role_key(_1).match?(/\A[a-z]/) }
+      return wrong.map { gt("problems.own_role", name: _1) } if wrong.any?
+
+      roles(i).empty? ? [gt("problems.roles")] : []
     end
 
     def another_problems(i) = %w[yes no].include?(kinds.dig(i, "another")) ? [] : [gt("problems.choose")]
 
     def special_names = @special_names ||= special.values.reject { _1.choice != SetupGroups::NEW }.map(&:name)
+
+    def own_roles(i) = kinds.dig(i, "own_roles").to_s.lines.map(&:strip).reject(&:empty?).uniq { role_key(_1) }
+
+    # An officer as the setting and the page's field name it, as in
+    # events_organiser_reader_id.
+    def role_key(name) = name.parameterize(separator: "_").gsub(/[^a-z0-9_]/, "_")
+
+    def open?(row) = row["see"] == "everyone"
+    def members_name = members&.name || special["members"]&.name.to_s
 
     def slug(name) = name.to_s.parameterize.first(100).presence || "group"
 
@@ -275,21 +331,24 @@ module RadiantMembershipManager
     def others(usual) = usual.attributes.symbolize_keys.slice(:advance_account_code, :admin_current_account_code, :admin_advance_account_code)
 
     # The group's page: the one chosen, or a new one below its kind's.
-    def home_page(group, row, publish)
+    def home_page(group, row, publish, i)
       return page_at(row["path"]) if row["home"] == "use"
       return unless row["home"] == "make"
 
       body = "<p>#{ERB::Util.h(row["description"].presence || gt("groups.page_words", name: group.name))}</p>"
-      page!(group.name, yield, body, publish).tap { |page| page.groups << group unless row["see"] == "everyone" }
+      page!(group.name, heading_page(i, open?(row), publish), body, publish).tap { |page| page.groups << group unless open?(row) }
     end
 
-    # The page the kind's new pages go below, and whether it's new.
-    def heading_page(i, publish)
-      there = page_at("/#{slug(word(i))}/")
-      return [there, false] if there
+    # The page a kind's new pages go below: under the members' page, or at the
+    # top of the site for those everyone can see. A kind the site has already
+    # may have its page at the top for both.
+    def kind_page(i, open)
+      top = open ? ::Page.root : members_page
+      top&.children&.find_by(slug: slug(word(i))) || (page_at("/#{slug(word(i))}/") if heading(i))
+    end
 
-      list = "<ul>\n<r:children:each>\n<li><r:link /></li>\n</r:children:each>\n</ul>"
-      [page!(word(i), ::Page.root, list, publish), true]
+    def heading_page(i, open, publish)
+      kind_page(i, open) || page!(word(i), open ? ::Page.root : members_page, LIST, publish)
     end
 
     def page!(title, parent, body, publish)

@@ -398,23 +398,27 @@ Open **Readers → Setup**. It takes you through eight steps, in any order and o
 - **About you**: your organisation's name, and how people reach you
 - **How people join**: whether membership is free, paid for on the website or paid by an invoice you send, whether someone approves each person, and your page of rules
 - **Membership levels**: one kind or several, their names and prices, and anything extra that's added to every membership each year
-- **Groups**: what you call them (branches, regions, interest groups or your own word), how many, their names, and each one's home page. You can have more than one kind
+- **Groups**: what you call them (branches, regions, teams, interest groups or your own word), how many, their names, and each one's home page. You can have more than one kind
 
 Each answer decides what's asked next, so a small free club has only a few questions. As you type prices, the box at the side shows what a new member would pay. Your answers are kept if you stop, and you can go back and change any of them.
 
-**Naming many groups at once.** Type how many you have and that many boxes appear, or paste a list with one name to a line. On the next page, the buttons at the top set the same home page, access or levy for all of them.
+**Naming many groups at once.** Type how many you have and that many boxes appear, or paste a list with one name to a line.
 
 **Home pages.** For each group, choose one:
 
-- **Make one for me** makes a page with the group's name and description, under a page named after your word, such as Branches. You choose whether only the group's members can see it, or everyone.
+- **Make one for me** makes a page with the group's name and description. You choose whether only the group's members can see it, or everyone.
 - **Use a page I have** makes a page of yours the group's home page. Who can see it doesn't change.
 - **None yet** leaves it for later.
+
+**Where new pages go.** The setup makes a **Members** page, which is the members group's home page. Below it goes a page named after your word, such as Branches, and each group's page is below that. If you have a page at `/members/`, or the members group has a home page, it uses that one.
+
+Only members can open the Members page and anything below it. So a group page that everyone can see goes under a separate Branches page at the top of your site.
 
 New pages are drafts, which members can't see, unless you choose to publish them. Each has only a line or two, for you to finish under **Content**.
 
 **Levies and main groups** are asked about only when people pay on the website, because that's where members choose their groups. Otherwise an administrator puts each person in their groups, under **Readers**.
 
-**Officers.** Choose which ones your groups have, such as secretary and president. They're named on a group's home page, so each group with officers needs one. You choose the people later, once they've joined and are in the group. A group for secretaries is made only if your groups have them.
+**Officers.** Choose which ones your groups have, such as secretary and president. Tick **Something else** to type your own, one to a line. They're named on a group's home page, so each group with officers needs one. You choose the people later, once they've joined and are in the group. A group for secretaries is made only if your groups have them.
 
 Nothing is made until the end. **Check and create** lists everything first, with a Change link beside each part. **Create everything** then makes your levels, groups and pages, and saves the settings, all together.
 

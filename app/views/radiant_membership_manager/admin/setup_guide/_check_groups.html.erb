@@ -6,8 +6,10 @@
   <% about = [] %>
   <% about << gt("check.main", **words) if groups.main_kind == i %>
   <% about << gt("check.friends", **words) if groups.friends?(i) %>
-  <% about << gt("check.roles", roles: groups.roles(i).map { |role| gt("groups.roles.#{role}") }.to_sentence, **words) if groups.roles(i).any? %>
+  <% about << gt("check.roles", roles: groups.role_names(i).values.to_sentence, **words) if groups.roles(i).any? %>
   <% part["about-#{i}", about, gt("check.about", **words)] %>
   <% if (without = groups.without_pages(i)).any? %><p class="note" id="guide_without_pages"><%= gt "check.without_pages", names: without.to_sentence %></p><% end %>
 <% end %>
-<% part["pages", [gt("check.publish_#{@guide["publish"] == "yes" ? "yes" : "no"}")]] if groups.pages_to_make.any? %>
+<% above = groups.pages_above.map { |title, see| gt("check.page_#{see}", title:) } %>
+<% if (page = groups.members_page_to_use) %><% above.unshift(gt("check.members_page", path: page.path)) %><% end %>
+<% part["pages", [*above, gt("check.publish_#{@guide["publish"] == "yes" ? "yes" : "no"}")]] if groups.pages_to_make.any? %>

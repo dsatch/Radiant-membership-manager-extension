@@ -8,5 +8,11 @@
   <% (RadiantMembershipManager::SetupGuideGroups::ROLES).each do |role| %>
     <label class="choice"><%= check_box_tag "roles[]", role, Array(kind["roles"]).include?(role), id: "guide_role_#{role}" %><span><%= gt "groups.roles.#{role}" %><% if role == "secretary" %><small><%= gt "groups.secretary_note" %></small><% end %></span></label>
   <% end %>
+  <label class="choice"><%= check_box_tag "roles[]", "other", Array(kind["roles"]).include?("other"), id: "guide_role_other" %><span><%= gt "groups.own" %></span></label>
+  <div class="field when_own_role">
+    <%= label_tag "guide_own_roles", gt("groups.own_roles") %>
+    <p class="note" id="guide_own_roles_note"><%= gt "groups.own_roles_note" %></p>
+    <%= text_area_tag "own_roles", kind["own_roles"], id: "guide_own_roles", rows: 3, "aria-describedby": "guide_own_roles_note" %>
+  </div>
   <p class="note"><%= gt "groups.officers_later", **guide_words %></p>
 </fieldset>

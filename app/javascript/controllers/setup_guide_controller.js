@@ -77,14 +77,6 @@ export default class extends Controller {
     row.cells[1].textContent = amount.toFixed(2)
   }
 
-  // A group's home page, access, levy or code, put on every card. With no
-  // value of its own, a button copies the first card's.
-  same({ currentTarget: { dataset: { field, value } } }) {
-    const boxes = this.element.querySelectorAll(`.group_card [data-field=${field}]`)
-    boxes.forEach(box => { box.value = value ?? boxes[0].value })
-    this.price()
-  }
-
   paste() {
     const names = [...new Set(this.pasteTarget.value.split("\n").map(name => name.trim()).filter(Boolean))].slice(0, Number(this.countTarget.max))
     if (!names.length) return

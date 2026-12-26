@@ -26,6 +26,7 @@
 #guide_form:not(:has(#guide_extra_yes:checked)) .when_extra,
 #guide_form:not(:has(#guide_word_other:checked)) .when_own,
 #guide_form:not(:has(#guide_officers_yes:checked)) .when_officers,
+#guide_form:not(:has(#guide_role_other:checked)) .when_own_role,
 #setup_guide .group_card:not(:has([data-field=home] [value=make]:checked)) .when_make,
 #setup_guide .group_card:not(:has([data-field=home] [value=use]:checked)) .when_use { display: none; }
 
@@ -41,8 +42,6 @@
 
 #setup_guide .name_row { margin-bottom: 8px; }
 #setup_guide .plain { padding: 5px 11px; border: 1px solid #999; border-radius: 4px; background: #fff; font-size: 13px; }
-#setup_guide .same { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; padding: 10px 14px; border-radius: 6px; background: #f8f6ef; }
-#setup_guide .same strong { flex-basis: 100%; }
 #setup_guide .group_card { margin-bottom: 14px; padding: 8px 14px 2px; border: 1px solid #d8d5cc; border-radius: 6px; }
 #setup_guide .group_card legend { padding: 0 6px; font-size: 15px; font-weight: bold; }
 #setup_guide select { box-sizing: border-box; width: 100%; height: 38px; border: 1px solid #999; border-radius: 4px; background: #fff; font: 15px "Lucida Grande", "Segoe UI", sans-serif; }

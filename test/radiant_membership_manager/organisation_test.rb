@@ -266,7 +266,7 @@ class OrganisationTest < Minitest::Test
             %w[until on reason phone email] + # given by the joining pages and emails, and the office's notice
             %w[by groups] + # given by the group friends pages: who registered a friend, the groups they were ticked for
             %w[kind members number path step] + # given by the setup wizard: a group's job, the members group, a step, a page's address
-            %w[what now was one many things word path_hint path slug names roles amount] # given by the guided setup's list: a part of it, a setting's new and present value
+            %w[what now was one many things title word path_hint path slug names roles amount] # given by the guided setup's list: a part of it, a setting's new and present value
     RadiantMembershipManager::LOCALE_FILES.each do |file|
       File.read(file).scan(/%\{(\w+)\}/).flatten.each { |key| assert_includes known, key, file }
     end
