@@ -66,6 +66,32 @@ module RadiantMembershipManager
       assert_equal "in", email(which[], reader: @bo.reload), "the recipient, not the sender"
     end
 
+    test "a group's levy" do
+      which = "<r:levy/>|<r:if_levy>pay</r:if_levy><r:unless_levy>free</r:unless_levy>"
+      in_group = ->(group) { show(%(<r:group id="#{group.id}">#{which}</r:group>)) }
+      assert_equal "NZD 25.00|pay", in_group[@waikato]
+      assert_equal "NZD 25.00", show("<r:group:levy/>", page: @home_page), "its own home page"
+      record = SubscriptionGroupRecord.find_by!(group_id: @waikato.id)
+      settings("membership.currency" => "AUD")
+      record.update!(annual_levy: 1250.5)
+      assert_equal "AUD 1,250.50|pay", in_group[@waikato]
+      record.update!(annual_levy: 0)
+      assert_equal "AUD 0.00|free", in_group[@waikato]
+      record.update!(annual_levy: 5, active: false)
+      assert_equal "|free", in_group[@waikato], "members can't choose it"
+      assert_equal "|free", in_group[@waikato.parent]
+    end
+
+    test "the membership levels, and what every member pays" do
+      LevelRecord.find_by!(key: "41-plus").update!(active: false)
+      LevelRecord.find_by!(key: "11-40").update!(name: "Big & tall", description: "Up to <40ha")
+      LevelRecord.create!(key: "extra", name: "Optional", kind: "add_on", annual_price: 5, current_account_code: "4-1")
+      list = ->(name) { show("<r:#{name}:each><r:name/> <r:price/>[<r:description/>];</r:#{name}:each>") }
+      assert_equal "0 - 10ha NZD 61.00[];Big &amp; tall NZD 81.00[Up to &lt;40ha];", list["membership_levels"]
+      assert_equal "Admin levy NZD 40.00[];", list["membership_charges"]
+      assert_equal "Waikato: Admin levy", show(%(<r:group id="#{@waikato.id}"><r:name/>: <r:membership_charges><r:each><r:name/></r:each></r:membership_charges></r:group>))
+    end
+
     test "the registration form" do
       assert_includes show("<r:register/>"), "load('/account/register')"
     end

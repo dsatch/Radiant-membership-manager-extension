@@ -114,9 +114,16 @@ module RadiantMembershipManager
       words = north.part("body").content
       assert_match "<p>The &lt;b&gt;top&lt;/b&gt; end</p>", words
       assert_match %(<r:if_member group="#{group("North").id}">), words
-      assert_match "North costs NZD 15.00 a year", words
+      shown = ->(name) { Nokogiri::HTML5.fragment(page("/members/branches/#{name}/").send(:parse, page("/members/branches/#{name}/").part("body").content)) }
+      costs = shown["north"].css("li").map { _1.text.squish }
+      assert_equal LevelRecord.where(kind: "level").ordered.map { "#{_1.name}: NZD #{format("%.2f", _1.annual_price)}" }, costs.select { _1.start_with?(*LevelRecord.where(kind: "level").pluck(:name)) }
+      assert_equal "North levy: NZD 15.00", costs.last
+      levy = SubscriptionGroupRecord.find_by!(group_id: group("North").id)
+      levy.update!(annual_levy: 18)
+      assert_match "North levy: NZD 18.00", shown["north"].text, "it keeps up with the levy"
+      levy.update!(annual_levy: 15)
       assert_match %(<a href="/subscriptions/modify">Add North to your membership</a>), words
-      assert_no_match(/costs/, page("/members/branches/south-east/").part("body").content)
+      assert_no_match(/levy/, shown["south-east"].text, "it's free")
       assert_equal "North members' area", page("/members/branches/north/members-area/").title
       assert_equal [[], [], [], ["North"]], [north, page("/members/branches/"), about, page("/members/branches/north/members-area/")].map { _1.groups.map(&:name) }
       assert_equal %w[Draft Draft Draft], [top, north, page("/members/branches/north/members-area/")].map { _1.status.name }

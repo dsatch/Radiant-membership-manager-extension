@@ -343,9 +343,7 @@ module RadiantMembershipManager
       return page_at(row["path"]) if row["home"] == "use"
       return unless row["home"] == "make"
 
-      levy = @guide.price(row["levy"]) if chosen_by_members?
-      cost = gt("groups.page_cost", name: group.name, amount: format("#{organisation.currency} %.2f", levy)) if levy&.positive?
-      open = page!(group.name, heading_page(i, publish), public_words(row["description"].presence || gt("groups.page_words", name: group.name), group, cost:), publish)
+      open = page!(group.name, heading_page(i, publish), public_words(row["description"].presence || gt("groups.page_words", name: group.name), group), publish)
       area = area!(open, group, gt("groups.area_title", name: group.name), publish)
       private_home?(i) ? area : open
     end
@@ -370,18 +368,35 @@ module RadiantMembershipManager
     # group, and for others how to join. The members group needn't be named.
     # A member adds a group to their subscription if they pay on the
     # website; otherwise staff add them.
-    def public_words(words, group = nil, cost: nil)
+    def public_words(words, group = nil)
       which = %( group="#{group.id}") if group
       login = "/#{::Radiant::Config["reader.preferences_path"].presence || "account"}/login"
       join = gt("groups.join_or_log_in", join: link("/become-a-member/", gt("groups.join")), log_in: link(login, gt("groups.log_in")))
       joining = "<p>#{join}</p>"
       if group
         add = chosen_by_members? ? link("/subscriptions/modify", gt("groups.add_group", name: group.name)) : ERB::Util.h(gt("groups.ask_to_add", name: group.name))
-        joining = "<r:if_member><p>#{add}</p></r:if_member>\n<r:unless_member>#{joining}</r:unless_member>"
+        joining = "<r:if_member>\n#{[(levy_words(group) if @guide.paid?), "<p>#{add}</p>"].compact.join("\n")}\n</r:if_member>\n" \
+                  "<r:unless_member>\n#{[(costs(group) if @guide.paid?), joining].compact.join("\n")}\n</r:unless_member>"
       end
       [paragraph(words),
        "<r:if_member#{which}>", %(<p><r:find path="#{AREA}/"><r:link>#{ERB::Util.h(gt("groups.go_to_area"))}</r:link></r:find></p>), "</r:if_member>",
-       "<r:unless_member#{which}>", (paragraph(cost) if cost), joining, "</r:unless_member>"].compact.join("\n")
+       "<r:unless_member#{which}>", joining, "</r:unless_member>"].compact.join("\n")
+    end
+
+    # What the group costs a member, and what it costs to join from outside:
+    # the level, what's added to every membership, then the levy. They're
+    # tags, so the page keeps up with the prices.
+    def levy_words(group)
+      words = gt("groups.page_cost", name: ERB::Util.h(group.name), amount: "<r:levy />")
+      %(<r:group id="#{group.id}"><r:if_levy><p>#{words}</p></r:if_levy></r:group>)
+    end
+
+    def costs(group)
+      item = "<li><r:name />: <r:price /></li>"
+      levels = "<r:membership_levels:each>#{item}</r:membership_levels:each>"
+      levels = "<li>#{gt("groups.page_levels")}\n<ul>#{levels}</ul></li>" if @guide.offered.size + @guide.rows.size > 1
+      ["<p>#{gt("groups.page_costs", name: ERB::Util.h(group.name))}</p>", "<ul>", levels, "<r:membership_charges:each>#{item}</r:membership_charges:each>",
+       %(<r:group id="#{group.id}"><r:if_levy><li>#{gt("groups.page_levy", name: "<r:name />", amount: "<r:levy />")}</li></r:if_levy></r:group>), "</ul>"].join("\n")
     end
 
     def paragraph(words) = "<p>#{ERB::Util.h(words)}</p>"

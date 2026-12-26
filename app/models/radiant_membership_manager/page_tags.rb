@@ -134,6 +134,73 @@ module RadiantMembershipManager
       membership_link(tag, url, url)
     end
 
+    desc %{
+      The current group's yearly levy, such as NZD 15.00, from its page under Readers → Groups. It shows 0.00 for a group that's free, and nothing for one with no levy, which members can't choose. It's the usual levy: a member's special cases, or joining part way through a year, can make theirs less.
+
+      *Usage:*
+      <pre><code><r:group id="12"><r:levy /></r:group></code></pre>
+    }
+    tag("group:levy") { |tag| levy_of(tag.locals.group)&.then { yearly_price(_1) } }
+
+    desc %{
+      Renders the contained elements if the current group has a levy to pay, so not for one that's free.
+
+      *Usage:*
+      <pre><code><r:group:if_levy>It costs <r:levy /> a year.</r:group:if_levy></code></pre>
+    }
+    tag("group:if_levy") { |tag| tag.expand if levy_of(tag.locals.group).to_d.positive? }
+
+    desc %{
+      Renders the contained elements if the current group is free, or has no levy.
+
+      *Usage:*
+      <pre><code><r:group:unless_levy>Free with your membership.</r:group:unless_levy></code></pre>
+    }
+    tag("group:unless_levy") { |tag| tag.expand unless levy_of(tag.locals.group).to_d.positive? }
+
+    { "membership_levels" => ["level", "membership level on offer", "The membership levels, of which each member has one."],
+      "membership_charges" => ["add_on", "charge added to every membership, such as an admin levy",
+                               "What every member pays on top of their level, such as an admin levy. Optional add-ons aren't included."] }.each do |list, (kind, one, about)|
+      desc %{
+        #{about} Shows nothing by itself: use @r:#{list}:each@.
+
+        *Usage:*
+        <pre><code><r:#{list}><ul><r:each><li><r:name />: <r:price /></li></r:each></ul></r:#{list}></code></pre>
+      }
+      tag(list, &:expand)
+
+      desc %{
+        Goes through each #{one}, in their order in the settings.
+
+        *Usage:*
+        <pre><code><r:#{list}:each><r:name />: <r:price /></r:#{list}:each></code></pre>
+      }
+      tag("#{list}:each") do |tag|
+        LevelRecord.ordered.where(kind:, active: true, **(kind == "add_on" ? { required: true } : {})).map { |level|
+          tag.locals.membership_level = level
+          tag.expand
+        }.join
+      end
+
+      { "name" => "name", "description" => "description" }.each do |field, words|
+        desc %{
+          The #{words} of the current #{one}.
+
+          *Usage:*
+          <pre><code><r:#{list}:each><r:#{field} /></r:#{list}:each></code></pre>
+        }
+        tag("#{list}:each:#{field}") { |tag| ERB::Util.html_escape(tag.locals.membership_level.public_send(field)) }
+      end
+
+      desc %{
+        The price for a full year of the current #{one}, such as NZD 50.00.
+
+        *Usage:*
+        <pre><code><r:#{list}:each><r:price /></r:#{list}:each></code></pre>
+      }
+      tag("#{list}:each:price") { |tag| yearly_price(tag.locals.membership_level.annual_price) }
+    end
+
     # Radiant asks a page for its tags when it starts drawing it, so a
     # changed setting counts from the next page.
     def tags
@@ -175,6 +242,14 @@ module RadiantMembershipManager
       id = group ? group.id : ::Radiant::Config["membership.members_group_id"].to_i
       reader = respond_to?(:mailer_vars) ? mailer_vars&.[](:@reader) : RadiantReader::TagEnvironment.new(self).current_reader
       reader.present? && reader.group_ids.include?(id)
+    end
+
+    def levy_of(group) = SubscriptionGroupRecord.find_by(group_id: group.id, active: true)&.annual_levy
+
+    # The setting is read by itself, as the tags named by settings are.
+    def yearly_price(amount)
+      currency = ::Radiant::Config["membership.currency"].presence || "NZD"
+      "#{ERB::Util.html_escape(currency)} #{ActiveSupport::NumberHelper.number_to_delimited(format('%.2f', amount))}"
     end
 
     def membership_link(tag, url, text)

@@ -297,6 +297,25 @@ The officers of one group, leaving out any role nobody has:
 - **For anything confidential, use a private page.** The tag changes what a page shows, but doesn't protect it or the pages below it.
 - **In an email** it's about the person the email is to. A page included in a group's message shows what someone not signed in would see.
 
+### Showing what membership costs
+
+These show prices from the settings, so you never have to retype them:
+
+```html
+<ul>
+  <r:membership_levels:each><li><r:name />: <r:price /></li></r:membership_levels:each>
+  <r:membership_charges:each><li><r:name />: <r:price /></li></r:membership_charges:each>
+  <r:group id="12"><r:if_levy><li><r:name /> levy: <r:levy /></li></r:if_levy></r:group>
+</ul>
+```
+
+- **`r:membership_levels:each`** goes through the membership levels on offer.
+- **`r:membership_charges:each`** goes through what's added to every membership, such as an admin levy. Optional add-ons aren't included.
+- **`r:levy`**, inside a group's tag, is the group's yearly levy. It's 0.00 if the group is free, and blank if the group has no levy, which means members can't choose it.
+- **`r:if_levy`** shows its contents only if there's something to pay, and **`r:unless_levy`** only if there isn't.
+
+Levels and charges also have `r:description`. All are full prices for a year: someone who joins part way through a year, or has a special case, may pay less.
+
 ## 9. Group admins
 
 A group's admins are **its secretary**, always, and **anyone on its list**, the `group_admin_access_reader_ids` field on the group's home page. The other officers have no extra access.
@@ -438,7 +457,7 @@ You can choose a different home page for a group later, under **Readers → Grou
 
 **Where new pages go.** The members group gets the same two pages: a public **Members** page, and a private **Members' area** below it. The setup asks which is its home page. Someone in several groups goes to only one home page when they sign in, which is usually this one. Below the Members page goes a page named after your word, such as Branches, and each group's pages are below that. If you have a page at `/members/`, or the members group has a home page, it uses those.
 
-If you change a group's levy later, change it on its public page too.
+If people pay, a group's public page lists what joining costs: the membership levels, anything added to every membership, then the group's own levy. A member who isn't in the group sees only the levy. These are [tags](#showing-what-membership-costs), so the page keeps up when you change a price. A public page can take about five minutes to catch up.
 
 New pages are drafts, which members can't see, unless you choose to publish them. Each has only a line or two, for you to finish under **Content**.
 
