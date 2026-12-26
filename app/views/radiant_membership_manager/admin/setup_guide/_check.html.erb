@@ -1,9 +1,10 @@
 <% settings = @guide.settings %>
 <% levels = @guide.new_levels %>
-<% part = lambda do |question, lines| %>
+<% part = lambda do |question, lines, title = nil, to = question| %>
   <% next if lines.empty? %>
+  <% title ||= gt("check.#{question}") %>
   <div class="part" id="guide_check_<%= question %>">
-    <h2><%= gt "check.#{question}" %> <button type="submit" name="go" value="<%= question %>" aria-label="<%= gt "check.change_what", what: gt("check.#{question}") %>"><%= gt "check.change" %></button></h2>
+    <h2><%= title %> <button type="submit" name="go" value="<%= to %>" aria-label="<%= gt "check.change_what", what: title %>"><%= gt "check.change" %></button></h2>
     <ul><% lines.each do |line| %><li><%= line %></li><% end %></ul>
   </div>
 <% end %>
@@ -23,3 +24,4 @@
 <% if levels.any? { _1.current_account_code == RadiantMembershipManager::SetupGuide::NO_CODE } %>
   <p class="note"><%= gt "check.no_codes" %></p>
 <% end %>
+<%= render "check_groups", part:, settings: %>

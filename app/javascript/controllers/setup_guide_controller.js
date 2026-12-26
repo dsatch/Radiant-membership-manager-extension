@@ -3,7 +3,7 @@ import { Controller } from "@hotwired/stimulus"
 // The guided setup's questions: as many level boxes as the number says, the
 // price beside them as it's typed, and pages to choose from.
 export default class extends Controller {
-  static targets = ["count", "rows", "blank", "example", "lines", "total", "extraName", "extraPrice", "page"]
+  static targets = ["count", "rows", "blank", "example", "lines", "total", "extraName", "extraPrice", "levy", "paste"]
   static values = { pages: String }
 
   connect() {
@@ -49,8 +49,13 @@ export default class extends Controller {
   price() {
     if (!this.hasExampleTarget) return
     const first = this.hasRowsTarget && !this.element.querySelector("#guide_levels_there") && this.rowsTarget.firstElementChild
-    if (first) this.line("level", first.querySelector("[data-field=name]").value, first.querySelector("[data-field=price]").value)
+    if (first && first.querySelector("[data-field=price]")) this.line("level", first.querySelector("[data-field=name]").value, first.querySelector("[data-field=price]").value)
     if (this.hasExtraPriceTarget) this.line("extra", this.extraNameTarget.value, this.element.querySelector("#guide_extra_yes").checked ? this.extraPriceTarget.value : "")
+    if (this.hasLevyTarget) {
+      const name = this.levyTarget.closest("fieldset").querySelector("[data-field=name]").value.trim()
+      const levy = Number(this.levyTarget.value.replace(/[$, ]/g, "")) ? this.levyTarget.value : ""
+      this.line("levy", name && this.levyTarget.dataset.line.replace("NAME", () => name), levy)
+    }
     const rows = [...this.linesTarget.rows]
     const total = rows.reduce((sum, row) => sum + Number(row.cells[1].textContent), 0)
     this.totalTarget.textContent = `${this.totalTarget.textContent.trim().split(" ")[0]} ${total.toFixed(2)}`
@@ -69,6 +74,23 @@ export default class extends Controller {
     }
     row.cells[0].textContent = name
     row.cells[1].textContent = amount.toFixed(2)
+  }
+
+  // A group's home page, access, levy or code, put on every card. With no
+  // value of its own, a button copies the first card's.
+  same({ currentTarget: { dataset: { field, value } } }) {
+    const boxes = this.element.querySelectorAll(`.group_card [data-field=${field}]`)
+    boxes.forEach(box => { box.value = value ?? boxes[0].value })
+    this.price()
+  }
+
+  paste() {
+    const names = [...new Set(this.pasteTarget.value.split("\n").map(name => name.trim()).filter(Boolean))].slice(0, Number(this.countTarget.max))
+    if (!names.length) return
+    this.countTarget.value = names.length
+    this.count()
+    this.rowsTarget.querySelectorAll("[data-field=name]").forEach((box, i) => { box.value = names[i] })
+    this.pasteTarget.value = ""
   }
 
   findPages(event) {

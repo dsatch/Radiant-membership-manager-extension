@@ -54,7 +54,7 @@ Groups are arranged in a tree under **Readers → Groups**. The settings say whi
 | Setting | The group |
 |---|---|
 | Members group | Every member with an active subscription is in it. Everything a subscription can include is below it. |
-| Secretaries group | Everyone who is secretary of any group. Required. |
+| Secretaries group | Everyone who is secretary of any group. Needed only if your groups have secretaries. |
 | Member roles group | A heading. Each group below it, such as Councillors, is listed as a role in the members report. |
 | Newsletter group | Readers who have said yes to newsletters. |
 | Registered group | Everyone with an account who isn't a member yet. They join it when they confirm their email address, and leave it when they become a member. |
@@ -398,20 +398,35 @@ Open **Readers → Setup**. It takes you through eight steps, in any order and o
 - **About you**: your organisation's name, and how people reach you
 - **How people join**: whether membership is free, paid for on the website or paid by an invoice you send, whether someone approves each person, and your page of rules
 - **Membership levels**: one kind or several, their names and prices, and anything extra that's added to every membership each year
+- **Groups**: what you call them (branches, regions, interest groups or your own word), how many, their names, and each one's home page. You can have more than one kind
 
 Each answer decides what's asked next, so a small free club has only a few questions. As you type prices, the box at the side shows what a new member would pay. Your answers are kept if you stop, and you can go back and change any of them.
 
-Nothing is made until the end. **Check and create** lists everything first, with a Change link beside each part. **Create everything** then makes your levels and saves the settings together.
+**Naming many groups at once.** Type how many you have and that many boxes appear, or paste a list with one name to a line. On the next page, the buttons at the top set the same home page, access or levy for all of them.
 
-You can use it again later to add levels. It never renames, reprices or removes a level you have: do that under **Readers → Settings**.
+**Home pages.** For each group, choose one:
 
-The guided setup doesn't cover groups, payments, emails or officers yet. The eight steps below do, and they show what's left to do.
+- **Make one for me** makes a page with the group's name and description, under a page named after your word, such as Branches. You choose whether only the group's members can see it, or everyone.
+- **Use a page I have** makes a page of yours the group's home page. Who can see it doesn't change.
+- **None yet** leaves it for later.
+
+New pages are drafts, which members can't see, unless you choose to publish them. Each has only a line or two, for you to finish under **Content**.
+
+**Levies and main groups** are asked about only when people pay on the website, because that's where members choose their groups. Otherwise an administrator puts each person in their groups, under **Readers**.
+
+**Officers.** Choose which ones your groups have, such as secretary and president. They're named on a group's home page, so each group with officers needs one. You choose the people later, once they've joined and are in the group. A group for secretaries is made only if your groups have them.
+
+Nothing is made until the end. **Check and create** lists everything first, with a Change link beside each part. **Create everything** then makes your levels, groups and pages, and saves the settings, all together.
+
+You can use it again later to add levels or groups. It never renames, reprices or removes those you have: do that under **Readers → Settings** and **Readers → Groups**.
+
+The guided setup doesn't cover payments, newsletters or emails yet. The eight steps below do, and they show what's left to do.
 
 | Step | What it does |
 |---|---|
 | 1. **Your organisation** | Name, website, email addresses, postal address, and what member numbers are called |
 | 2. **What you'll use** | Levels, main groups, magazine, donations and group friends. Later steps leave out what isn't ticked |
-| 3. **Groups** | Makes the members, secretaries, newsletter and other special groups, or uses ones you have, and enters their ids for you. List your branches here, one to a line |
+| 3. **Groups** | Makes the members, newsletter and other special groups, or uses ones you have, and enters their ids for you. A secretaries group is optional. List your branches here, one to a line |
 | 4. **Prices** | Tax, the levels and add-ons, the magazine if you have one, and each branch's levy. It then shows what a new member would pay |
 | 5. **Getting paid** | Bank account, online payments, card surcharge and donations. Check the law where you are before adding a surcharge. It says whether Xero is ready to connect |
 | 6. **Emails and page layout** | Drafts of the activation, password and welcome emails for you to change, the layout for members' pages, and a button to send yourself a test |

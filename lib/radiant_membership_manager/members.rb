@@ -95,7 +95,7 @@ module RadiantMembershipManager
 
     # The member roles' groups: the secretaries' and every group below the
     # member roles group.
-    def role_group_ids = [organisation.secretary_group_id, *groups.ids_below(organisation.roles_group_id)].uniq
+    def role_group_ids = [organisation.secretary_group_id, *groups.ids_below(organisation.roles_group_id)].compact.uniq
 
     private
 

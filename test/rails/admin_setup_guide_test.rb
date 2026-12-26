@@ -24,6 +24,8 @@ module RadiantMembershipManager
       Radiant::Config.initialize_cache
     end
 
+    # The groups' question, for the tests of the parts before it.
+    def no_groups = answer("groups", has_groups: "no")
     def level(key) = LevelRecord.find_by!(key:)
 
     # Answers up to the levels, for a new organisation.
@@ -46,7 +48,7 @@ module RadiantMembershipManager
       assert_redirected_to "#{PATH}/organisation"
       follow_redirect!
       assert_select "h1", "What's your organisation called?"
-      assert_select "nav button[disabled]", 3, "the parts to come"
+      assert_select "nav button[disabled]", 4, "the parts to come"
 
       answer "organisation", name: "Example Growers", short_name: "Growers"
       assert_redirected_to "#{PATH}/contact"
@@ -64,6 +66,8 @@ module RadiantMembershipManager
       answer "levels", rows: { "0" => row("Student", "20"), "1" => row("Standard", "$60.50", description: "One household"), "new0" => row("Business", "1,150") }
       assert_redirected_to "#{PATH}/extra"
       answer "extra", extra: "yes", extra_name: "Admin fee", extra_price: "5"
+      assert_redirected_to "#{PATH}/groups"
+      no_groups
       assert_redirected_to "#{PATH}/check"
 
       assert setting("membership.name").blank?, "nothing's saved yet"
@@ -78,7 +82,7 @@ module RadiantMembershipManager
 
       post "#{PATH}/create"
       assert_redirected_to "/admin/readers/setup"
-      assert_equal "Done: 4 membership levels and charges made, and your settings saved. The steps below show what's left to do.", flash[:notice]
+      assert_equal "Done: 4 membership levels and charges and 4 groups made, and your settings saved. The steps below show what's left to do.", flash[:notice]
       assert_equal ["Example Growers", "Growers", "PO Box 1\nTown", "office@growers.example.org", "office@growers.example.org"],
                    %w[name short_name postal_address sender_email back_office_emails].map { setting("membership.#{_1}") }
       assert_equal [true, true, true], %w[take_payments? new_members_need_approval? features.levels?].map { setting("membership.#{_1}") }
@@ -104,7 +108,8 @@ module RadiantMembershipManager
       assert_select ".row input", 2, "no price"
       assert_select "#guide_count, #guide_example", 0
       answer "levels", rows: { "0" => row("Member") }
-      assert_redirected_to "#{PATH}/check"
+      assert_redirected_to "#{PATH}/groups"
+      no_groups
       post "#{PATH}/create"
       assert_equal [["member", 0]], LevelRecord.pluck(:key, :annual_price).map { [_1, _2.to_i] }
       assert_equal [false, false], %w[take_payments? features.levels?].map { setting("membership.#{_1}") }
@@ -115,6 +120,7 @@ module RadiantMembershipManager
       answer "organisation", name: " ", short_name: "Growers"
       assert_response :unprocessable_entity
       assert_select "#guide_problems p", "Type your organisation's name."
+      assert_select "body.reversed", 0, "not in Radiant's dark editing colours"
       assert_select "#guide_short_name[value=Growers]"
       answer "organisation", name: "Example Growers"
       answer "contact", website: "growers", contact_email: ""
@@ -173,6 +179,7 @@ module RadiantMembershipManager
       answer "extra", extra: "yes", extra_name: "Admin fee", extra_price: "5"
       answer "charge", charge: "free"
       answer "kinds", kinds: "one"
+      no_groups
       get "#{PATH}/check"
       assert_select "#guide_check_levels li", "Student"
       assert_select "#guide_check_extra", 0
@@ -184,6 +191,7 @@ module RadiantMembershipManager
       { "name" => "Example Growers", "website" => "http://localhost:3000", "contact_email" => "office@example.org", "sender_email" => "noreply@example.org",
         "features.levels?" => "true", "new_members_need_approval?" => "true" }.each { |key, value| set("membership.#{key}", value) }
       existing_level
+      set "membership.members_group_id", RadiantReader::Group.create!(name: "Members").id.to_s
       fee = LevelRecord.create!(key: "admin", name: "Admin levy", annual_price: 7, current_account_code: "201", kind: "add_on", required: true, position: 2, active: true)
       before = LevelRecord.ordered.map(&:attributes)
 
@@ -227,6 +235,7 @@ module RadiantMembershipManager
       assert_redirected_to "#{PATH}/organisation"
       begin_with charge: "invoice", kinds: "one"
       answer "extra", extra: "no"
+      no_groups
       get "#{PATH}/check"
       assert_select "#guide_still_free", /are free, and stay free/
       post "#{PATH}/create"
@@ -240,6 +249,7 @@ module RadiantMembershipManager
       begin_with kinds: "one"
       answer "levels", rows: { "0" => row("Member", "10") }
       answer "extra", extra: "no"
+      no_groups
       post "#{PATH}/create"
       assert_equal 1, LevelRecord.count
       assert SetupWizard.open?
@@ -249,6 +259,7 @@ module RadiantMembershipManager
       begin_with kinds: "one"
       answer "levels", rows: { "0" => row("Member", "10") }
       answer "extra", extra: "no"
+      no_groups
       wrong = [["levels", "went wrong"]]
       original = Levels.method(:errors)
       Levels.define_singleton_method(:errors) { |*, **| wrong }
@@ -276,6 +287,7 @@ module RadiantMembershipManager
       assert_select "#guide_problems p", /account code/
       answer "levels", rows: { "0" => row("Member", "10", code: "4-100") }
       answer "extra", extra: "no"
+      no_groups
       post "#{PATH}/create"
       assert_equal "4-100", level("member").current_account_code
 
@@ -293,10 +305,10 @@ module RadiantMembershipManager
       about = Page.create!(title: "About us", slug: "about", breadcrumb: "About us", status_id: 100, parent: home)
       Page.create!(title: "Rules <b>", slug: "rules", breadcrumb: "Rules", status_id: 100, parent: about)
       Page.create!(title: "Old rules", slug: "old", breadcrumb: "Old", status_id: 1, parent: home)
-      get "#{PATH}/pages", params: { q: "rule" }
+      get "#{PATH}/find-pages", params: { q: "rule" }
       assert_select "option[value='/about/rules/']", "About us › Rules <b>"
       assert_select "option", 2
-      get "#{PATH}/pages", params: { q: "%" }
+      get "#{PATH}/find-pages", params: { q: "%" }
       assert_select "option", 0
       begin_with
       { "/nowhere/" => /no published page at \/nowhere/, "/old/" => /no published page/, "rules" => /must be a page on this site/ }.each do |path, message|
@@ -308,18 +320,27 @@ module RadiantMembershipManager
     end
 
     test "the pages have no missing words, and their script and styles" do
+      Page.create!(title: "Home", slug: "/", breadcrumb: "Home", status_id: 100)
       begin_with
       answer "levels", rows: { "0" => row("Student <i>", "20"), "1" => row("Standard", "60") }
       answer "extra", extra: "yes", extra_name: "Admin fee", extra_price: "5"
+      answer "groups", has_groups: "yes"
+      answer "word-0", word: "Branches"
+      answer "names-0", rows: { "0" => { name: "North" }, "1" => { name: "South" } }
+      answer "cards-0", rows: { "0" => { name: "North", home: "none" }, "1" => { name: "South", home: "make", see: "members", levy: "5" } }
+      answer "about-0", main: "yes", friends: "yes", officers: "yes", roles: %w[secretary]
+      answer "another-0", another: "no"
+      assert_equal 15, SetupGuide.new.questions.size
       SetupGuide.new.questions.each do |question|
         get "#{PATH}/#{question}"
         assert_response :ok, question
         assert_no_match(/translation missing/i, response.body, question)
-        assert_select "h1", 1
+        assert_select "h1", 1, question
         first = css_select("button[type=submit][form=guide_form], #guide_form button[type=submit]").first
         assert_equal "next", first["value"], "what Return presses"
         assert_select "head link[href*='admin/setup_guide']", 1
-        css_select("input[type=text], textarea").each { |box| assert_select "label[for='#{box["id"]}']" unless box["id"].include?("NEW") }
+        css_select("input[type=text], textarea, select").each { |box| assert_select "label[for='#{box["id"]}']" unless box["id"].include?("NEW") || box["aria-label"] }
+        assert_select "body.reversed", 0
       end
       assert_match "controllers/setup_guide_controller", css_select("script[type=importmap]").text
       assert_select "#guide_check_levels li", "Student <i>, NZD 20.00"
@@ -329,7 +350,7 @@ module RadiantMembershipManager
       delete "/admin/logout"
       reset!
       admin_sign_in("editor", admin: false)
-      [-> { get PATH }, -> { get "#{PATH}/organisation" }, -> { get "#{PATH}/pages", params: { q: "home" } },
+      [-> { get PATH }, -> { get "#{PATH}/organisation" }, -> { get "#{PATH}/find-pages", params: { q: "home" } },
        -> { answer("organisation", name: "Mine") }, -> { post "#{PATH}/create" }, -> { post "#{PATH}/forget" }].each do |request|
         request.call
         assert_not_equal 200, response.status

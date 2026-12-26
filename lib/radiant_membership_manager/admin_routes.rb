@@ -51,7 +51,7 @@ module RadiantMembershipManager
         # which would take its addresses for theirs.
         map.scope "readers/setup/guide", controller: "setup_guide", as: "setup_guide" do
           map.get "/", action: :start
-          map.get :pages
+          map.get "find-pages", action: :pages, as: :pages
           map.post :create, as: :create
           map.post :forget
           map.get ":id", action: :show, as: :question

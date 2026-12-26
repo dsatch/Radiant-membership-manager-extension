@@ -24,15 +24,51 @@ module RadiantMembershipManager
 
       # A box that lists pages as their title is typed.
       def guide_page_box(name)
-        guide_box(name, list: "guide_#{name}_pages", autocomplete: "off", data: { setup_guide_target: "page", action: "input->setup-guide#findPages" }) +
+        guide_box(name, list: "guide_#{name}_pages", autocomplete: "off", data: { action: "input->setup-guide#findPages" }) +
           tag.datalist(id: "guide_#{name}_pages")
       end
 
+      # The question without its kind's number, and the number.
+      def guide_base = @question.split("-").first
+      def guide_kind = RadiantMembershipManager::SetupGuideGroups.split(@question)&.last
+
+      # What a kind of group's questions can say: its name, and one of them.
+      def guide_words = guide_kind ? { many: @guide.groups.many(guide_kind), one: @guide.groups.one(guide_kind) } : {}
+
+      def guide_help
+        return "" if @question == "levels" && @guide.offered.any?
+        return gt("help.groups_by_staff") if @question == "groups" && !@guide.groups.chosen_by_members?
+
+        gt("help.#{guide_base}", default: "", **guide_words)
+      end
+
+      def guide_yes_no(name, value, legend, first: false, **options)
+        tag.div(tag.fieldset(safe_join([tag.legend(legend), *%w[yes no].map do |answer|
+          note = gt("choices.#{name}.#{answer}", default: "", **guide_words)
+          tag.label(safe_join([radio_button_tag(name, answer, value == answer, id: "guide_#{name}_#{answer}", **options),
+                               tag.span(safe_join([gt("choices.#{answer}"), (tag.small(note) if note.present?)]))]), class: "choice")
+        end]), class: "choices"), class: ("more" unless first))
+      end
+
       def guide_title
+        return gt("titles.word_more") if guide_base == "word" && guide_kind.positive?
+        return gt("titles.names_more", **guide_words) if guide_base == "names" && @guide.groups.heading(guide_kind)
+        return gt("titles.groups_more") if @question == "groups" && @guide.groups.headings.any?
         return gt("titles.levels_one") if @question == "levels" && !@guide.several?
         return gt("titles.levels_more") if @question == "levels" && @guide.offered.any?
 
-        gt("titles.#{@question}")
+        gt("titles.#{guide_base}", **guide_words)
+      end
+
+      # A new group in the list at the end.
+      def guide_group_line(row)
+        levy = @guide.price(row["levy"]) if @guide.groups.chosen_by_members?
+        home = case row["home"]
+               when "make" then gt("check.home_make_#{row["see"] == "everyone" ? "everyone" : "members"}")
+               when "use" then gt("check.home_use", path: row["path"])
+               else gt("check.home_none")
+               end
+        [row["name"], (gt("check.levy", amount: guide_money(levy)) if levy&.positive?), home].compact.join(", ")
       end
 
       def guide_money(amount) = "#{RadiantMembershipManager.organisation.currency} #{format('%.2f', amount)}"

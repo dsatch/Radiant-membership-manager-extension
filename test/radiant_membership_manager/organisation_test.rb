@@ -166,10 +166,10 @@ class OrganisationTest < Minitest::Test
     assert_equal "can't be blank", errors["membership.name"]
     assert_equal "can't be blank", errors["membership.website"]
     assert_equal "can't be blank", errors["membership.sender_email"]
-    assert_equal "can't be blank", errors["membership.secretary_group_id"], "every organisation has a secretaries' group"
+    refute errors.key?("membership.secretary_group_id"), "not every organisation's groups have secretaries"
     refute errors.key?("membership.roles_group_id"), "other roles are optional"
     refute errors.key?("membership.currency"), "has a default"
-    assert_equal 4, errors.size
+    assert_equal 3, errors.size
   end
 
   def test_group_settings
@@ -266,7 +266,7 @@ class OrganisationTest < Minitest::Test
             %w[until on reason phone email] + # given by the joining pages and emails, and the office's notice
             %w[by groups] + # given by the group friends pages: who registered a friend, the groups they were ticked for
             %w[kind members number path step] + # given by the setup wizard: a group's job, the members group, a step, a page's address
-            %w[what now was] # given by the guided setup's list: a part of it, a setting's new and present value
+            %w[what now was one many things word path_hint path slug names roles amount] # given by the guided setup's list: a part of it, a setting's new and present value
     RadiantMembershipManager::LOCALE_FILES.each do |file|
       File.read(file).scan(/%\{(\w+)\}/).flatten.each { |key| assert_includes known, key, file }
     end

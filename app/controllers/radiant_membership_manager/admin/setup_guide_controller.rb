@@ -21,7 +21,7 @@ module RadiantMembershipManager
         @guide.save(@question, params) unless @question == "check"
         to = params[:go].to_s
         if to == "back" then to = @guide.before(@question)
-        elsif !SetupGuide::QUESTIONS.key?(to)
+        elsif !SetupGuide.part(to)
           @problems = @guide.problems(@question)
           return render(:show, status: :unprocessable_entity) if @problems.any?
 
@@ -34,7 +34,6 @@ module RadiantMembershipManager
       def create
         return redirect_to(admin_setup_guide_question_path(@guide.next_to_do), status: :see_other) unless @guide.next_to_do == "check"
 
-        made = @guide.new_levels.size
         @problems = @guide.nothing_to_do? ? [] : @guide.create!
         if @problems.any?
           @guide = SetupGuide.new
@@ -42,7 +41,7 @@ module RadiantMembershipManager
           return render(:show, status: :unprocessable_entity)
         end
 
-        flash[:notice] = gt("created", count: made)
+        flash[:notice] = notice(@guide.made)
         redirect_to admin_setup_index_path, status: :see_other
       end
 
@@ -62,7 +61,13 @@ module RadiantMembershipManager
       def gt(key, **) = t("radiant_membership_manager.admin.setup_guide.#{key}", **)
 
       def find_question
-        @question = SetupGuide::QUESTIONS.keys.find { _1 == params[:id] } or raise ActiveRecord::RecordNotFound
+        @question = params[:id].to_s
+        raise ActiveRecord::RecordNotFound unless SetupGuide.part(@question)
+      end
+
+      def notice(made)
+        things = made.to_h.filter_map { |kind, count| gt("created.#{kind}", count:) if count.positive? }
+        things.any? ? gt("created.made", things: things.to_sentence) : gt("created.saved")
       end
     end
   end

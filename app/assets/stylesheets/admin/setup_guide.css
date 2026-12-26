@@ -15,7 +15,7 @@
 #setup_guide nav button:disabled { color: #767676; cursor: default; }
 
 #setup_guide .question { min-width: 0; padding: 24px 28px; border: 1px solid #d8d5cc; border-radius: 8px; background: #fff; }
-#setup_guide .problems { margin-bottom: 1.2em; padding: 10px 14px; border-left: 4px solid #a91d14; background: #fbe9e7; }
+#setup_guide .problems { margin-bottom: 1.2em; padding: 10px 14px; border-left: 4px solid #a91d14; background: #f6d5d1; color: #6b0f09; }
 #setup_guide .field { margin-bottom: 1.1em; }
 #setup_guide .field label, #setup_guide .row label { display: block; color: #333; font-size: 14px; font-weight: normal; }
 #setup_guide .field .note { display: block; }
@@ -23,7 +23,11 @@
 #setup_guide details { margin-bottom: 1.1em; }
 #setup_guide summary { cursor: pointer; margin-bottom: .6em; }
 #setup_guide .more { margin-top: 1.4em; padding-top: 1.2em; border-top: 1px solid #d8d5cc; }
-#guide_form:not(:has(#guide_extra_yes:checked)) .when_extra { display: none; }
+#guide_form:not(:has(#guide_extra_yes:checked)) .when_extra,
+#guide_form:not(:has(#guide_word_other:checked)) .when_own,
+#guide_form:not(:has(#guide_officers_yes:checked)) .when_officers,
+#setup_guide .group_card:not(:has([data-field=home] [value=make]:checked)) .when_make,
+#setup_guide .group_card:not(:has([data-field=home] [value=use]:checked)) .when_use { display: none; }
 
 #setup_guide .choices { display: grid; gap: 10px; padding: 0; border: 0; }
 #setup_guide .choice { display: flex; gap: 10px; align-items: baseline; padding: 11px 14px; border: 1px solid #999; border-radius: 6px; font-weight: normal; cursor: pointer; }
@@ -32,6 +36,19 @@
 #setup_guide .choice:has(:focus-visible) { outline: 3px solid #e0a19b; outline-offset: 1px; }
 #setup_guide .choice input { flex: none; accent-color: #a91d14; }
 #setup_guide .choice small { display: block; }
+
+#setup_guide .choices legend:not(.hidden_legend) { padding: 0; margin-bottom: 8px; font-size: 16px; font-weight: bold; }
+
+#setup_guide .name_row { margin-bottom: 8px; }
+#setup_guide .plain { padding: 5px 11px; border: 1px solid #999; border-radius: 4px; background: #fff; font-size: 13px; }
+#setup_guide .same { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; padding: 10px 14px; border-radius: 6px; background: #f8f6ef; }
+#setup_guide .same strong { flex-basis: 100%; }
+#setup_guide .group_card { margin-bottom: 14px; padding: 8px 14px 2px; border: 1px solid #d8d5cc; border-radius: 6px; }
+#setup_guide .group_card legend { padding: 0 6px; font-size: 15px; font-weight: bold; }
+#setup_guide select { box-sizing: border-box; width: 100%; height: 38px; border: 1px solid #999; border-radius: 4px; background: #fff; font: 15px "Lucida Grande", "Segoe UI", sans-serif; }
+#guide_tree { margin-bottom: 14px; }
+#guide_tree ul { padding-left: 0; list-style: none; }
+#guide_tree ul ul { padding-left: 14px; }
 
 #setup_guide .count { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 1em 0 1.2em; }
 #setup_guide .count button { width: 38px; height: 38px; border: 1px solid #999; border-radius: 4px; background: #f5f3ea; font-size: 20px; line-height: 1; }

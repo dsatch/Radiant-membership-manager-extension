@@ -4,7 +4,7 @@ module RadiantMembershipManager
   # such as branches. A group that's already set is left as it is.
   class SetupGroups
     NEW = "new".freeze
-    REQUIRED = %w[members secretary].freeze
+    REQUIRED = %w[members].freeze
     KINDS = %w[members secretary newsletter non_members past_members non_renewed_members resigned roles].freeze
     # Reapplying the subscription groups looks after these, so they can't be
     # among those a subscription includes.

@@ -1,0 +1,12 @@
+<% kind = @guide.groups.kinds[i] %>
+<% main = @guide.groups.asks_main?(i) %>
+<% if main %><%= guide_yes_no "main", kind["main"], gt("groups.main", **guide_words), first: true %><% end %>
+<%= guide_yes_no "friends", kind["friends"], gt("groups.friends", **guide_words), first: !main %>
+<%= guide_yes_no "officers", kind["officers"], gt("groups.officers", **guide_words) %>
+<fieldset class="choices more when_officers">
+  <legend><%= gt "groups.which_roles" %></legend>
+  <% (RadiantMembershipManager::SetupGuideGroups::ROLES).each do |role| %>
+    <label class="choice"><%= check_box_tag "roles[]", role, Array(kind["roles"]).include?(role), id: "guide_role_#{role}" %><span><%= gt "groups.roles.#{role}" %><% if role == "secretary" %><small><%= gt "groups.secretary_note" %></small><% end %></span></label>
+  <% end %>
+  <p class="note"><%= gt "groups.officers_later", **guide_words %></p>
+</fieldset>

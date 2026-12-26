@@ -1,0 +1,29 @@
+<% rows = @guide.groups.rows(i) %>
+<% levies = @guide.groups.chosen_by_members? %>
+<% codes = levies && @guide.asks_codes? %>
+<% if rows.many? %>
+  <div class="same">
+    <strong><%= gt "groups.same", count: rows.size %></strong>
+    <button type="button" class="plain" data-action="setup-guide#same" data-field="home" data-value="make"><%= gt "groups.same_make" %></button>
+    <button type="button" class="plain" data-action="setup-guide#same" data-field="see" data-value="members"><%= gt "groups.same_members" %></button>
+    <button type="button" class="plain" data-action="setup-guide#same" data-field="see" data-value="everyone"><%= gt "groups.same_everyone" %></button>
+    <% if levies %><button type="button" class="plain" data-action="setup-guide#same" data-field="levy"><%= gt "groups.same_levy" %></button><% end %>
+    <% if codes %><button type="button" class="plain" data-action="setup-guide#same" data-field="code"><%= gt "groups.same_code" %></button><% end %>
+  </div>
+<% end %>
+<% rows.each_with_index do |row, n| %>
+  <% box = ->(field, **options) { label_tag("guide_rows_#{n}_#{field}", gt("groups.card.#{field}")) + text_field_tag("rows[#{n}][#{field}]", row[field], id: "guide_rows_#{n}_#{field}", data: { field:, **options.delete(:data).to_h }, **options) } %>
+  <% menu = ->(field, values, now) { label_tag("guide_rows_#{n}_#{field}", gt("groups.card.#{field}")) + select_tag("rows[#{n}][#{field}]", options_for_select(values.map { [gt("groups.card.#{field}_#{_1}"), _1] }, now), id: "guide_rows_#{n}_#{field}", data: { field: }) } %>
+  <fieldset class="group_card">
+    <legend><%= row["name"] %></legend>
+    <div class="row"><div><%= box["name"] %></div><div class="description"><%= box["description"] %></div></div>
+    <div class="row">
+      <div><%= menu["home", %w[none make use], row["home"].presence || "none"] %></div>
+      <div class="when_make"><%= menu["see", %w[members everyone], row["see"].presence || "members"] %></div>
+      <div class="when_use description"><%= box["path", list: "guide_pages_#{n}", autocomplete: "off", placeholder: gt("groups.card.path_hint"), data: { action: "input->setup-guide#findPages" }] %><datalist id="guide_pages_<%= n %>"></datalist></div>
+      <% if levies %><div class="price"><%= box["levy", inputmode: "decimal", placeholder: "0", data: { action: "input->setup-guide#price", setup_guide_target: ("levy" if n.zero?), line: gt("groups.levy_line", name: "NAME") }] %></div><% end %>
+      <% if codes %><div class="code"><%= box["code"] %></div><% end %>
+    </div>
+  </fieldset>
+<% end %>
+<p class="note"><%= gt "groups.card.note", word: @guide.groups.word(i) %></p>

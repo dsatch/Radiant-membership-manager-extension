@@ -1,0 +1,13 @@
+<%# What a kind of group is called: a heading there already, a usual word, or their own. %>
+<% kind = @guide.groups.kinds[i] %>
+<% earlier = @guide.groups.kinds.take(i).each_index.map { @guide.groups.word(_1).downcase } %>
+<% there = @guide.groups.headings.to_h { |group, below| [group.name, gt("groups.there", count: below.size)] } %>
+<% words = (there.keys + RadiantMembershipManager::SetupGuideGroups::WORDS).uniq(&:downcase).reject { earlier.include?(_1.downcase) } %>
+<fieldset class="choices">
+  <legend class="hidden_legend"><%= guide_title %></legend>
+  <% words.each_with_index do |word, n| %>
+    <label class="choice"><%= radio_button_tag "word", word, kind["word"] == word, id: "guide_word_#{n}" %><span><%= word %><% if there[word] %><small><%= there[word] %></small><% end %></span></label>
+  <% end %>
+  <label class="choice"><%= radio_button_tag "word", "other", kind["word"] == "other", id: "guide_word_other" %><span><%= gt "groups.own" %></span></label>
+</fieldset>
+<div class="more when_own"><%= guide_box "own", kind["own"] %></div>

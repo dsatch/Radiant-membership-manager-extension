@@ -49,8 +49,8 @@ module RadiantMembershipManager
       Setting.new("membership.logo_url", :url, nil, false, "The logo for printed forms and emails"),
       Setting.new("membership.currency", :currency, "NZD", true, "The three-letter currency code for prices and invoices"),
       Setting.new("membership.member_id_label", :text, "Member ID", true, "What members' numbers are called"),
-      Setting.new("membership.secretary_group_id", :group_id, nil, true,
-                  "The reader group of the organisation's secretaries, such as 219"),
+      Setting.new("membership.secretary_group_id", :group_id, nil, false,
+                  "The reader group of the organisation's secretaries, such as 219. Blank if groups have no secretaries"),
       Setting.new("membership.roles_group_id", :group_id, nil, false,
                   "The reader group that holds the organisation's other member roles: every group below it, such " \
                   "as Councillors or Treasurers, is a role"),
@@ -421,8 +421,9 @@ module RadiantMembershipManager
       end
     end
 
-    # The secretaries' reader group. Every organisation has one.
-    def secretary_group_id = Integer(self[:secretary_group_id], 10)
+    # The secretaries' reader group. Nil if not set, for an organisation
+    # whose groups have none (Dean, 27 December 2026).
+    def secretary_group_id = group_id(:secretary_group_id)
 
     # The parent groups: every group below each is a member role or a
     # subscription group. Every member is in the members group itself.

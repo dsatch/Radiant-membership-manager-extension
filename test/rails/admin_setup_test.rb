@@ -201,7 +201,7 @@ module RadiantMembershipManager
     end
 
     test "a step with a mistake saves nothing, and shows what was typed" do
-      assert_no_difference(-> { RadiantReader::Group.count }) { groups_step(secretary: { choice: "", name: "" }, names: "West") }
+      assert_no_difference(-> { RadiantReader::Group.count }) { groups_step(members: { choice: "", name: "" }, names: "West") }
       assert_response :unprocessable_entity
       assert_select "#setup_errors li", 1
       assert_select "textarea[name=names]", /West/
