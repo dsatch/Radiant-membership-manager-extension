@@ -1,4 +1,20 @@
-<% body_classes << "reversed" %>
+<% body_classes << "reversed" << "setup_wizard" %>
+<%# The reader settings' form styles, and what only the wizard has. %>
+<% include_stylesheet "admin/reader" %>
+<% content_for :page_css do %>
+  <style>
+    .setup_wizard #content a { color: inherit; text-decoration: underline; }
+    .setup_wizard #content .buttons a { color: #c00; }
+    .setup_wizard #content fieldset > :is(h3, h4) { margin: 0 0 .6em; }
+    .setup_wizard #content fieldset table { margin: .6em 0 0; }
+    .setup_wizard #content fieldset p + p { margin-top: 1em; }
+    .setup_wizard #content fieldset > p:first-child { margin-top: 0; }
+    .setup_wizard #content form p a + .desc { display: inline; }
+    #setup_groups td :is(input, select), #setup_officers td input { box-sizing: border-box; width: 100%; }
+    #setup_groups th { width: 30%; }
+    #setup_groups th:first-child { width: 40%; }
+  </style>
+<% end %>
 <% steps = RadiantMembershipManager::SetupWizard::STEPS %>
 <h1><%= st "step_heading", number: steps.index(@step) + 1, count: steps.size, name: st("steps.#{@step}.name") %></h1>
 <p><%= st "steps.#{@step}.about" %></p>
@@ -17,7 +33,7 @@
 <% if @step == "open" %>
   <%= render "open" %>
 <% else %>
-  <%= form_tag admin_setup_path(@step), method: :put, id: "setup_form" do %>
+  <%= form_tag admin_setup_path(@step), method: :put, id: "setup_form", class: "reader_settings" do %>
     <div class="form-area">
       <% partial = %w[groups prices emails officers].include?(@step) %>
       <% if (keys = @wizard.keys(@step)).any? %>

@@ -30,5 +30,5 @@
     </ul>
   <% end %>
   <p><%= label_tag :heading, st("groups.heading_label") %><%= text_field_tag :heading, @groups.heading, class: "textbox" %><span class="desc"><%= st "groups.heading_about" %></span></p>
-  <p><%= label_tag :names, st("groups.names_label") %><br><%= text_area_tag :names, @groups.names.join("\n"), rows: 6, class: "textarea" %></p>
+  <p><%= label_tag :names, st("groups.names_label") %><%= text_area_tag :names, @groups.names.join("\n"), rows: 6, class: "textarea" %></p>
 </fieldset>

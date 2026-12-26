@@ -136,6 +136,14 @@ module RadiantMembershipManager
       assert_response :not_found
     end
 
+    test "the steps look like the reader settings" do
+      get "#{PATH}/emails"
+      assert_select "head link[rel=stylesheet][href*='admin/reader']", 1
+      assert_select "body.reversed.setup_wizard form#setup_form.reader_settings"
+      assert_select "p input.textbox#message_subject_activation:not([style])"
+      assert_select "p textarea.textarea#message_body_activation:not([style])"
+    end
+
     test "looking changes nothing, and a site that's open stays open" do
       set_up
       Radiant::Config["reader.allow_registration?"] = "true"

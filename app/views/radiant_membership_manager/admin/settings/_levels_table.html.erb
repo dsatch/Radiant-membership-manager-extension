@@ -18,8 +18,8 @@
       <% name = ->(field) { "levels[#{id}][#{field}]" } %>
       <tr>
         <td><% if level.persisted? %><%= level.key %><% else %><%= text_field_tag name["key"], level.key, size: 8 %><% end %></td>
-        <td><%= text_field_tag name["name"], level.name, size: 14 %></td>
-        <td><%= text_field_tag name["description"], level.description, size: 18 %></td>
+        <td><%= text_field_tag name["name"], level.name, size: 14, style: "box-sizing: border-box; width: 100%" %></td>
+        <td><%= text_field_tag name["description"], level.description, size: 32, style: "box-sizing: border-box; width: 100%" %></td>
         <td><%= text_field_tag name["annual_price"], (level.annual_price&.to_s("F") if level.persisted? || level.key.present? || level.name.present?), size: 6 %></td>
         <td><%= text_field_tag name["current_account_code"], level.current_account_code, size: 7 %></td>
         <td><%= text_field_tag name["advance_account_code"], level.advance_account_code, size: 7 %></td>
