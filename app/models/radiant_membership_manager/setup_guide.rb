@@ -4,8 +4,9 @@ module RadiantMembershipManager
   # or changed until the list at the end is agreed to (create!).
   #
   # The answers start from what the site has, so one that's already set up
-  # can add to it. It never renames, reprices or removes what's there, and
-  # an answer that's left as it was changes nothing.
+  # can add to it. It never renames or removes what's there, or changes any
+  # price but those of the charges added to every membership, and an answer
+  # that's left as it was changes nothing.
   #
   # Two of its parts are built: the organisation, joining and levels, and
   # then groups (SetupGuideGroups). The steps (SetupWizard) do the rest.
@@ -19,7 +20,7 @@ module RadiantMembershipManager
     FIELDS = { "organisation" => %w[name short_name],
                "contact" => %w[website contact_email sender_email reply_to_email back_office_emails postal_address phone logo_url],
                "charge" => %w[charge], "approval" => %w[approval rules_path], "kinds" => %w[kinds], "levels" => %w[rows],
-               "extra" => %w[extra extra_name extra_price extra_code], "groups" => %w[has_groups], "pages" => %w[publish], "check" => [] }.freeze
+               "extra" => %w[extra extra_name extra_price extra_code extra_there], "groups" => %w[has_groups], "pages" => %w[publish], "check" => [] }.freeze
     ROW = %w[name description price code].freeze
     MOST = 30
 
@@ -47,7 +48,11 @@ module RadiantMembershipManager
               else
                 FIELDS.fetch(question).to_h do |key|
                   value = posted[key]
-                  [key, key == "rows" ? rows_from(value) : value.to_s.gsub("\r\n", "\n").strip]
+                  [key, case key
+                        when "rows" then rows_from(value)
+                        when "extra_there" then charged.to_h { |charge| [charge.key, value.respond_to?(:[]) ? value[charge.key].to_s.strip : ""] }
+                        else value.to_s.gsub("\r\n", "\n").strip
+                        end]
                 end
               end
       @saved.update!(answers: @saved.answers.merge(given))
@@ -84,6 +89,19 @@ module RadiantMembershipManager
 
     # The levels the site has on offer already.
     def offered = @offered ||= LevelRecord.ordered.where(kind: "level", active: true).to_a
+
+    # What's added to every membership already.
+    def charged = @charged ||= LevelRecord.ordered.where(kind: "add_on", active: true, required: true).to_a
+
+    # What's typed as one of those charges' price, or the price it has.
+    def charge_price(charge) = (self["extra_there"] || {}).fetch(charge.key) { format("%.2f", charge.annual_price) }
+
+    # The charges whose price would change, as [charge, price].
+    def new_charge_prices
+      return [] unless paid?
+
+      charged.map { [_1, price(charge_price(_1))] }.select { |charge, amount| amount && amount != charge.annual_price }
+    end
 
     # The new levels: as many boxes as they need, at least.
     def rows
@@ -123,7 +141,7 @@ module RadiantMembershipManager
       return [] unless paid?
 
       first = offered.first&.then { [_1.name, _1.annual_price] } || rows.first&.then { [_1["name"], price(_1["price"]), "level"] }
-      extras = LevelRecord.ordered.where(kind: "add_on", active: true, required: true).map { [_1.name, _1.annual_price] }
+      extras = charged.map { [_1.name, price(charge_price(_1)), "there-#{_1.id}"] }
       extras << [self["extra_name"], price(self["extra_price"]), "extra"] if extra?
       [first, *extras, groups.example_levy].compact.select { |name, amount| name.present? && amount }
     end
@@ -131,7 +149,7 @@ module RadiantMembershipManager
     # They've said people pay, but what's there now is free, and stays so.
     def still_free? = paid? && changed?("charge") && offered.any? && offered.all? { _1.annual_price.to_d.zero? }
 
-    def nothing_to_do? = settings.empty? && new_levels.empty? && groups.special_rows.empty? && groups.kinds.empty?
+    def nothing_to_do? = settings.empty? && new_levels.empty? && new_charge_prices.empty? && groups.special_rows.empty? && groups.kinds.empty?
 
     # Makes it all, or none of it. Gives what went wrong, as sentences, and
     # made says what was made.
@@ -143,11 +161,13 @@ module RadiantMembershipManager
         SetupWizard.keep_closed!
         # The groups come first, as settings name them.
         levels = new_levels
+        repriced = new_charge_prices
         changes = settings.keys
         groups_made = groups.create!(publish: self["publish"] == "yes")
         settings.slice(*changes).each { |key, value| failed.concat(store(key, value)) }
         SetupWizard.fill_in_from_organisation
         levels.each(&:save!)
+        repriced.each { |charge, amount| charge.update!(annual_price: amount) }
         failed.concat(Levels.errors(LevelRecord.ordered.map(&:to_rule), multiple_levels: several?).map { _1.join(" ") }) if failed.empty?
         raise ActiveRecord::Rollback if failed.any?
 
@@ -263,8 +283,12 @@ module RadiantMembershipManager
       names = rows.map { _1["name"].to_s }
       return [gt("problems.level_names")] if names.any?(&:blank?)
 
-      twice = (LevelRecord.pluck(:name) + names).map(&:downcase).tally.select { |name, count| count > 1 && names.any? { _1.casecmp?(name) } }.keys
-      found = twice.map { |name| gt("problems.level_twice", name: names.find { _1.casecmp?(name) }) }
+      there = LevelRecord.pluck(:name).map(&:downcase)
+      found = names.uniq(&:downcase).filter_map do |name|
+        if there.include?(name.downcase) then gt("problems.level_there", name:)
+        elsif names.many? { _1.casecmp?(name) } then gt("problems.level_twice", name:)
+        end
+      end
       found << gt("problems.level_prices") if paid? && rows.any? { price(_1["price"]).nil? }
       found << gt("problems.codes") if paid? && asks_codes? && rows.any? { _1["code"].blank? }
       found
@@ -272,12 +296,16 @@ module RadiantMembershipManager
 
     def extra_problems
       return [gt("problems.choose")] unless %w[yes no].include?(self["extra"])
-      return [] unless extra?
 
-      found = []
+      found = charged.reject { price(charge_price(_1)) }.map { gt("problems.charge_price", name: _1.name) }
+      return found unless extra?
+
       found << gt("problems.extra_name") if self["extra_name"].blank?
-      names = LevelRecord.pluck(:name) + rows.map { _1["name"].to_s }
-      found << gt("problems.level_twice", name: self["extra_name"]) if self["extra_name"].present? && names.any? { _1.casecmp?(self["extra_name"]) }
+      name = self["extra_name"].to_s
+      if charged.any? { _1.name.casecmp?(name) } then found << gt("problems.charge_there", name:)
+      elsif LevelRecord.pluck(:name).any? { _1.casecmp?(name) } then found << gt("problems.level_there", name:)
+      elsif name.present? && rows.any? { _1["name"].to_s.casecmp?(name) } then found << gt("problems.level_twice", name:)
+      end
       found << gt("problems.extra_price") unless price(self["extra_price"])&.positive?
       found << gt("problems.codes") if asks_codes? && self["extra_code"].blank?
       found

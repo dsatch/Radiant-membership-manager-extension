@@ -1,3 +1,16 @@
+<% if @guide.charged.any? %>
+  <p><%= gt "extra.there" %></p>
+  <div id="guide_extra_there">
+    <% @guide.charged.each do |charge| %>
+      <div class="field">
+        <%= label_tag "guide_extra_there_#{charge.id}", gt("extra.price", name: charge.name) %>
+        <%= text_field_tag "extra_there[#{charge.key}]", @guide.charge_price(charge), id: "guide_extra_there_#{charge.id}", inputmode: "decimal",
+                           data: { action: "input->setup-guide#price", setup_guide_target: "there", which: "there-#{charge.id}", name: charge.name } %>
+      </div>
+    <% end %>
+  </div>
+  <h2><%= gt "extra.another" %></h2>
+<% end %>
 <%= guide_choices "extra", %w[yes no], data: { action: "setup-guide#price" } %>
 <div class="more when_extra">
   <%= guide_box "extra_name", data: { action: "input->setup-guide#price", setup_guide_target: "extraName" } %>

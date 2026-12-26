@@ -56,7 +56,7 @@
         <h2><%= gt "example" %></h2>
         <table>
           <tbody data-setup-guide-target="lines">
-            <% lines.each do |name, amount, which| %><tr<%= tag.attributes(data: { which: }) if which %>><td><%= name %></td><td><%= format("%.2f", amount) %></td></tr><% end %>
+            <% lines.each do |name, amount, which| %><tr <%= tag.attributes(data: { which: }) if which %>><td><%= name %></td><td><%= format("%.2f", amount) %></td></tr><% end %>
           </tbody>
           <tfoot><tr><td><%= gt "total" %></td><td data-setup-guide-target="total"><%= guide_money lines.sum { |line| line[1] } %></td></tr></tfoot>
         </table>

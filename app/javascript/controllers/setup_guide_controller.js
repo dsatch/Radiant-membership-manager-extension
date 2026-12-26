@@ -3,7 +3,7 @@ import { Controller } from "@hotwired/stimulus"
 // The guided setup's questions: as many level boxes as the number says, the
 // price beside them as it's typed, and pages to choose from.
 export default class extends Controller {
-  static targets = ["count", "rows", "blank", "example", "lines", "total", "extraName", "extraPrice", "levy", "paste"]
+  static targets = ["count", "rows", "blank", "example", "lines", "total", "extraName", "extraPrice", "levy", "paste", "there"]
   static values = { pages: String }
 
   connect() {
@@ -50,6 +50,7 @@ export default class extends Controller {
     if (!this.hasExampleTarget) return
     const first = this.hasRowsTarget && !this.element.querySelector("#guide_levels_there") && this.rowsTarget.firstElementChild
     if (first && first.querySelector("[data-field=price]")) this.line("level", first.querySelector("[data-field=name]").value, first.querySelector("[data-field=price]").value)
+    this.thereTargets.forEach(box => this.line(box.dataset.which, box.dataset.name, box.value))
     if (this.hasExtraPriceTarget) this.line("extra", this.extraNameTarget.value, this.element.querySelector("#guide_extra_yes").checked ? this.extraPriceTarget.value : "")
     if (this.hasLevyTarget) {
       const name = this.levyTarget.closest("fieldset").querySelector("[data-field=name]").value.trim()

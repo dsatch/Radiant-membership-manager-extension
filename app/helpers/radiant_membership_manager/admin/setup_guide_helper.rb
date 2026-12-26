@@ -57,6 +57,8 @@ module RadiantMembershipManager
         return gt("titles.levels_one") if @question == "levels" && !@guide.several?
         return gt("titles.levels_more") if @question == "levels" && @guide.offered.any?
 
+        return gt("titles.extra_there") if @question == "extra" && @guide.charged.any?
+
         gt("titles.#{guide_base}", **guide_words)
       end
 

@@ -20,7 +20,7 @@
 <% part["charge", [gt("choices.charge.#{@guide["charge"]}.label")]] if @guide.offered.empty? || settings.key?("membership.take_payments?") %>
 <% describe = ->(level) { @guide.paid? ? "#{level.name}, #{guide_money(level.annual_price)}" : level.name } %>
 <% part["levels", levels.select { _1.kind == "level" }.map(&describe)] %>
-<% part["extra", levels.select { _1.kind == "add_on" }.map(&describe)] %>
+<% part["extra", levels.select { _1.kind == "add_on" }.map(&describe) + @guide.new_charge_prices.map { |charge, amount| gt("check.repriced", name: charge.name, now: guide_money(amount), was: guide_money(charge.annual_price)) }] %>
 <% if levels.any? { _1.current_account_code == RadiantMembershipManager::SetupGuide::NO_CODE } %>
   <p class="note"><%= gt "check.no_codes" %></p>
 <% end %>

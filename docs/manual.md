@@ -418,7 +418,7 @@ New pages are drafts, which members can't see, unless you choose to publish them
 
 Nothing is made until the end. **Check and create** lists everything first, with a Change link beside each part. **Create everything** then makes your levels, groups and pages, and saves the settings, all together.
 
-You can use it again later to add levels or groups. It never renames, reprices or removes those you have: do that under **Readers → Settings** and **Readers → Groups**.
+You can use it again later to add levels or groups, or to change the price of something that's added to every membership, such as an admin fee. It never renames or removes what you have, or changes your levels' prices: do that under **Readers → Settings** and **Readers → Groups**.
 
 The guided setup doesn't cover payments, newsletters or emails yet. The eight steps below do, and they show what's left to do.
 

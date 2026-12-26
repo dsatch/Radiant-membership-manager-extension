@@ -227,6 +227,38 @@ module RadiantMembershipManager
       assert fee.reload.active
     end
 
+    test "a charge that's added to every membership is shown, and its price can be changed" do
+      existing_level
+      set "membership.members_group_id", RadiantReader::Group.create!(name: "Members").id.to_s
+      fee = LevelRecord.create!(key: "admin-levy", name: "Admin levy", annual_price: 30, current_account_code: "201", kind: "add_on", required: true, position: 2, active: true)
+      answer "organisation", name: "Example Growers"
+      answer "contact", website: "https://growers.example.org", contact_email: "office@growers.example.org"
+      answer "charge", charge: "website"
+      answer "approval", approval: "no"
+      answer "kinds", kinds: "one"
+      get "#{PATH}/extra"
+      assert_select "h1", "What's added to every membership?"
+      assert_select "label[for=guide_extra_there_#{fee.id}]", "Admin levy, how much a year?"
+      assert_select "#guide_extra_there_#{fee.id}[value='30.00']"
+      assert_select "#guide_example tr[data-which=there-#{fee.id}]", /Admin levy/
+
+      answer "extra", extra: "yes", extra_name: "admin levy", extra_price: "25", extra_there: { "admin-levy" => "30" }
+      assert_select "#guide_problems p", /You have admin levy already. Change its price above/
+      answer "extra", extra: "no", extra_there: { "admin-levy" => "lots" }
+      assert_select "#guide_problems p", /Admin levy: type how much/
+      answer "extra", extra: "no", extra_there: { "admin-levy" => "25" }
+      get "#{PATH}/check"
+      assert_select "#guide_check_extra li", "Admin levy, now NZD 25.00 (was NZD 30.00)"
+      assert_select "#guide_example tfoot td", "NZD 85.00"
+      assert_equal 30, fee.reload.annual_price, "not until it's agreed to"
+      post "#{PATH}/create"
+      assert_redirected_to "/admin/readers/setup"
+      assert_equal [25, "201", true], fee.reload.then { [_1.annual_price.to_i, _1.current_account_code, _1.active] }
+      assert_equal 2, LevelRecord.count
+      get "#{PATH}/extra"
+      assert_select "#guide_extra_there_#{fee.id}[value='25.00']"
+    end
+
     test "saying people pay doesn't price the free levels a site has, and says so" do
       begin_with
       existing_level(price: 0)

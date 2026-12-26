@@ -409,6 +409,7 @@ en:
           levels_one: "What's your membership called?"
           levels_more: "Do you want to add any levels?"
           extra: "Is there anything extra to pay?"
+          extra_there: "What's added to every membership?"
           groups: "Do members belong to branches, regions or interest groups?"
           groups_more: "Do you want to add any groups?"
           word: "What do you call them?"
@@ -533,6 +534,10 @@ en:
           description: "Who it's for"
           price: "Price a year"
           code: "Xero account code"
+        extra:
+          there: "Added already. You can change the price here."
+          price: "%{name}, how much a year?"
+          another: "Is there anything else to add?"
         groups:
           there:
             one: "You have this already, with 1 group"
@@ -596,6 +601,7 @@ en:
           kinds: "Kinds of membership"
           levels: "New membership levels"
           extra: "Added to every membership"
+          repriced: "%{name}, now %{now} (was %{was})"
           special: "Groups the site needs"
           special_note: "%{names}. Members are put in the right one for you."
           pages: "New pages"
@@ -642,6 +648,9 @@ en:
           has_prices: "Your levels have prices. To make membership free, change them under Readers → Settings first."
           has_levels: "You have %{count} levels already. To offer only one, untick Offered for the others under Readers → Settings first."
           level_names: "Give every level a name, or make the number smaller."
+          level_there: "There's one called %{name} already. To change it, go to Readers, then Settings, then Levels and add-ons."
+          charge_there: "You have %{name} already. Change its price above, and choose No if there's nothing else to add."
+          charge_price: "%{name}: type how much it is, such as 5 or 7.50."
           level_twice: "More than one is called %{name}. Each needs its own name."
           level_prices: "Give every level a price, such as 60 or 45.50. Use 0 for one that's free."
           extra_name: "Type what the extra charge is called."
