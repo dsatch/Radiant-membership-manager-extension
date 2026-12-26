@@ -1,0 +1,71 @@
+/* The guided setup: the parts, the question, and the price so far. */
+#setup_guide { display: grid; grid-template-columns: 13em minmax(0, 1fr) 15em; gap: 1.5em; align-items: start; font-size: 14px; line-height: 1.5; }
+#setup_guide :is(h1, h2, p, ol, ul, fieldset) { margin: 0; }
+#setup_guide h1 { font-size: 22px; line-height: 1.3; margin-bottom: .6em; }
+#setup_guide h2 { font-size: 15px; font-weight: bold; margin-bottom: .4em; }
+#setup_guide button { font: inherit; color: #333; cursor: pointer; }
+#setup_guide :focus-visible { outline: 3px solid #e0a19b; outline-offset: 1px; }
+#setup_guide .help { margin-top: -.4em; color: #666; margin-bottom: 1.2em; }
+#setup_guide .note, #setup_guide small { color: #666; font-size: 13px; }
+#setup_guide .hidden_legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+#setup_guide nav ol { list-style: none; padding: 0; }
+#setup_guide nav button { display: block; width: 100%; padding: 8px 12px; border: 0; border-left: 3px solid #d8d5cc; background: none; text-align: left; }
+#setup_guide nav button.now { border-color: #a91d14; color: #a91d14; font-weight: bold; }
+#setup_guide nav button:disabled { color: #767676; cursor: default; }
+
+#setup_guide .question { min-width: 0; padding: 24px 28px; border: 1px solid #d8d5cc; border-radius: 8px; background: #fff; }
+#setup_guide .problems { margin-bottom: 1.2em; padding: 10px 14px; border-left: 4px solid #a91d14; background: #fbe9e7; }
+#setup_guide .field { margin-bottom: 1.1em; }
+#setup_guide .field label, #setup_guide .row label { display: block; color: #333; font-size: 14px; font-weight: normal; }
+#setup_guide .field .note { display: block; }
+#setup_guide :is(input[type=text], input[type=number], textarea) { box-sizing: border-box; width: 100%; padding: 7px 10px; border: 1px solid #999; border-radius: 4px; background: #fff; font: 16px/1.4 "Lucida Grande", "Segoe UI", sans-serif; }
+#setup_guide details { margin-bottom: 1.1em; }
+#setup_guide summary { cursor: pointer; margin-bottom: .6em; }
+#setup_guide .more { margin-top: 1.4em; padding-top: 1.2em; border-top: 1px solid #d8d5cc; }
+#guide_form:not(:has(#guide_extra_yes:checked)) .when_extra { display: none; }
+
+#setup_guide .choices { display: grid; gap: 10px; padding: 0; border: 0; }
+#setup_guide .choice { display: flex; gap: 10px; align-items: baseline; padding: 11px 14px; border: 1px solid #999; border-radius: 6px; font-weight: normal; cursor: pointer; }
+#setup_guide .choice:hover { background: #f8f6ef; }
+#setup_guide .choice:has(:checked) { border-color: #a91d14; box-shadow: inset 0 0 0 1px #a91d14; background: #fdf5f3; }
+#setup_guide .choice:has(:focus-visible) { outline: 3px solid #e0a19b; outline-offset: 1px; }
+#setup_guide .choice input { flex: none; accent-color: #a91d14; }
+#setup_guide .choice small { display: block; }
+
+#setup_guide .count { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 1em 0 1.2em; }
+#setup_guide .count button { width: 38px; height: 38px; border: 1px solid #999; border-radius: 4px; background: #f5f3ea; font-size: 20px; line-height: 1; }
+#setup_guide .count input { width: 80px; }
+#setup_guide .row { display: flex; gap: 10px; margin-bottom: 12px; padding: 0; border: 0; }
+#setup_guide .row div { flex: 2; min-width: 0; }
+#setup_guide .row .description { flex: 3; }
+#setup_guide .row :is(.price, .code) { flex: 1; }
+
+#setup_guide .go { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 1.6em 0 1em; }
+#setup_guide .go button { padding: 8px 18px; border: 1px solid #999; border-radius: 4px; background: #fff; }
+#setup_guide .go button.next { border-color: #a91d14; background: #a91d14; color: #fff; }
+#setup_guide button.default { position: absolute; width: 0; height: 0; padding: 0; border: 0; overflow: hidden; }
+
+#setup_guide .part { padding: 12px 0; border-top: 1px solid #d8d5cc; }
+#setup_guide .part h2 { display: flex; justify-content: space-between; gap: 10px; }
+#setup_guide .part h2 button { padding: 0; border: 0; background: none; color: #a91d14; font-size: 13px; font-weight: normal; text-decoration: underline; }
+#setup_guide .question ul { padding-left: 20px; list-style: disc; }
+
+#setup_guide .so_far { padding: 14px 16px; border: 1px solid #d8d5cc; border-radius: 8px; background: #fff; }
+#setup_guide .so_far table { width: 100%; border-collapse: collapse; }
+#setup_guide .so_far td { padding: 3px 0; vertical-align: top; }
+#setup_guide .so_far td:last-child { padding-left: 8px; text-align: right; white-space: nowrap; }
+#setup_guide .so_far tfoot td { border-top: 1px solid #d8d5cc; font-weight: bold; }
+
+@media (max-width: 1000px) {
+  #setup_guide { grid-template-columns: 13em minmax(0, 1fr); }
+  #setup_guide aside { grid-column: 2; }
+}
+@media (max-width: 700px) {
+  #setup_guide { grid-template-columns: minmax(0, 1fr); }
+  #setup_guide aside { grid-column: 1; }
+  #setup_guide nav ol { display: flex; overflow-x: auto; }
+  #setup_guide nav button { border-left: 0; border-bottom: 3px solid #d8d5cc; white-space: nowrap; }
+  #setup_guide .question { padding: 18px 16px; }
+  #setup_guide .row { flex-direction: column; padding-bottom: 14px; border-bottom: 1px solid #d8d5cc; }
+}

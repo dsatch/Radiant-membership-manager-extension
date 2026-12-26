@@ -1,0 +1,6 @@
+<%= guide_choices "extra", %w[yes no], data: { action: "setup-guide#price" } %>
+<div class="more when_extra">
+  <%= guide_box "extra_name", data: { action: "input->setup-guide#price", setup_guide_target: "extraName" } %>
+  <%= guide_box "extra_price", inputmode: "decimal", data: { action: "input->setup-guide#price", setup_guide_target: "extraPrice" } %>
+  <%= guide_box "extra_code" if @guide.asks_codes? %>
+</div>

@@ -88,18 +88,8 @@ module RadiantMembershipManager
         rescue ::Radiant::Config::ConfigError => e
           "#{t("config.#{key}")}: #{e.message}"
         end
-        fill_in_from_organisation if @step == "organisation" && errors.empty?
+        SetupWizard.fill_in_from_organisation if @step == "organisation" && errors.empty?
         errors
-      end
-
-      # What the emails need from what's just been given, where it's blank.
-      def fill_in_from_organisation
-        organisation = RadiantMembershipManager.organisation
-        host = organisation.website && URI(organisation.website).then { |uri| uri.port == uri.default_port ? uri.host : "#{uri.host}:#{uri.port}" }
-        { "site.host" => host, "site.name" => organisation.name, "email.name" => organisation.name,
-          "email.address" => organisation.sender_email }.each do |key, value|
-          ::Radiant::Config[key] = value if value && ::Radiant::Config[key].blank?
-        end
       end
 
       def save_step

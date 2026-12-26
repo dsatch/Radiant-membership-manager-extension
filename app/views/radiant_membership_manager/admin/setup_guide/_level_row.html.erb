@@ -1,0 +1,12 @@
+<%# One level's boxes. %>
+<% columns = ["name", "description", *("price" if @guide.paid?), *("code" if @guide.paid? && @guide.asks_codes?)] %>
+<fieldset class="row">
+  <legend class="hidden_legend"><%= gt "levels.level" %></legend>
+  <% columns.each do |field| %>
+    <div class="<%= field %>">
+      <%= label_tag "guide_rows_#{i}_#{field}", gt("levels.#{field}") %>
+      <%= text_field_tag "rows[#{i}][#{field}]", row[field], id: "guide_rows_#{i}_#{field}", inputmode: ("decimal" if field == "price"),
+                         data: { field:, action: "input->setup-guide#price" } %>
+    </div>
+  <% end %>
+</fieldset>

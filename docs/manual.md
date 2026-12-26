@@ -393,6 +393,20 @@ Only administrators can add, change or remove `secretary_reader_id` and `group_a
 
 Open **Readers → Setup**. It takes you through eight steps, in any order and over as many sittings as you like. If your window is too narrow to show Setup in the menu, there's a link to it at the top of the Membership administration box under **Readers → Settings**.
 
+**The guided setup** is the quickest way to begin. Press **Start the guided setup** at the top of the page. It asks one question at a time:
+
+- **About you**: your organisation's name, and how people reach you
+- **How people join**: whether membership is free, paid for on the website or paid by an invoice you send, whether someone approves each person, and your page of rules
+- **Membership levels**: one kind or several, their names and prices, and anything extra that's added to every membership each year
+
+Each answer decides what's asked next, so a small free club has only a few questions. As you type prices, the box at the side shows what a new member would pay. Your answers are kept if you stop, and you can go back and change any of them.
+
+Nothing is made until the end. **Check and create** lists everything first, with a Change link beside each part. **Create everything** then makes your levels and saves the settings together.
+
+You can use it again later to add levels. It never renames, reprices or removes a level you have: do that under **Readers → Settings**.
+
+The guided setup doesn't cover groups, payments, emails or officers yet. The eight steps below do, and they show what's left to do.
+
 | Step | What it does |
 |---|---|
 | 1. **Your organisation** | Name, website, email addresses, postal address, and what member numbers are called |

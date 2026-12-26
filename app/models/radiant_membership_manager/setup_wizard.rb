@@ -44,6 +44,16 @@ module RadiantMembershipManager
     # open already is left open.
     def self.keep_closed! = (::Radiant::Config["reader.allow_registration?"] = "false" unless open?)
 
+    # What the emails need from the organisation's details, where it's blank.
+    def self.fill_in_from_organisation
+      organisation = RadiantMembershipManager.organisation
+      host = organisation.website && URI(organisation.website).then { |uri| uri.port == uri.default_port ? uri.host : "#{uri.host}:#{uri.port}" }
+      { "site.host" => host, "site.name" => organisation.name, "email.name" => organisation.name,
+        "email.address" => organisation.sender_email }.each do |key, value|
+        ::Radiant::Config[key] = value if value && ::Radiant::Config[key].blank?
+      end
+    end
+
     def organisation = @organisation ||= RadiantMembershipManager.organisation
 
     def keys(step)

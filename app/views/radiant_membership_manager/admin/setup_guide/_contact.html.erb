@@ -1,0 +1,10 @@
+<%= guide_box "website", placeholder: "https://www.example.org" %>
+<%= guide_box "contact_email" %>
+<% others = %w[sender_email reply_to_email back_office_emails] %>
+<%= tag.details(open: others.any? { @guide[_1].present? && @guide[_1] != @guide["contact_email"] } || @problems.present?) do %>
+  <summary><%= gt "other_addresses" %></summary>
+  <% others.each do |name| %><%= guide_box name %><% end %>
+<% end %>
+<%= guide_box "postal_address", rows: true %>
+<%= guide_box "phone" %>
+<%= guide_box "logo_url" %>

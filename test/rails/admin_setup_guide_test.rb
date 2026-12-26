@@ -1,0 +1,341 @@
+require "rails/test_helper"
+require_relative "../support/admin_pages"
+
+module RadiantMembershipManager
+  # The guided setup (Readers → Setup): a question at a time, and nothing
+  # made until the end.
+  class AdminSetupGuideTest < ActionDispatch::IntegrationTest
+    include AdminPages
+
+    PATH = "/admin/readers/setup/guide".freeze
+
+    setup do
+      ActionMailer::Base.deliveries.clear
+      admin_sign_in
+    end
+    teardown { Radiant::Config["reader.allow_registration?"] = "true" }
+
+    def answer(question, go: "next", **params) = put("#{PATH}/#{question}", params: { go:, **params })
+    def setting(key) = Radiant::Config[key]
+    def row(name, price = nil, **more) = { name:, price:, **more }
+    # As a site might have it already, without the settings page's checks.
+    def set(key, value)
+      Settings::ConfigRow.find_or_initialize_by(key:).update!(value:)
+      Radiant::Config.initialize_cache
+    end
+
+    def level(key) = LevelRecord.find_by!(key:)
+
+    # Answers up to the levels, for a new organisation.
+    def begin_with(charge: "website", approval: "no", kinds: "several")
+      answer "organisation", name: "Example Growers", short_name: "Growers"
+      answer "contact", website: "https://growers.example.org", contact_email: "office@growers.example.org"
+      answer "charge", charge: charge
+      answer "approval", approval: approval
+      answer "kinds", kinds: kinds
+    end
+
+    def existing_level(key: "full", name: "Full member", price: 60, **more)
+      LevelRecord.create!(key:, name:, annual_price: price, current_account_code: "200", advance_account_code: "820", kind: "level", position: 1, active: true, **more)
+    end
+
+    test "a new organisation is asked a question at a time, and everything is made at the end" do
+      get "/admin/readers/setup"
+      assert_select "#guided_setup form[action='#{PATH}'] button", "Start the guided setup"
+      get PATH
+      assert_redirected_to "#{PATH}/organisation"
+      follow_redirect!
+      assert_select "h1", "What's your organisation called?"
+      assert_select "nav button[disabled]", 3, "the parts to come"
+
+      answer "organisation", name: "Example Growers", short_name: "Growers"
+      assert_redirected_to "#{PATH}/contact"
+      answer "contact", website: "https://growers.example.org", contact_email: "office@growers.example.org", postal_address: "PO Box 1\r\nTown"
+      assert_redirected_to "#{PATH}/charge"
+      answer "charge", charge: "website"
+      assert_redirected_to "#{PATH}/approval"
+      answer "approval", approval: "yes"
+      assert_redirected_to "#{PATH}/kinds"
+      answer "kinds", kinds: "several"
+      assert_redirected_to "#{PATH}/levels"
+      follow_redirect!
+      assert_select "h1", "How many levels?"
+      assert_select "[data-setup-guide-target=rows] .row", 2
+      answer "levels", rows: { "0" => row("Student", "20"), "1" => row("Standard", "$60.50", description: "One household"), "new0" => row("Business", "1,150") }
+      assert_redirected_to "#{PATH}/extra"
+      answer "extra", extra: "yes", extra_name: "Admin fee", extra_price: "5"
+      assert_redirected_to "#{PATH}/check"
+
+      assert setting("membership.name").blank?, "nothing's saved yet"
+      assert_equal 0, LevelRecord.count
+      follow_redirect!
+      assert_select "#guide_check_levels li", 3
+      assert_select "#guide_check_levels li", "Business, NZD 1150.00"
+      assert_select "#guide_check_extra li", "Admin fee, NZD 5.00"
+      assert_select "#guide_check_charge li", "People pay on the website"
+      assert_select "#guide_check_approval li", "New members need approval: on"
+      assert_select "#guide_example tfoot td", "NZD 25.00"
+
+      post "#{PATH}/create"
+      assert_redirected_to "/admin/readers/setup"
+      assert_equal "Done: 4 membership levels and charges made, and your settings saved. The steps below show what's left to do.", flash[:notice]
+      assert_equal ["Example Growers", "Growers", "PO Box 1\nTown", "office@growers.example.org", "office@growers.example.org"],
+                   %w[name short_name postal_address sender_email back_office_emails].map { setting("membership.#{_1}") }
+      assert_equal [true, true, true], %w[take_payments? new_members_need_approval? features.levels?].map { setting("membership.#{_1}") }
+      assert_equal %w[student standard business admin-fee], LevelRecord.ordered.pluck(:key)
+      assert_equal [60.5, "One household", "level", false, "-"], level("standard").then { [_1.annual_price.to_f, _1.description, _1.kind, _1.required, _1.current_account_code] }
+      assert_equal ["add_on", true], level("admin-fee").then { [_1.kind, _1.required] }
+      assert_equal ["growers.example.org", "Example Growers"], [setting("site.host"), setting("email.name")]
+      assert_equal false, setting("reader.allow_registration?"), "registration stays closed"
+      assert_equal 65.5, Pricing.new.calculator.quote(term: Term.year(2027), level: "standard").total.to_f
+      assert_equal 0, SetupAnswers.count
+      assert_empty SetupWizard.new.problems["organisation"] + SetupWizard.new.problems["prices"]
+
+      post "#{PATH}/create"
+      assert_equal 4, LevelRecord.count, "pressed twice"
+      assert_empty ActionMailer::Base.deliveries
+    end
+
+    test "a free organisation with one kind of membership has fewer questions" do
+      begin_with charge: "free", kinds: "one"
+      assert_redirected_to "#{PATH}/levels"
+      follow_redirect!
+      assert_select "h1", "What's your membership called?"
+      assert_select ".row input", 2, "no price"
+      assert_select "#guide_count, #guide_example", 0
+      answer "levels", rows: { "0" => row("Member") }
+      assert_redirected_to "#{PATH}/check"
+      post "#{PATH}/create"
+      assert_equal [["member", 0]], LevelRecord.pluck(:key, :annual_price).map { [_1, _2.to_i] }
+      assert_equal [false, false], %w[take_payments? features.levels?].map { setting("membership.#{_1}") }
+      assert_equal 0, Pricing.new.calculator.quote(term: Term.year(2027), level: nil).total.to_i
+    end
+
+    test "a question that isn't answered says why, and keeps what was typed" do
+      answer "organisation", name: " ", short_name: "Growers"
+      assert_response :unprocessable_entity
+      assert_select "#guide_problems p", "Type your organisation's name."
+      assert_select "#guide_short_name[value=Growers]"
+      answer "organisation", name: "Example Growers"
+      answer "contact", website: "growers", contact_email: ""
+      assert_select "#guide_problems p", 2
+      assert_select "#guide_website[value=growers]"
+      answer "contact", website: "https://growers.example.org", contact_email: "office@growers.example.org"
+      answer "charge"
+      assert_select "#guide_problems p", "Choose one to go on."
+      answer "charge", charge: "invoice"
+      answer "approval", approval: "no"
+      answer "kinds", kinds: "several"
+
+      { [row("Student", "20"), row("", "5")] => /Give every level a name/, [row("Student", "20"), row("student", "5")] => /called student|called Student/,
+        [row("Student", "20"), row("Other", "lots")] => /Give every level a price/, [row("Student", "20"), row("Other", "")] => /Give every level a price/,
+        [row("Student", "20"), row("Other", "-5")] => /Give every level a price/ }.each do |rows, message|
+        answer "levels", rows: rows.each_with_index.to_h { |r, i| [i.to_s, r] }
+        assert_response :unprocessable_entity
+        assert_select "#guide_problems p", message
+      end
+      answer "levels", rows: { "0" => row("Student", "20"), "1" => row("Other", "0") }
+      answer "extra", extra: "yes", extra_name: "Student", extra_price: "0"
+      assert_select "#guide_problems p", 2
+      assert_equal 0, LevelRecord.count
+    end
+
+    test "back and the parts keep what was typed, and nothing ahead can be jumped to" do
+      get "#{PATH}/check"
+      assert_redirected_to "#{PATH}/organisation"
+      answer "organisation", name: "Example Growers"
+      answer "contact", go: "back", website: "half typed"
+      assert_redirected_to "#{PATH}/organisation"
+      get "#{PATH}/contact"
+      assert_select "#guide_website[value='half typed']"
+      answer "contact", go: "check", website: "https://growers.example.org", contact_email: "office@growers.example.org"
+      assert_redirected_to "#{PATH}/charge", "as far as they've got"
+      answer "charge", go: "organisation", charge: "free"
+      assert_redirected_to "#{PATH}/organisation"
+      get PATH
+      assert_redirected_to "#{PATH}/approval", "where they'd got to"
+      post "#{PATH}/create"
+      assert_redirected_to "#{PATH}/approval"
+
+      get "/admin/readers/setup"
+      assert_select "#guided_setup button", "Carry on with the guided setup"
+      post "#{PATH}/forget"
+      assert_equal 0, SetupAnswers.count
+      get "#{PATH}/charge"
+      assert_redirected_to "#{PATH}/organisation"
+      get "#{PATH}/nonsense"
+      assert_response :not_found
+    end
+
+    test "changing an earlier answer drops the questions it no longer calls for" do
+      begin_with
+      answer "levels", rows: { "0" => row("Student", "20"), "1" => row("Standard", "60") }
+      answer "extra", extra: "yes", extra_name: "Admin fee", extra_price: "5"
+      answer "charge", charge: "free"
+      answer "kinds", kinds: "one"
+      get "#{PATH}/check"
+      assert_select "#guide_check_levels li", "Student"
+      assert_select "#guide_check_extra", 0
+      post "#{PATH}/create"
+      assert_equal [["Student", 0]], LevelRecord.pluck(:name, :annual_price).map { [_1, _2.to_i] }
+    end
+
+    test "a site that's set up starts from what it has, and only adds to it" do
+      { "name" => "Example Growers", "website" => "http://localhost:3000", "contact_email" => "office@example.org", "sender_email" => "noreply@example.org",
+        "features.levels?" => "true", "new_members_need_approval?" => "true" }.each { |key, value| set("membership.#{key}", value) }
+      existing_level
+      fee = LevelRecord.create!(key: "admin", name: "Admin levy", annual_price: 7, current_account_code: "201", kind: "add_on", required: true, position: 2, active: true)
+      before = LevelRecord.ordered.map(&:attributes)
+
+      get PATH
+      assert_redirected_to "#{PATH}/organisation"
+      follow_redirect!
+      assert_select "#guide_name[value='Example Growers']"
+      get "#{PATH}/check"
+      assert_redirected_to "#{PATH}/levels", "several levels are on, and there's one"
+      follow_redirect!
+      assert_select "#guide_levels_there li", "Full member, NZD 60.00"
+      assert_select "h1", "Do you want to add any levels?"
+      answer "levels", rows: { "0" => row("Full member", "10") }
+      assert_select "#guide_problems p", /called Full member/
+      answer "levels", rows: { "0" => row("Student", "20") }
+      get "#{PATH}/check"
+      assert_select ".part", 1, "only what's new"
+      assert_select "#guide_example tfoot td", "NZD 67.00"
+      post "#{PATH}/create"
+      assert_equal before, LevelRecord.where.not(key: "student").ordered.map(&:attributes)
+      assert_equal ["200", "820", 3], level("student").then { [_1.current_account_code, _1.advance_account_code, _1.position] }, "the accounts the others use"
+      assert_equal %w[http://localhost:3000 noreply@example.org], %w[website sender_email].map { setting("membership.#{_1}") }
+      assert setting("membership.back_office_emails").blank?, "left as it was"
+
+      get "#{PATH}/check"
+      assert_select "#guide_nothing"
+      assert_select "#guide_create button.next", 0
+      answer "charge", charge: "free"
+      assert_select "#guide_problems p", /Your levels have prices/
+      answer "charge", charge: "website"
+      answer "kinds", kinds: "one"
+      assert_select "#guide_problems p", /You have 2 levels already/
+      assert fee.reload.active
+    end
+
+    test "saying people pay doesn't price the free levels a site has, and says so" do
+      begin_with
+      existing_level(price: 0)
+      SetupAnswers.destroy_all
+      get "#{PATH}/charge"
+      assert_redirected_to "#{PATH}/organisation"
+      begin_with charge: "invoice", kinds: "one"
+      answer "extra", extra: "no"
+      get "#{PATH}/check"
+      assert_select "#guide_still_free", /are free, and stay free/
+      post "#{PATH}/create"
+      assert_equal 0, level("full").annual_price
+    end
+
+    test "an open site stays open" do
+      set("membership.website", "https://growers.example.org")
+      RadiantReader::Message.create!(subject: "Activate", body: "<r:recipient:activation_url />", function_id: "activation")
+      assert SetupWizard.open?
+      begin_with kinds: "one"
+      answer "levels", rows: { "0" => row("Member", "10") }
+      answer "extra", extra: "no"
+      post "#{PATH}/create"
+      assert_equal 1, LevelRecord.count
+      assert SetupWizard.open?
+    end
+
+    test "if anything fails, nothing is made and the answers are kept" do
+      begin_with kinds: "one"
+      answer "levels", rows: { "0" => row("Member", "10") }
+      answer "extra", extra: "no"
+      wrong = [["levels", "went wrong"]]
+      original = Levels.method(:errors)
+      Levels.define_singleton_method(:errors) { |*, **| wrong }
+      begin
+        post "#{PATH}/create"
+      ensure
+        Levels.define_singleton_method(:errors, original)
+      end
+      assert_response :unprocessable_entity
+      assert_select "#guide_problems p", "levels went wrong"
+      assert_equal 0, LevelRecord.count
+      assert setting("membership.name").blank?
+      assert_equal 1, SetupAnswers.count
+    end
+
+    test "account codes are asked for only when Xero is connected" do
+      begin_with kinds: "one"
+      get "#{PATH}/levels"
+      assert_select "[data-field=code]", 0
+      original = XeroApi.method(:configured?)
+      XeroApi.define_singleton_method(:configured?) { true }
+      get "#{PATH}/levels"
+      assert_select "[data-setup-guide-target=rows] [data-field=code]", 1
+      answer "levels", rows: { "0" => row("Member", "10") }
+      assert_select "#guide_problems p", /account code/
+      answer "levels", rows: { "0" => row("Member", "10", code: "4-100") }
+      answer "extra", extra: "no"
+      post "#{PATH}/create"
+      assert_equal "4-100", level("member").current_account_code
+
+      answer "approval", approval: "yes"
+      answer "charge", charge: "invoice"
+      get "#{PATH}/check"
+      assert_select "#guide_check_approval li", "New members need approval: on (now: off)"
+      assert_select "#guide_check_charge li", "People pay, and you send them an invoice"
+    ensure
+      XeroApi.define_singleton_method(:configured?, original) if original
+    end
+
+    test "the rules page is chosen from the site's published pages" do
+      home = Page.create!(title: "Home", slug: "/", breadcrumb: "Home", status_id: 100)
+      about = Page.create!(title: "About us", slug: "about", breadcrumb: "About us", status_id: 100, parent: home)
+      Page.create!(title: "Rules <b>", slug: "rules", breadcrumb: "Rules", status_id: 100, parent: about)
+      Page.create!(title: "Old rules", slug: "old", breadcrumb: "Old", status_id: 1, parent: home)
+      get "#{PATH}/pages", params: { q: "rule" }
+      assert_select "option[value='/about/rules/']", "About us › Rules <b>"
+      assert_select "option", 2
+      get "#{PATH}/pages", params: { q: "%" }
+      assert_select "option", 0
+      begin_with
+      { "/nowhere/" => /no published page at \/nowhere/, "/old/" => /no published page/, "rules" => /must be a page on this site/ }.each do |path, message|
+        answer "approval", approval: "no", rules_path: path
+        assert_select "#guide_problems p", message
+      end
+      answer "approval", approval: "no", rules_path: "/about/rules/"
+      assert_response :see_other
+    end
+
+    test "the pages have no missing words, and their script and styles" do
+      begin_with
+      answer "levels", rows: { "0" => row("Student <i>", "20"), "1" => row("Standard", "60") }
+      answer "extra", extra: "yes", extra_name: "Admin fee", extra_price: "5"
+      SetupGuide.new.questions.each do |question|
+        get "#{PATH}/#{question}"
+        assert_response :ok, question
+        assert_no_match(/translation missing/i, response.body, question)
+        assert_select "h1", 1
+        first = css_select("button[type=submit][form=guide_form], #guide_form button[type=submit]").first
+        assert_equal "next", first["value"], "what Return presses"
+        assert_select "head link[href*='admin/setup_guide']", 1
+        css_select("input[type=text], textarea").each { |box| assert_select "label[for='#{box["id"]}']" unless box["id"].include?("NEW") }
+      end
+      assert_match "controllers/setup_guide_controller", css_select("script[type=importmap]").text
+      assert_select "#guide_check_levels li", "Student <i>, NZD 20.00"
+    end
+
+    test "administrators only" do
+      delete "/admin/logout"
+      reset!
+      admin_sign_in("editor", admin: false)
+      [-> { get PATH }, -> { get "#{PATH}/organisation" }, -> { get "#{PATH}/pages", params: { q: "home" } },
+       -> { answer("organisation", name: "Mine") }, -> { post "#{PATH}/create" }, -> { post "#{PATH}/forget" }].each do |request|
+        request.call
+        assert_not_equal 200, response.status
+        assert_no_match(/setup\/guide\//, response.location.to_s)
+      end
+      assert_equal 0, SetupAnswers.count
+    end
+  end
+end

@@ -1,6 +1,13 @@
 <h1><%= st "heading" %></h1>
 <p><%= st "about_wizard" %></p>
 <p id="registration_state"><strong><%= st(RadiantMembershipManager::SetupWizard.open? ? "registration_open" : "registration_closed") %></strong></p>
+<% guide = RadiantMembershipManager::SetupGuide.new %>
+<% gt = ->(key) { t("radiant_membership_manager.admin.setup_guide.#{key}") } %>
+<div class="box" id="guided_setup">
+  <p><%= gt["about"] %></p>
+  <p><%= button_to gt[guide.started? ? "carry_on" : "begin"], admin_setup_guide_path, method: :get, form: { style: "display: inline" } %>
+    <% if guide.started? %><%= button_to gt["start_again"], admin_setup_guide_forget_path, form: { style: "display: inline", data: { turbo_confirm: gt["start_again_confirm"] } } %><% end %></p>
+</div>
 <table class="index" id="setup_steps">
   <thead>
     <tr><th><%= st "columns.step" %></th><th><%= st "columns.about" %></th><th><%= st "columns.status" %></th></tr>

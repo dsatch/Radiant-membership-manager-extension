@@ -54,6 +54,16 @@ module RadiantMembershipManager
     # - Online payments go through the payment provider extension the
     #   membership.payment_provider setting names (OnlinePayments).
 
+    # The guided setup's script.
+    initializer "radiant_membership_manager.assets" do |app|
+      app.config.assets.paths << root.join("app/javascript")
+    end
+
+    initializer "radiant_membership_manager.importmap", before: "importmap" do |app|
+      app.config.importmap.paths << root.join("config/importmap.rb")
+      app.config.importmap.cache_sweepers << root.join("app/javascript")
+    end
+
     # The membership pages' routes go ahead of Radiant's, since Radiant's
     # last route serves every other address as a page, as the reader's do.
     initializer "radiant_membership_manager.routes" do |app|

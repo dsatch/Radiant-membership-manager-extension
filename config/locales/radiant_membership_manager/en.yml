@@ -385,6 +385,156 @@ en:
           payments_and_printing: "Payments and printing"
           xero: "Xero"
           reports: "Reports"
+      # The guided setup (SetupGuide).
+      setup_guide:
+        begin: "Start the guided setup"
+        carry_on: "Carry on with the guided setup"
+        about: "Answer a question at a time, and your levels and settings are made for you at the end. So far it covers your organisation, how people join, and membership levels. The steps below do the rest."
+        start_again: "Forget my answers and start again"
+        start_again_confirm: "Forget every answer in the guided setup? Nothing already made is changed."
+        parts_label: "Parts of the setup"
+        parts:
+          about: "About you"
+          joining: "How people join"
+          levels: "Membership levels"
+          check: "Check and create"
+        titles:
+          organisation: "What's your organisation called?"
+          contact: "How do people reach you?"
+          charge: "Is membership free, or do people pay?"
+          approval: "Can anyone join?"
+          kinds: "Is there one kind of membership, or several levels?"
+          levels: "How many levels?"
+          levels_one: "What's your membership called?"
+          levels_more: "Do you want to add any levels?"
+          extra: "Is there anything extra to pay?"
+          check: "Here's what will be made"
+        help:
+          levels: "Give each one a name."
+          extra: "Something added to every membership, every year, such as an admin fee."
+          check: "Nothing has been made yet. Check it, change anything, then create it all."
+        fields:
+          name:
+            label: "Full name"
+            note: "As it should appear on invoices"
+          short_name:
+            label: "Short name"
+            note: "Optional. A name or initials for emails"
+          website:
+            label: "Website address"
+          contact_email:
+            label: "Email address"
+            note: "Where people write to you, and where your emails come from"
+          sender_email:
+            label: "Emails to members come from"
+          reply_to_email:
+            label: "Replies go to"
+            note: "Blank: the address they come from"
+          back_office_emails:
+            label: "Who's told about new members and payments"
+            note: "One or more addresses, separated by commas"
+          postal_address:
+            label: "Postal address"
+            note: "Optional, for invoices"
+          phone:
+            label: "Phone"
+            note: "Optional"
+          logo_url:
+            label: "Logo's web address"
+            note: "Optional, for invoices and emails"
+          rules_path:
+            label: "Is there a page of rules people must agree to?"
+            note: "Type part of its title and choose it from the list. Leave it blank if there isn't one"
+          extra_name:
+            label: "What's it called?"
+          extra_price:
+            label: "How much a year?"
+          extra_code:
+            label: "Its Xero account code"
+        other_addresses: "Use different addresses for sending, replies and the office"
+        choices:
+          charge:
+            free:
+              label: "It's free"
+              note: "You won't be asked about prices"
+            website:
+              label: "People pay on the website"
+              note: "They choose their membership, and pay by card or bank transfer"
+            invoice:
+              label: "People pay, and you send them an invoice"
+              note: "They don't pay on the website. You record each payment when it arrives"
+          approval:
+            "no":
+              label: "Yes, anyone can join"
+            "yes":
+              label: "No, someone approves each person"
+              note: "They send an application, and an administrator says yes or no"
+          kinds:
+            one:
+              label: "One kind"
+              note: "Everyone has the same membership"
+            several:
+              label: "Several levels"
+              note: "Such as student, individual and family"
+          extra:
+            "yes":
+              label: "Yes"
+            "no":
+              label: "No"
+        levels:
+          there: "You have these already. They stay as they are:"
+          how_many: "How many levels"
+          how_many_more: "How many more?"
+          fewer: "One fewer"
+          more: "One more"
+          level: "Level"
+          name: "Name"
+          description: "Who it's for"
+          price: "Price a year"
+          code: "Xero account code"
+        next: "Next"
+        back: "Back"
+        progress: "Question %{number} of %{count}, so far"
+        kept: "Your answers are kept if you stop here."
+        leave: "Back to Setup"
+        example: "What a new member pays"
+        total: "Total for a year"
+        check:
+          organisation: "Your organisation"
+          contact: "How people reach you"
+          charge: "Paying"
+          approval: "Joining"
+          kinds: "Kinds of membership"
+          levels: "New membership levels"
+          extra: "Added to every membership"
+          change: "Change"
+          change_what: "Change: %{what}"
+          "on": "on"
+          "off": "off"
+          blank: "blank"
+          was: "%{now} (now: %{was})"
+          nothing: "Everything is as it was, so there's nothing to make."
+          still_free: "The levels you have now are free, and stay free. To charge for them, give them prices under Readers → Settings."
+          no_codes: "Xero isn't connected, so new levels get \"-\" as their account code. Put the real codes in under Readers → Settings if you connect it."
+          create: "Create everything"
+        created:
+          zero: "Your settings are saved. The steps below show what's left to do."
+          one: "Done: 1 membership level or charge made, and your settings saved. The steps below show what's left to do."
+          other: "Done: %{count} membership levels and charges made, and your settings saved. The steps below show what's left to do."
+        problems:
+          choose: "Choose one to go on."
+          name: "Type your organisation's name."
+          website: "Type your website's address, such as https://www.example.org."
+          contact_email: "Type an email address people can write to."
+          no_page: "There's no published page at %{path}. Type part of its title and choose it from the list."
+          has_prices: "Your levels have prices. To make membership free, change them under Readers → Settings first."
+          has_levels: "You have %{count} levels already. To offer only one, untick Offered for the others under Readers → Settings first."
+          level_names: "Give every level a name, or make the number smaller."
+          level_twice: "More than one is called %{name}. Each needs its own name."
+          level_prices: "Give every level a price, such as 60 or 45.50. Use 0 for one that's free."
+          extra_name: "Type what the extra charge is called."
+          extra_price: "Type how much it is, such as 5 or 7.50."
+          codes: "Give each one its Xero account code."
       setup:
         heading: "Setup"
         about_wizard: "What a new organisation needs before people can join. Do the steps in any order, over as many sittings as you like. Everything is saved in the ordinary settings, groups and messages, so you can change it there later. Nothing you already have is replaced or deleted."

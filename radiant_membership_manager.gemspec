@@ -18,7 +18,7 @@ Gem::Specification.new do |spec|
 
   spec.files = Dir.chdir(File.expand_path(__dir__)) do
     Dir["{app,db}/**/*", "LICENSE", "lib/radiant_membership_manager.rb", "lib/radiant_membership_manager/**/*", "lib/tasks/*.rake",
-        "config/locales/radiant_membership_manager/*.yml", "README.md"]
+        "config/importmap.rb", "config/locales/radiant_membership_manager/*.yml", "README.md"]
   end
 
   spec.add_dependency "activesupport", ">= 8.0", "< 9"

@@ -1,0 +1,62 @@
+<% include_stylesheet "admin/setup_guide" %>
+<% @page_title = "#{guide_title} - #{default_page_title}" %>
+<% questions = @guide.questions %>
+<div id="setup_guide" data-controller="setup-guide" data-setup-guide-pages-value="<%= admin_setup_guide_pages_path %>">
+  <%# Return in a box presses the form's first button, so Next comes before the parts. %>
+  <button type="submit" form="guide_form" name="go" value="next" class="default" tabindex="-1" aria-hidden="true"></button>
+  <nav aria-label="<%= gt "parts_label" %>">
+    <ol>
+      <% now = RadiantMembershipManager::SetupGuide::QUESTIONS[@question] %>
+      <% RadiantMembershipManager::SetupGuide::PARTS.each do |part| %>
+        <% inside = questions.select { RadiantMembershipManager::SetupGuide::QUESTIONS[_1] == part } %>
+        <% done = part != "check" && inside.all? { @guide.reached?(_1) && @guide.problems(_1).empty? } %>
+        <li><%= button_tag type: "submit", form: "guide_form", name: "go", value: inside.first, disabled: !@guide.reached?(inside.first),
+                           class: [("now" if part == now)], "aria-current": ("step" if part == now) do %><%= "✓ " if done %><%= gt "parts.#{part}" %><% end %></li>
+      <% end %>
+    </ol>
+  </nav>
+
+  <div class="question">
+    <% if @problems.present? %>
+      <div class="problems" id="guide_problems" role="alert"><% @problems.each do |message| %><p><%= message %></p><% end %></div>
+    <% end %>
+    <h1><%= guide_title %></h1>
+    <% help = gt("help.#{@question}", default: "") unless @question == "levels" && @guide.offered.any? %>
+    <% if help.present? %><p class="help"><%= help %></p><% end %>
+
+    <%= form_tag admin_setup_guide_question_path(@question), method: :put, id: "guide_form" do %>
+      <%= render @question %>
+      <% unless @question == "check" %>
+        <p class="go">
+          <button type="submit" name="go" value="next" class="next"><%= gt "next" %></button>
+          <% unless @question == "organisation" %><button type="submit" name="go" value="back"><%= gt "back" %></button><% end %>
+          <span class="note"><%= gt "progress", number: questions.index(@question) + 1, count: questions.size %></span>
+        </p>
+      <% end %>
+    <% end %>
+    <% if @question == "check" %>
+      <%= form_tag admin_setup_guide_create_path, id: "guide_create" do %>
+        <p class="go">
+          <% unless @guide.nothing_to_do? %><button type="submit" class="next"><%= gt "check.create" %></button><% end %>
+          <button type="submit" form="guide_form" name="go" value="back"><%= gt "back" %></button>
+        </p>
+      <% end %>
+    <% end %>
+    <p class="note"><%= gt "kept" %> <%= link_to gt("leave"), admin_setup_index_path %></p>
+  </div>
+
+  <aside>
+    <% lines = @guide.example %>
+    <% if @guide.paid? %>
+      <div class="so_far" id="guide_example" data-setup-guide-target="example"<%= " hidden" if lines.empty? %>>
+        <h2><%= gt "example" %></h2>
+        <table>
+          <tbody data-setup-guide-target="lines">
+            <% lines.each do |name, amount, which| %><tr<%= tag.attributes(data: { which: }) if which %>><td><%= name %></td><td><%= format("%.2f", amount) %></td></tr><% end %>
+          </tbody>
+          <tfoot><tr><td><%= gt "total" %></td><td data-setup-guide-target="total"><%= guide_money lines.sum { |line| line[1] } %></td></tr></tfoot>
+        </table>
+      </div>
+    <% end %>
+  </aside>
+</div>

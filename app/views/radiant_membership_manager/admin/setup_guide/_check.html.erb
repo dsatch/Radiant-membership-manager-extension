@@ -1,0 +1,25 @@
+<% settings = @guide.settings %>
+<% levels = @guide.new_levels %>
+<% part = lambda do |question, lines| %>
+  <% next if lines.empty? %>
+  <div class="part" id="guide_check_<%= question %>">
+    <h2><%= gt "check.#{question}" %> <button type="submit" name="go" value="<%= question %>" aria-label="<%= gt "check.change_what", what: gt("check.#{question}") %>"><%= gt "check.change" %></button></h2>
+    <ul><% lines.each do |line| %><li><%= line %></li><% end %></ul>
+  </div>
+<% end %>
+<% if @guide.still_free? %>
+  <p id="guide_still_free"><strong><%= gt "check.still_free" %></strong></p>
+<% elsif @guide.nothing_to_do? %>
+  <p id="guide_nothing"><strong><%= gt "check.nothing" %></strong></p>
+<% end %>
+<% { "organisation" => %w[name short_name], "contact" => %w[website contact_email sender_email reply_to_email back_office_emails postal_address phone logo_url],
+     "approval" => %w[new_members_need_approval? rules_path], "kinds" => %w[features.levels?] }.each do |question, names| %>
+  <% part[question, names.map { "membership.#{_1}" }.select { settings.key?(_1) }.map { |key| "#{t("config.#{key}")}: #{guide_change(key, settings[key])}" }] %>
+<% end %>
+<% part["charge", [gt("choices.charge.#{@guide["charge"]}.label")]] if @guide.offered.empty? || settings.key?("membership.take_payments?") %>
+<% describe = ->(level) { @guide.paid? ? "#{level.name}, #{guide_money(level.annual_price)}" : level.name } %>
+<% part["levels", levels.select { _1.kind == "level" }.map(&describe)] %>
+<% part["extra", levels.select { _1.kind == "add_on" }.map(&describe)] %>
+<% if levels.any? { _1.current_account_code == RadiantMembershipManager::SetupGuide::NO_CODE } %>
+  <p class="note"><%= gt "check.no_codes" %></p>
+<% end %>

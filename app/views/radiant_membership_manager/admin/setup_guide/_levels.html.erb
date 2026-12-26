@@ -1,0 +1,22 @@
+<% rows = @guide.rows %>
+<% if @guide.offered.any? %>
+  <p><%= gt "levels.there" %></p>
+  <ul id="guide_levels_there">
+    <% @guide.offered.each do |level| %><li><%= level.name %><% if @guide.paid? %>, <%= guide_money level.annual_price %><% end %></li><% end %>
+  </ul>
+<% end %>
+<% if @guide.several? %>
+  <div class="count">
+    <%= label_tag "guide_count", gt(@guide.offered.any? ? "levels.how_many_more" : "levels.how_many"), class: ("hidden_legend" unless @guide.offered.any?) %>
+    <button type="button" data-action="setup-guide#fewer" aria-label="<%= gt "levels.fewer" %>">−</button>
+    <input type="number" id="guide_count" value="<%= rows.size %>" min="<%= @guide.fewest %>" max="<%= RadiantMembershipManager::SetupGuide::MOST %>"
+           data-setup-guide-target="count" data-action="input->setup-guide#count change->setup-guide#count">
+    <button type="button" data-action="setup-guide#more" aria-label="<%= gt "levels.more" %>">+</button>
+  </div>
+<% end %>
+<div data-setup-guide-target="rows">
+  <% rows.each_with_index do |row, i| %><%= render "level_row", row:, i: %><% end %>
+</div>
+<% if @guide.several? %>
+  <template data-setup-guide-target="blank"><%= render "level_row", row: {}, i: "NEW" %></template>
+<% end %>
