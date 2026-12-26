@@ -127,6 +127,17 @@ module RadiantMembershipManager
       assert_empty @ann.reload.group_ids
     end
 
+    test "the account page shows a member number once they've become a member" do
+      stnz_pricing
+      register
+      follow_redirect!
+      assert sam.membership_id
+      assert_select ".contact_details dt", text: "Membership ID", count: 0
+      sam.groups << @fft
+      get "/account"
+      assert_select ".contact_details dt", text: "Membership ID", count: 1
+    end
+
     test "someone put in the members group, or one below it, leaves the Registered group" do
       stnz_pricing
       @ann.groups << @non_members

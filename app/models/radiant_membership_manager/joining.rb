@@ -53,6 +53,9 @@ module RadiantMembershipManager
       !year.nil? && Subscription.where(reader_id: reader.id, cancelled_on: nil, expires_on: Term.year(year).expires_on..).exists?
     end
 
+    # Whether they're a member, or have been one.
+    def been_member? = RegisteredGroup.member?(reader) || !Subscription.last_paid_subscription_for(reader).nil?
+
     def application = @application ||= MembershipApplication.latest_for(reader)
 
     # Whether they may choose a subscription and pay for it on the website:
