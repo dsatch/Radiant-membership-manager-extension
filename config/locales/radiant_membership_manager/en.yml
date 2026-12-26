@@ -619,9 +619,6 @@ en:
       download_pdf: "download this PDF"
       post_it: ". You can post this to us with a cheque."
       for_someone_else: "You're signed in as a secretary, so this registers someone else. They won't need to confirm their email address."
-      # Shown beside the registration form when set, as HTML: why register,
-      # and what members get.
-      about_html: ""
     details:
       membership: "Membership"
       subscription: "Subscription"
@@ -862,7 +859,10 @@ en:
         fax: "Fax %{fax}"
     account_tags:
       hello: "Hello %{name}."
-      your_account: "Your Account"
+      account: "Dashboard"
+      contact_details: "Contact details"
+      sign_in_details: "Email and password"
+      directory: "Directory"
       logout: "Logout"
       login: "Login"
       signup: "Signup"

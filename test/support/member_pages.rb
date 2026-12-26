@@ -114,8 +114,7 @@ module RadiantMembershipManager
       orders: { update_listing: "Please update your %{group} Marketplace Listing" },
       registration: {
         intro: "Registration with NZFFA is free. Once registered you have many choices... sign up for free e-newsletters " \
-               "or choose from a range of subscription options.",
-        about_html: File.read(File.expand_path("../legacy/nzffa_views/register_about.html", __dir__))
+               "or choose from a range of subscription options."
       }
     }.freeze
 

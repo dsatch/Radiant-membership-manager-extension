@@ -11,14 +11,17 @@ module RadiantMembershipManager
   # escaped, so a name containing HTML shows as typed instead of becoming
   # part of the page, and the account links follow reader's
   # reader.preferences_path setting instead of always using /account.
-  # The link text is in the locale file. The dashboard and account details
-  # are one page now, so one link (Dean, 26 December 2026).
+  # The link text is in the locale file. The links are to the account's
+  # pages as they are now: the dashboard, contact details, email address
+  # and password, and the directory if it's on (Dean, 26 December 2026).
   module AccountTags
-    Paths = Data.define(:account, :login, :logout, :register) do
+    Paths = Data.define(:account, :contact_details, :sign_in_details, :directory, :login, :logout, :register) do
       # account_prefix: reader's reader.preferences_path setting.
-      def self.for(account_prefix: "account")
+      # directory: its reader.profiles_path, or nil without a directory.
+      def self.for(account_prefix: "account", directory: nil)
         prefix = "/#{account_prefix.to_s.delete_prefix('/').delete_suffix('/')}"
-        new(account: "#{prefix}/", login: "#{prefix}/login", logout: "#{prefix}/logout",
+        directory &&= "/#{directory.delete_prefix('/').delete_suffix('/')}"
+        new(account: "#{prefix}/", contact_details: "#{prefix}/edit_profile", sign_in_details: "#{prefix}/preferences", directory:, login: "#{prefix}/login", logout: "#{prefix}/logout",
             register: "#{prefix}/register/")
       end
     end
@@ -43,7 +46,10 @@ module RadiantMembershipManager
     end
 
     def self.hello(name, paths)
-      links = [link(paths.account, t(:your_account)), link(paths.logout, t(:logout))]
+      links = %i[account contact_details sign_in_details directory logout].filter_map do |page|
+        path = paths.public_send(page)
+        link(path, t(page)) if path
+      end
       "#{t(:hello, name: ERB::Util.html_escape(name))} #{links.join(' | ')}"
     end
 

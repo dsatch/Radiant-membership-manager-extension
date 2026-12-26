@@ -42,10 +42,11 @@ class AccountTagsTest < Minitest::Test
     JSON.parse(out)
   end
 
-  # The old links, but for the dashboard and account details, which are one
-  # page now, and the registration form's address (Dean, 26 December 2026).
+  # The old links, but for the account details, which are two forms now, and
+  # the registration form's address (Dean, 26 December 2026).
   def as_now(html)
-    html.sub(%r{<a href='/account/?'>Dashboard</a> \| }, "").sub("/membership/details/", "/account/").sub(%r{/membership/register(/?)}, '/account/register\1')
+    html.sub("<a href='/membership/details/'>Your Account</a>",
+             "<a href='/account/edit_profile'>Contact details</a> | <a href='/account/preferences'>Email and password</a>").sub(%r{/membership/register(/?)}, '/account/register\1')
   end
 
   # HTML treats runs of spaces and line breaks alike; the old tags had
@@ -76,9 +77,15 @@ class AccountTagsTest < Minitest::Test
   def test_account_links_follow_readers_setting
     paths = AccountTags::Paths.for(account_prefix: "/members/")
     html = AccountTags.hello_or_login(reader_name: "Jo", paths:)
-    assert_includes html, "<a href='/members/'>Your Account</a>"
+    assert_includes html, "<a href='/members/'>Dashboard</a> | <a href='/members/edit_profile'>Contact details</a> | <a href='/members/preferences'>Email and password</a>"
+    refute_includes html, "Directory"
     assert_includes html, "<a href='/members/logout'>Logout</a>"
     assert_includes AccountTags.hello_or_login(reader_name: nil, paths:), "<a href='/members/login'>Login</a>"
+  end
+
+  def test_the_directory_when_there_is_one
+    html = AccountTags.hello_or_blank(reader_name: "Jo", paths: AccountTags::Paths.for(directory: "people"))
+    assert_includes html, "<a href='/people'>Directory</a> | <a href='/account/logout'>"
   end
 
   def test_blank_when_signed_out

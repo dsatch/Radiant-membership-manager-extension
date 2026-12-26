@@ -54,9 +54,16 @@ module RadiantMembershipManager
         assert_select "#newsletter_box_newsletter[checked]", 1, site
         assert_select "input[type=checkbox][name='newsletter_boxes[]']", 1, site
         assert_match "By registering, you agree to receive our newsletter if this box is ticked. You can unsubscribe at any time.", response.body
-        assert_select ".floatbox", site == :nzffa ? 1 : 0
+        assert_match(/Registration with .*is free/, response.body)
         assert_match "we will send a confirmation email", response.body
       end
+    end
+
+    test "the organisation's own words replace the sentence above the form" do
+      settings("reader.registration_words" => "<p>Get our news.</p>")
+      get "/account/register"
+      assert_select ".registration_words p", "Get our news."
+      assert_no_match(/Registration with .*is free/, response.body)
     end
 
     test "the printable form, where there is one" do

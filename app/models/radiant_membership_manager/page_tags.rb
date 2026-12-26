@@ -30,7 +30,7 @@ module RadiantMembershipManager
     class TagError < StandardError; end
 
     desc %{
-      Greets a signed-in member, with links to their account and logout. Otherwise shows links to log in or sign up.
+      Greets a signed-in member, with links to their dashboard, contact details, email address and password, the directory if it's on, and logout. Otherwise shows links to log in or sign up.
 
       *Usage:*
       <pre><code><r:hello_or_login /></code></pre>
@@ -135,8 +135,10 @@ module RadiantMembershipManager
     def membership_greeting(name)
       @greets_member = true
       reader = RadiantReader::TagEnvironment.new(self).current_reader
-      AccountTags.public_send(name, reader_name: reader && (reader.name || reader.preferred_name),
-                                    paths: AccountTags::Paths.for(account_prefix: ::Radiant::Config["reader.preferences_path"].presence || "account"))
+      directory = ::Radiant::Config["reader.profiles_path"].presence || "directory" unless [nil, "", "none"].include?(::Radiant::Config["reader.directory_visibility"])
+      # Radiant's own users needn't have a name as readers.
+      AccountTags.public_send(name, reader_name: reader && (reader.name.presence || reader.preferred_name.presence || reader.email),
+                                    paths: AccountTags::Paths.for(account_prefix: ::Radiant::Config["reader.preferences_path"].presence || "account", directory:))
     end
 
     def membership_link(tag, url, text)

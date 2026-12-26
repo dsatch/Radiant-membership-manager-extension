@@ -2,7 +2,10 @@
 <% if current_reader %>
   <p><%= mt "registration.for_someone_else" %></p>
 <% else %>
-  <p><%= mt "registration.intro" %></p>
+  <%# Unless the organisation has its own words (reader.registration_words). %>
+  <% unless registration_words %>
+    <p><%= mt "registration.intro" %></p>
+  <% end %>
   <p>
     <%= mt "registration.already_registered" %>
     <%= link_to mt("registration.sign_in_here"), reader_dashboard_path %>
@@ -15,7 +18,4 @@
       <%= mt "registration.post_it" %>
     </p>
   <% end %>
-<% end %>
-<% if (about = mt("registration.about_html", default: "")).present? %>
-  <div class="px2 floatbox"><%= about.html_safe %></div>
 <% end %>

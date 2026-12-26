@@ -35,6 +35,9 @@ module RadiantMembershipManager
       sign_in
       assert_match(/\AHello Ann Smith\. .*Logout/, on_site("<r:hello_or_login/>"))
       assert_match(/\AHello Ann Smith\./, on_site("<r:hello_or_blank/>"))
+      # Radiant's own users needn't have a name as readers.
+      RadiantReader::Reader.find_by!(email: "ann@example.nz").update_columns(name: "", forename: "", surname: "")
+      assert_match(/\AHello ann@example\.nz\./, on_site("<r:hello_or_blank/>"))
       assert_match(/private|no-cache|no-store/, response.headers["Cache-Control"])
     end
 
