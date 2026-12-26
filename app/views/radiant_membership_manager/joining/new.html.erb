@@ -1,6 +1,7 @@
 <%# Applying to join, or joining, and any address or phone the organisation needs (JoiningController). %>
+<% content_for :title do %><%= mt(applying? ? "joining.apply_heading" : "joining.join_heading") %><% end %>
 <h2><%= mt(applying? ? "joining.apply_heading" : "joining.join_heading") %></h2>
-<%= error_messages_for :reader, object: @reader %>
+<%= error_messages_for :reader, object: @reader, heading: mt("joining.errors_heading") %>
 <p><%= mt(applying? ? "joining.apply_intro" : "joining.join_intro") %></p>
 <%= form_for @reader, as: :reader, url: membership_manager.join_path, method: :post, html: { class: "friendly", id: "join_form" } do |f| %>
   <% %w[phone mobile address].each do |part| %>

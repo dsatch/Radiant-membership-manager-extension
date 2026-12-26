@@ -637,6 +637,7 @@ en:
       invoice_to_pay: "You have an invoice of %{amount} to pay. Your membership starts, or carries on, once it's paid."
       view_invoice: "View your invoice"
       confirm_first: "Please confirm your email address first. We've emailed you a link."
+      errors_heading: "Please check the form"
       apply_heading: "Apply to become a member"
       join_heading: "Become a member"
       apply_intro: "Please check these details and tell us why you'd like to join. We'll email you when your application has been decided."

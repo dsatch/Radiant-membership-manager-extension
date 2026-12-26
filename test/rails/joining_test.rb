@@ -87,6 +87,7 @@ module RadiantMembershipManager
       assert_select "a[href='/rules']", "membership rules"
       join(reason: " ", agreed: "0")
       assert_response :unprocessable_entity
+      assert_match "Please check the form", response.body
       assert_match "tell us why", response.body
       assert_match "agree to the membership rules", response.body
       assert_equal "07 123 4567", @ann.reload.phone

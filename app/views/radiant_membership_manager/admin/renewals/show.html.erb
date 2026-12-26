@@ -14,7 +14,7 @@
   <p id="renewal_names"><%= people.map { _1.reader.name }.to_sentence %></p>
 <% end %>
 <% if !@everyone && @renewals.by_post.any? %>
-  <h2><%= rt["by_post_heading"] %></h2>
+  <h3><%= rt["by_post_heading"] %></h3>
   <p><%= rt["by_post_about"] %></p>
   <ul id="by_post">
     <% @renewals.by_post.each do |sub| %>
@@ -23,7 +23,7 @@
   </ul>
 <% end %>
 <% if @to_print.any? %>
-  <h2><%= rt["to_print_heading"] %></h2>
+  <h3><%= rt["to_print_heading"] %></h3>
   <p><%= rt["to_print_about"] %></p>
   <ul id="to_print">
     <% @to_print.each do |sub| %>

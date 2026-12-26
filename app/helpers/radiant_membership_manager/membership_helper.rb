@@ -4,17 +4,21 @@ module RadiantMembershipManager
     # A record's errors in a box, as Rails 2.3's error_messages_for drew
     # them on the old forms (f.error_messages), with its wording from the
     # locale: nothing when there are none. Tested against actionpack
-    # 2.3.18's own.
-    def error_messages_for(object_name, object:)
+    # 2.3.18's own. A newer form gives its own heading, and has no
+    # sentence under it.
+    def error_messages_for(object_name, object:, heading: nil)
       count = object.errors.count
       return "" if count.zero?
 
+      return content_tag(:div, content_tag(:h2, heading) + error_list(object), id: "errorExplanation", class: "errorExplanation") if heading
+
       model = I18n.t(object_name, scope: %i[activerecord models], count: 1, default: object_name.to_s.tr("_", " "))
-      items = safe_join(object.errors.full_messages.map { content_tag(:li, _1) })
       content_tag(:div, content_tag(:h2, t("radiant_membership_manager.error_messages.header", count:, model:)) +
-                        content_tag(:p, t("radiant_membership_manager.error_messages.body")) + content_tag(:ul, items),
+                        content_tag(:p, t("radiant_membership_manager.error_messages.body")) + error_list(object),
                   id: "errorExplanation", class: "errorExplanation")
     end
+
+    def error_list(object) = content_tag(:ul, safe_join(object.errors.full_messages.map { content_tag(:li, _1) }))
 
     def organisation = RadiantMembershipManager.organisation
 

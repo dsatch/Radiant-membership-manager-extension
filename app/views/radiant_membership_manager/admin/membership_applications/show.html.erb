@@ -3,7 +3,7 @@
 <h1><%= at["one_heading", name: reader.name] %></h1>
 <table id="application">
   <% { "name" => link_to(reader.name, edit_admin_reader_path(reader)), "email" => reader.email, "phone" => [reader.phone, reader.mobile].compact_blank.join(", "),
-       "address" => (simple_format(h(reader.postal_address.to_s)) if reader.postal_address?), "applied" => l(@application.created_at.to_date, format: :long),
+       "address" => (simple_format(h(reader.postal_address.to_s)) if reader.post_line1.present?), "applied" => l(@application.created_at.to_date, format: "%-d %B %Y"),
        "reason" => simple_format(h(@application.reason)) }.each do |label, value| %>
     <% next if value.blank? %>
     <tr><th style="text-align: left; vertical-align: top; padding-right: 1em"><%= at[label] %></th><td><%= value %></td></tr>
@@ -11,7 +11,7 @@
 </table>
 <% if @application.pending? %>
   <%= form_tag approve_admin_membership_application_path(@application), id: "approve_application" do %>
-    <h2><%= at["approve_heading"] %></h2>
+    <h3><%= at["approve_heading"] %></h3>
     <% if organisation.take_payments? %>
       <p><%= at["approve_payments_on"] %></p>
     <% else %>
@@ -29,13 +29,13 @@
         <%= label_tag :amount, at["amount"] %>
         <%= text_field_tag :amount, params[:amount] || (number_with_precision(price(chosen), precision: 2) if price(chosen)), size: 8 %>
         <%= at["amount_note"] %>
-        <% if (to = runs_to(chosen)) %><%= at["runs_to", on: l(to, format: :long)] %><% end %>
+        <% if (to = runs_to(chosen)) %><%= at["runs_to", on: l(to, format: "%-d %B %Y")] %><% end %>
       </p>
     <% end %>
     <p class="buttons"><%= submit_tag at["approve"], class: "button" %></p>
   <% end %>
   <%= form_tag decline_admin_membership_application_path(@application), id: "decline_application" do %>
-    <h2><%= at["decline_heading"] %></h2>
+    <h3><%= at["decline_heading"] %></h3>
     <p>
       <%= label_tag :decline_reason, at["decline_reason"] %>
       <br>
@@ -45,7 +45,7 @@
   <% end %>
 <% else %>
   <p id="decision">
-    <%= at[@application.approved? ? "approved_by" : "declined_by", name: @application.decided_by&.name || at["someone"], on: l(@application.decided_at.to_date, format: :long)] %>
+    <%= at[@application.approved? ? "approved_by" : "declined_by", name: @application.decided_by&.name || at["someone"], on: l(@application.decided_at.to_date, format: "%-d %B %Y")] %>
   </p>
   <%= simple_format h(@application.decline_reason) if @application.decline_reason.present? %>
 <% end %>

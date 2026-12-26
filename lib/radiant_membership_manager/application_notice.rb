@@ -7,7 +7,7 @@ module RadiantMembershipManager
 
     def self.for(application, organisation: RadiantMembershipManager.organisation)
       reader = application.reader
-      new(organisation:, name: reader.name, email: reader.email, phones: [reader.phone, reader.mobile], address: reader.postal_address.to_s,
+      new(organisation:, name: reader.name, email: reader.email, phones: [reader.phone, reader.mobile], address: (reader.postal_address.to_s if reader.post_line1.present?).to_s,
           reason: application.reason, url: MemberLinks.admin_url("readers/applications/#{application.id}"))
     end
 

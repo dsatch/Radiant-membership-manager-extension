@@ -11,7 +11,7 @@
   </p>
 <% when :renew %>
   <p>
-    <%= mt "joining.ended", on: l(joining.renewable.expires_on, format: :long) %>
+    <%= mt "joining.ended", on: l(joining.renewable.expires_on, format: "%-d %B %Y") %>
     <%= link_to mt("joining.renew_link"), membership_manager.renew_membership_path %>
   </p>
 <% when :invoice %>

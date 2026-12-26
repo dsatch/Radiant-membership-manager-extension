@@ -52,7 +52,7 @@ module RadiantMembershipManager
       return redirect_to(account_path, status: :see_other) unless subscription
 
       if subscription.paid?
-        flash[:notice] = mt("joining.renewed", until: l(subscription.expires_on, format: :long))
+        flash[:notice] = mt("joining.renewed", until: l(subscription.expires_on, format: "%-d %B %Y"))
         redirect_to account_path, status: :see_other
       else
         send_email { MembershipMailer.invoice(subscription, renewal: true) }

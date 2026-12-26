@@ -38,7 +38,7 @@ How membership works, for the people who run it: administrators, office staff, g
 
 | | Where they work | What they can do |
 |---|---|---|
-| **Administrator** | Radiant's admin, under Readers | Everything here: settings, readers, groups, subscriptions, orders, products, reports, Xero |
+| **Administrator** | Radiant's admin, under Readers | Everything here: settings, readers, groups, applications, subscriptions, orders, products, reports, Xero |
 | **Group's secretary** | The group admin pages | Everything a group admin can, plus choosing the other group admins and handing on the role |
 | **Group admin** | The group admin pages | See, download and message the group's members, change their contact details, and give officer roles other than secretary. Register and remove the group's friends |
 | **Member** | Their account page | Change their own details and email address, and buy, renew, change and print their subscription |
@@ -57,7 +57,7 @@ Groups are arranged in a tree under **Readers → Groups**. The settings say whi
 | Secretaries group | Everyone who is secretary of any group. Required. |
 | Member roles group | A heading. Each group below it, such as Councillors, is listed as a role in the members report. |
 | Newsletter group | Readers who have said yes to newsletters. |
-| Non-members group | Readers who registered but haven't joined. They leave it when they join. |
+| Registered group | Everyone with an account who isn't a member yet. They join it when they confirm their email address, and leave it when they become a member. |
 | Past members group | Readers who once paid but have no active subscription. |
 | Non-renewed members group | Readers whose subscription ended last year and who haven't renewed. |
 | Resigned group | Readers who have resigned. Staff put them here. |
@@ -109,7 +109,13 @@ To list them backwards, put `order="desc"` on `r:branches:each`: `<r:branches:ea
 
 ## 4. Joining, renewing and changing
 
-**Registering** (`/become-a-member`) makes an account, not a membership. The person gets an email to activate it, and a member number. The newsletter and non-members boxes are shown, ticked, if those groups are set. A postal address is needed only if the organisation has a magazine.
+**Registering** (`/account/register`) makes an account, not a membership. It asks for a name, email address and password only, with a ticked newsletter box if there's a newsletter group. Then:
+
+1. they go to their account page, which asks them to check their email;
+2. the link in the email confirms their address. That puts them in the Registered group, and in the newsletter group if they left the box ticked;
+3. their account page then has a **Become a member** link.
+
+Someone who registers with an address that already has an account gets links to sign in or reset their password. Older addresses for the form, such as `/become-a-member`, go to it.
 
 **A member's account** (`/account`) shows their contact details, subscription, invoices and groups. **Update your contact details** changes their name, phones, address, photo and newsletter. **Change your email address or password** is separate, and asks for their current password. Members who have forgotten their password use "Forgotten your password?" on the sign-in page.
 
@@ -128,6 +134,35 @@ To list them backwards, put `order="desc"` on `r:branches:each`: `<r:branches:ea
 **A paid subscription that's running can't be cancelled** by the member.
 
 Administrators can do the same for any reader from the reader's edit page or **Readers → Subscriptions**.
+
+### Two settings that decide how people join
+
+They're under **Joining and paying** in Readers → Settings:
+
+| | New members need approval: **off** | New members need approval: **on** |
+|---|---|---|
+| **Take subscription payments: on** | They choose a subscription and pay on the website | They apply. Once approved, they choose a subscription and pay |
+| **Take subscription payments: off** | They fill in a short form and become a member. If there's something to pay, they're emailed an invoice | They apply. Once approved, they become a member, or are emailed an invoice if there's something to pay |
+
+With payments off, members can't buy, change or renew by paying on the website, and invoices don't offer it. The office still has subscriptions, orders and invoices, and a subscription costing $0 counts as paid at once.
+
+### Applications
+
+**Become a member** opens a short form. It asks for their phone and address, why they'd like to join and, if **Membership rules page** is set, to agree to the rules. The office is emailed, and the application waits in **Readers → Applications**, where only administrators can decide it.
+
+- **Approve,** with payments off, shows the amount to charge, which you can change. For $0 they're a member at once. Otherwise they're emailed a link to their invoice, and become a member when you mark the order paid.
+- **Decline** lets you give a reason, which is sent to them. They can apply again.
+
+Someone whose membership ended this year or last year renews without applying again. After missing a whole year, or resigning, they apply as a new member would.
+
+### Renewing when payments are off
+
+**Readers → Subscriptions** has two buttons. Each first shows who is included and asks you to go ahead. People who have resigned or already renewed aren't included.
+
+- **Email members to renew** sends each member a link to a page with a **Yes, renew my membership** button.
+- **Renew everyone** renews them all at once, without asking them. Where there's something to pay, each is emailed a link to their invoice.
+
+The page also lists members to contact by post, with their form or invoice to print.
 
 ## 5. How prices are worked out
 
@@ -161,7 +196,9 @@ A subscription's price is the total of:
 Other rules:
 
 - An order is paid online only once, and only if the amount matches. Otherwise it's left for the office to look into.
-- An order that costs nothing is paid straight away as "NoCharge", and the member gets their groups.
+- An order that costs nothing is paid straight away as "NoCharge", and the member gets their groups. It isn't sent to Xero.
+- **A receipt is emailed** when you mark an order over $0 as paid, with a link to print it. Untick **Email a receipt** on the order's page if you don't want it sent.
+- **Invoices** are headed "Tax Invoice" if the tax number is set in Settings, and "Invoice" if not. They show the date the invoice was made, and your bank account from Settings.
 - An order paid online can't be deleted. Deleting any other order deletes its subscription too.
 - A paid contribution that the member asked to have treated as a donation gets a receipt by email.
 - The office is emailed when a paid order has products to post.
@@ -171,7 +208,7 @@ Other rules:
 **When an order is paid,** by any route, and its subscription is running, the member is:
 
 - put in the members group, the groups they chose and their magazine group;
-- taken out of the past members, non-renewed, resigned and non-members groups, and the friends of any group they joined.
+- taken out of the past members, non-renewed, resigned and Registered groups, and the friends of any group they joined.
 
 **A renewal paid early changes nothing yet,** because next year's subscription hasn't started. If it includes different groups, the member gets them when groups are re-applied in the new year.
 
@@ -186,7 +223,7 @@ Other rules:
 
 Friends stay friends, unless they've joined the group or are past members of it.
 
-It then lists every change. **It also removes anyone who was put in a members' group by hand without a subscription that includes it.** Groups outside the members group are left alone, apart from the status groups above.
+It then lists every change. **It also removes anyone who was put in a members' group by hand without a subscription that includes it.** Groups outside the members group are left alone, apart from the status groups above. Someone whose membership has lapsed goes to the past members group, not back to Registered.
 
 Use it after the new year, once most renewals are in.
 
@@ -313,6 +350,8 @@ Only administrators can add, change or remove `secretary_reader_id` and `group_a
 - A message can include one of the group's pages, such as a newsletter. It's sent as a visitor who isn't signed in would see it. A message to friends can't include a page that only members can see.
 - Each message is sent once.
 
+**Tags in messages.** "Available Tags", under the message, lists every tag you can use and what it does. The first ones work only in messages. For example, `<r:recipient:subscription_invoice_link />` gives each person a link to their own invoice.
+
 **Newsletters end with an unsubscribe link.** It's in group admins' messages, and in administrators' messages sent to "Selected groups who are subscribed to newsletter". No other email has it.
 
 - It opens a page with an **Unsubscribe** button. Pressing it takes the person out of the newsletter group at once, without signing in. Gmail and some other email programs show an unsubscribe button of their own, which does the same.
@@ -377,9 +416,10 @@ Everything Setup saves is in the ordinary settings, under **Readers → Settings
 
 | When | What to do |
 |---|---|
-| **Any time** | Record payments, send waiting orders to Xero, and run the payment sync |
+| **Any time** | Decide applications, record payments, send waiting orders to Xero, and run the payment sync |
 | **Before renewals** | Check prices for next year |
-| **November** | Send the renewal reminder. It is **not automatic**: someone runs a command on the server, or schedules it. List who would get it first, because sending twice reminds people twice. |
+| **November** | If you take payments on the website, send the renewal reminder. It is **not automatic**: someone runs a command on the server, or schedules it. List who would get it first, because sending twice reminds people twice. |
+| **December or January** | If you don't take payments on the website, email members to renew, or renew everyone, from **Readers → Subscriptions** |
 | **November or December** | Print renewal forms for people who have no real email address or turned off renewal emails, from **Readers → Print Subscriptions** |
 | **Early in the new year** | Check the past members report, then re-apply subscription groups |
 | **When officers change** | The secretary updates the roles on the group admin pages |
