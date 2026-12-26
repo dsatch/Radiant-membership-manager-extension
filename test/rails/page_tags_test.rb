@@ -59,6 +59,13 @@ module RadiantMembershipManager
       assert_equal "out", on_site(which[]), "no members group, so no members"
       settings("membership.members_group_id" => members.id.to_s)
 
+      other = RadiantReader::Group.create!(name: "Bakers, brewers")
+      several = ->(*names) { on_site(which[%( group="#{names.join(", ")}")]) }
+      assert_equal %w[in in out], [several[other.id, @waikato.id], several[@waikato.name, other.id], several[other.name]], "in any of them"
+      ann.groups << other
+      assert_equal "in", several[other.name], "a name with a comma in it"
+      assert_raises(PageTags::TagError) { show(which[%( group="#{@waikato.id}, Nobody")]) }
+      assert_raises(PageTags::TagError) { show(which[' group=""']) }
       assert_raises(PageTags::TagError) { show(which[' group="Nobody"']) }
       @bo.groups.clear
       assert_equal "out", email(which[])

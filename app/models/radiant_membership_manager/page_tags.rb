@@ -48,18 +48,19 @@ module RadiantMembershipManager
     desc %{
       Renders the contained elements if whoever is looking at the page is signed in and a member: in the members group, which is chosen in the reader settings. It means the same on every page. If no members group is chosen, nobody is a member.
 
-      With a @group@ attribute, a name or an id, it's whether they're in that group instead. An id still works after the group is renamed.
+      With a @group@ attribute, a name or an id, it's whether they're in that group instead. An id still works after the group is renamed. For more than one group, put commas between them: it's whether they're in any of them.
 
       It works on public pages too, which are then made afresh for each visitor. Don't put it inside @r:cache@, which would show everyone the same. It changes what a page shows, but doesn't protect it: for anything confidential, use a page only members can open. In an email, it's about the recipient. A page included in a group's message shows what someone not signed in would see.
 
       *Usage:*
       <pre><code><r:if_member>Welcome back</r:if_member></code></pre>
       <pre><code><r:if_member group="Seniors">...</r:if_member></code></pre>
+      <pre><code><r:if_member group="Seniors, Seniors coach">...</r:if_member></code></pre>
     }
     tag("if_member") { |tag| tag.expand if member_here?(tag) }
 
     desc %{
-      Renders the contained elements unless whoever is looking at the page is signed in and a member. With a @group@ attribute, a name or an id, it's unless they're in that group. See @r:if_member@.
+      Renders the contained elements unless whoever is looking at the page is signed in and a member. With a @group@ attribute, a name or an id, it's unless they're in that group, or in any of several with commas between them. See @r:if_member@.
 
       *Usage:*
       <pre><code><r:unless_member>How to join</r:unless_member></code></pre>
@@ -235,13 +236,21 @@ module RadiantMembershipManager
     # its friends (Dean, 27 December 2026).
     def member_here?(tag)
       @greets_member = true
-      name = tag.attr["group"]
-      group = name.to_s.match?(/\A\d+\z/) ? RadiantReader::Group.find_by(id: name) : RadiantReader::Group.find_by(name:) if name
-      raise TagError, "r:#{tag.name}: no group #{name}" if name && group.nil?
-
-      id = group ? group.id : ::Radiant::Config["membership.members_group_id"].to_i
+      ids = tag.attr["group"] ? groups_named(tag).map(&:id) : [::Radiant::Config["membership.members_group_id"].to_i]
       reader = respond_to?(:mailer_vars) ? mailer_vars&.[](:@reader) : RadiantReader::TagEnvironment.new(self).current_reader
-      reader.present? && reader.group_ids.include?(id)
+      reader.present? && reader.group_ids.intersect?(ids)
+    end
+
+    # The groups a tag names, by name or id. A name can have a comma in it,
+    # so all of it is tried as one first.
+    def groups_named(tag)
+      find = ->(name) { name.match?(/\A\d+\z/) ? RadiantReader::Group.find_by(id: name) : RadiantReader::Group.find_by(name:) }
+      given = tag.attr["group"].to_s
+      whole = find[given] and return [whole]
+
+      names = given.split(",").map(&:strip).reject(&:empty?)
+      names = [given] if names.empty?
+      names.map { |name| find[name] || raise(TagError, "r:#{tag.name}: no group #{name}") }
     end
 
     def levy_of(group) = SubscriptionGroupRecord.find_by(group_id: group.id, active: true)&.annual_levy

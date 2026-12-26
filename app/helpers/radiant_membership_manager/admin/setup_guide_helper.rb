@@ -101,6 +101,12 @@ module RadiantMembershipManager
         guide_changes(group.name, changes)
       end
 
+      # A group that would be let into the private pages it shares.
+      def guide_opening(opening)
+        name = opening.row["name"]
+        opening.link_only? ? gt("check.link", name:, page: opening.shared) : gt("check.opens", name:, pages: opening.titles.to_sentence)
+      end
+
       def guide_level_changes(level, new)
         guide_changes(level.name, new.map do |field, value|
           next ["price", guide_money(value), guide_money(level.annual_price)] if field == :annual_price

@@ -19,6 +19,10 @@
       <% if codes && levied %><div class="code"><%= box["code"] %></div><% end %>
     </div>
     <p class="note when_same"><%= gt "groups.card.same_note" %></p>
+    <% if others.any? %>
+      <% shares = row["home"] == "use" && @guide.groups.opening(row) %>
+      <p<%= ' class="when_same"'.html_safe unless shares %>><%= hidden_field_tag "rows[#{n}][area]", "no", id: nil %><label><%= check_box_tag "rows[#{n}][area]", "yes", row["area"] != "no", id: "guide_rows_#{n}_area" %> <%= gt "groups.card.area" %></label></p>
+    <% end %>
   </fieldset>
 <% end %>
 <p class="note"><%= gt "groups.card.note", word: @guide.groups.word(i) %></p>

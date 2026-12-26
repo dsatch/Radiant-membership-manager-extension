@@ -14,7 +14,7 @@ module RadiantMembershipManager
   # public one, by their kind.
   class SetupGuideGroups
     QUESTIONS = %w[word names cards about another].freeze
-    ROW = %w[name description home path same levy code].freeze
+    ROW = %w[name description home path same area levy code].freeze
     WORDS = ["Branches", "Regions", "Teams", "Interest groups"].freeze
     OTHER = "other".freeze
     ROLES = %w[secretary president treasurer newsletter_editor].freeze
@@ -28,6 +28,13 @@ module RadiantMembershipManager
     MOST_KINDS = 6
     # In place of a heading's id, for the groups directly below the members group.
     DIRECT = "direct".freeze
+
+    # A group that would be let into the private pages of a home page it
+    # shares: those pages, and whether they're still to be made. None if it's
+    # let in already, and only the public page's link to them is to be shown.
+    Opening = Data.define(:row, :titles, :shared) do
+      def link_only? = titles.empty?
+    end
 
     # The groups made, the pages made for them, and the groups changed.
     Made = Data.define(:groups, :pages, :changed)
@@ -126,7 +133,7 @@ module RadiantMembershipManager
     def friends_to_add(i) = (friends?(i) ? rows(i).select { |row| row["id"] && levied?(row) && !befriended.include?(row["id"]) } : [])
 
     def nothing_to_do?
-      special_rows.empty? && settings.empty? && kinds.each_index.all? { |i| there_already?(i) && new_rows(i).empty? && changed_rows(i).empty? && friends_to_add(i).empty? }
+      special_rows.empty? && settings.empty? && kinds.each_index.all? { |i| there_already?(i) && new_rows(i).empty? && changed_rows(i).empty? && friends_to_add(i).empty? && openings(i).empty? }
     end
 
     # The groups a group's home page can be the same as, as [name, value]:
@@ -155,6 +162,23 @@ module RadiantMembershipManager
       end
     end
 
+    # The groups that share a home page, and would be let into its private
+    # pages as the others are (Dean, 27 December 2026). One that shares it
+    # already is offered it too, and any can be left out on its card.
+    def openings(i) = rows(i).reject { _1["area"] == "no" }.filter_map { opening(_1) }
+
+    def opening(row)
+      final = page_row(row) or return
+      return (Opening.new(row:, titles: [gt("groups.area_title", name: final["name"])], shared: final["name"]) unless final.equal?(row)) if final["home"] == "make"
+
+      home = ::Page.find_by(id: page_id(final)) or return
+      partners = everyone.select { |o| o["id"] && !o.equal?(row) && (f = page_row(o)) && page_id(f) == home.id }
+      shut = private_pages(home, partners.map { _1["id"] }).reject { row["id"] && _1.group_ids.include?(row["id"]) }
+      return if shut.empty? && !(row["id"] && link_shut?(home, partners.map { _1["id"] }, row["id"]))
+
+      Opening.new(row:, titles: shut.map(&:title), shared: home.title)
+    end
+
     # The groups whose home page is changing, which name their officers on it.
     def moving(i) = rows(i).select { |row| group(row)&.homepage_id && row_changes(row).key?("home") && row["home"] != "none" }.map { _1["name"] }
 
@@ -164,6 +188,8 @@ module RadiantMembershipManager
         next unless row["id"].nil? || row_changes(row).key?("home")
 
         final = page_row(row)
+        next if opening(row)&.titles&.any? && row["area"] != "no"
+
         page = page_at(final["path"]) if final && final["home"] == "use"
         next unless page
 
@@ -272,6 +298,7 @@ module RadiantMembershipManager
       made = Made.new(groups: 0, pages: 0, changed: 0)
       places = kinds.each_index.to_h { |i| [i, heading(i)] }
       to_change = kinds.each_index.flat_map { changed_rows(_1) }.map { [_1, row_changes(_1)] }
+      to_open = kinds.each_index.flat_map { openings(_1) }.map(&:row)
       special_rows.each { |row| made = made.with(groups: made.groups + 1) if make_special(row) }
       @members = nil
       made = made.with(pages: pages_above.count { |what, _| %i[public private].include?(what) })
@@ -299,7 +326,9 @@ module RadiantMembershipManager
       end
       # Then those that share a home page, now that every page is there.
       kinds.each_index { |i| rows(i).each { |row| share_page!(row, groups) if row["home"] == "same" && (row["id"].nil? || to_change.any? { |r, new| r.equal?(row) && new.key?("home") }) } }
-      made.with(changed: to_change.size)
+      to_open.each { |row| open_private_pages!(groups.fetch(reference(row)), groups.values) }
+      opened = to_open.count { |row| row["id"] && to_change.none? { |changed, _| changed.equal?(row) } }
+      made.with(changed: to_change.size + opened)
     end
 
     private
@@ -334,7 +363,7 @@ module RadiantMembershipManager
     def row_for(group)
       levy = levies[group.id]
       { "id" => group.id, "name" => group.name.to_s, "description" => group.description.to_s, "home" => (group.homepage ? "use" : "none"),
-        "path" => group.homepage&.path.to_s, "same" => "", "levy" => (levy ? format("%.2f", levy.annual_levy) : ""), "code" => levy&.current_account_code.to_s }
+        "path" => group.homepage&.path.to_s, "same" => "", "area" => "yes", "levy" => (levy ? format("%.2f", levy.annual_levy) : ""), "code" => levy&.current_account_code.to_s }
     end
 
     def existing_groups = @existing_groups ||= {}
@@ -442,13 +471,50 @@ module RadiantMembershipManager
       levy.update!({ annual_levy: new["levy"], current_account_code: new["code"] }.compact)
     end
 
-    # A private page made for the other group opens for this one too.
     def share_page!(row, groups)
-      final = page_row(row)
-      page = groups.fetch(reference(final)).reload.homepage
-      group = groups.fetch(reference(row))
-      group.update!(homepage: page)
-      page.groups << group if final["home"] == "make" && page.restricted? && !page.groups.include?(group)
+      groups.fetch(reference(row)).update!(homepage: groups.fetch(reference(page_row(row))).reload.homepage)
+    end
+
+    # A home page and the members' area below it, where they're for one of
+    # the groups. A page that's for others only isn't one of these.
+    def private_pages(home, ids) = [home, home.children.find_by(slug: AREA)].compact.select { _1.group_ids.intersect?(ids) }
+
+    # The pages that may link to them: the home page, and the public one
+    # above it if it's the members' area itself.
+    def linking_pages(home) = [home, (home.parent if home.slug == AREA)].compact
+
+    def link_shut?(home, ids, id)
+      private_pages(home, ids).any? && linking_pages(home).any? { |page| page.parts.any? { |part| also_for(part.content, ids, id) != part.content.to_s } }
+    end
+
+    # Lets a group into the private pages of the home page it shares, and
+    # shows it the links to them.
+    def open_private_pages!(group, groups)
+      home = group.reload.homepage
+      ids = groups.map(&:reload).select { _1.homepage_id == home.id && _1 != group }.map(&:id)
+      pages = private_pages(home, ids)
+      return if pages.empty?
+
+      pages.each { |page| page.groups << group unless page.group_ids.include?(group.id) }
+      linking_pages(home).flat_map(&:parts).each do |part|
+        content = also_for(part.content, ids, group.id)
+        part.update!(content:) if content != part.content.to_s
+      end
+    end
+
+    # A page's words, with a group added to the r:if_member and
+    # r:unless_member tags that are for one it shares with. Nothing else
+    # about them changes.
+    def also_for(content, ids, id)
+      with = RadiantReader::Group.where(id: ids).flat_map { [_1.id.to_s, _1.name.to_s] }
+      own = [id.to_s, RadiantReader::Group.find_by(id:)&.name.to_s]
+      content.to_s.gsub(/(<r:(?:if|unless)_member\s[^>]*?\bgroup=)(["'])(.*?)\2/m) do |tag|
+        start, quote, value = $1, $2, $3
+        named = with.include?(value) ? [value] : value.split(",").map(&:strip)
+        next tag if !named.intersect?(with) || named.intersect?(own)
+
+        "#{start}#{quote}#{value}, #{id}#{quote}"
+      end
     end
 
     def befriend!(group) = RadiantReader::Group.create!(name: I18n.t("radiant_membership_manager.friends.group_name", group: group.name), parent: group, friends: true)

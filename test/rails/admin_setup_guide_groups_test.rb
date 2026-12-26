@@ -311,12 +311,90 @@ module RadiantMembershipManager
       assert_select "#guide_check_cards-1 li", "Seniors coach: home page the same as Seniors (now: no home page yet)"
       assert_select "#guide_check_cards-2 li", "Scorers, the same home page as Referees"
       assert_select ".guide_sharing", 2
+      assert_select "#guide_check_cards-2 li", "Scorers can open Referees members' area"
       create!
       assert_equal @page, @coach.reload.homepage
       assert_equal group("Referees").homepage, group("Scorers").homepage
       assert_equal %w[Referees Scorers], group("Referees").homepage.groups.map(&:name).sort, "its private page opens for both"
+      both = "#{group("Referees").id}, #{group("Scorers").id}"
+      assert_equal 2, page("/members/interest-groups/referees/").part("body").content.scan(%(_member group="#{both}">)).size, "and both see the link to it"
       get "#{PATH}/cards-1"
       assert_select "#guide_rows_0_path[value='/seniors/']"
+    end
+
+    # Seniors with a public home page linking to a private one, as setup makes.
+    def with_a_members_area
+      setup_a_site_with_groups
+      get "#{PATH}/check"
+      post "#{PATH}/create"
+      @area = Page.create!(title: "Seniors members' area", slug: "members-area", breadcrumb: "A", status_id: 100, parent: @page)
+      @area.groups << @seniors
+      @words = %(<p>Mine</p>\n<r:if_member group="#{@seniors.id}">link</r:if_member><r:unless_member group='Seniors'>join</r:unless_member><r:if_member>all</r:if_member><r:if_member group="#{@coaches.id}">other</r:if_member>)
+      @page.parts.create!(name: "body", content: @words)
+    end
+
+    def share_with_seniors(**more) = answer("cards-1", rows: rows(as_it_is(@coach, home: "same", same: "id:#{@seniors.id}", **more)))
+
+    test "a group that shares a home page can open its members' area, and sees the link to it" do
+      with_a_members_area
+      share_with_seniors area: "yes"
+      get "#{PATH}/check"
+      assert_equal ["Seniors coach: home page the same as Seniors (now: no home page yet)", "Seniors coach can open Seniors members' area"], css_select("#guide_check_cards-1 li").map { _1.text.squish }
+      assert_equal [@seniors], @area.reload.groups.to_a, "not until it's agreed to"
+      create!
+      assert_match "1 change made", flash[:notice]
+      assert_equal [@seniors, @coach], @area.reload.groups.sort_by(&:id)
+      assert_empty @page.reload.groups, "the public page stays public"
+      assert_equal @words.sub(%("#{@seniors.id}"), %("#{@seniors.id}, #{@coach.id}")).sub("'Seniors'", "'Seniors, #{@coach.id}'"), @page.part("body").content
+      get "#{PATH}/check"
+      assert_select "#guide_nothing"
+    end
+
+    test "groups that share a home page already are offered its members' area, and can be left out" do
+      with_a_members_area
+      @coach.update!(homepage: @page)
+      get "#{PATH}/check"
+      assert_equal ["Seniors coach can open Seniors members' area"], css_select("#guide_check_cards-1 li").map(&:text)
+      get "#{PATH}/cards-1"
+      assert_select "p:not(.when_same) #guide_rows_0_area[checked]", 1
+      answer "cards-1", rows: rows(as_it_is(@coach, area: "no"))
+      get "#{PATH}/check"
+      assert_select "#guide_nothing"
+      get "#{PATH}/cards-1"
+      assert_select "p:not(.when_same) #guide_rows_0_area:not([checked])", 1
+      answer "cards-1", rows: rows(as_it_is(@coach, area: "yes"))
+
+      # Let in by hand, so only the link is left to do.
+      @area.groups << @coach
+      get "#{PATH}/check"
+      assert_equal ["Seniors coach sees the link to the members' area on the Seniors page"], css_select("#guide_check_cards-1 li").map(&:text)
+      create!
+      assert_equal 2, @area.reload.groups.size
+      assert_match %(<r:if_member group="#{@seniors.id}, #{@coach.id}">), @page.reload.part("body").content
+    end
+
+    test "a page that's for some other group stays as it is" do
+      with_a_members_area
+      @area.groups = [@coaches]
+      share_with_seniors
+      get "#{PATH}/check"
+      assert_select "#guide_check_cards-1 li", 1
+      create!
+      assert_equal @page, @coach.reload.homepage
+      assert_equal [@coaches], @area.reload.groups.to_a
+      assert_equal @words, @page.reload.part("body").content
+    end
+
+    test "a shared home page that's the members' area itself opens, and the public page above links to it" do
+      with_a_members_area
+      @seniors.update!(homepage: @area)
+      share_with_seniors
+      get "#{PATH}/check"
+      assert_select ".guide_shut_out", 0
+      create!
+      assert_equal @area, @coach.reload.homepage
+      assert_equal 2, @area.reload.groups.size
+      assert_match "#{@seniors.id}, #{@coach.id}", @page.reload.part("body").content
     end
 
     test "two groups can't each have the other's home page, and one that's left out is forgotten" do
