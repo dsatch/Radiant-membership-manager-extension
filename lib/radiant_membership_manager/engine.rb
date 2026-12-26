@@ -106,13 +106,14 @@ module RadiantMembershipManager
     # (Dean, 21 December 2026), with their helper; a group's levy on its
     # edit page, as before.
     ADMIN_REGIONS = [
-      # A reader's own account page: their member number, how to become a
-      # member or where they've got to, their subscription and invoices, and
-      # the groups they administer.
+      # A reader's own account page: how to become a member or where
+      # they've got to, and their subscription and invoices, before their
+      # contact details (Dean, 26 December 2026), which have their member
+      # number; and the groups they administer after their groups.
       [:account, :dashboard, :contact_details, "radiant_membership_manager/accounts/member_number", {}],
-      [:account, :dashboard, :main, "radiant_membership_manager/accounts/subscription", { after: "radiant_reader/dashboard/contact_details" }],
-      [:account, :dashboard, :main, "radiant_membership_manager/accounts/joining", { after: "radiant_reader/dashboard/contact_details" }],
-      [:account, :dashboard, :main, "radiant_membership_manager/dashboard/administered_groups", {}],
+      [:account, :dashboard, :main, "radiant_membership_manager/accounts/joining", { before: "radiant_reader/dashboard/contact_details" }],
+      [:account, :dashboard, :main, "radiant_membership_manager/accounts/subscription", { before: "radiant_reader/dashboard/contact_details" }],
+      [:account, :dashboard, :main, "radiant_membership_manager/dashboard/administered_groups", { after: "radiant_reader/dashboard/groups" }],
       # Registering has the newsletter box, which is also with the contact
       # details.
       [:account, :new, :main, "radiant_membership_manager/accounts/registration_intro", { before: "preamble" }],

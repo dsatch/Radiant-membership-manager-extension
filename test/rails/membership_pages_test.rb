@@ -235,6 +235,14 @@ module RadiantMembershipManager
       end
     end
 
+    test "the account page has membership, then contact details, then groups" do
+      parts = Radiant::AdminUI.instance.account.dashboard.main
+      order = %w[radiant_membership_manager/accounts/joining radiant_membership_manager/accounts/subscription
+                 radiant_reader/dashboard/contact_details radiant_reader/dashboard/groups
+                 radiant_membership_manager/dashboard/administered_groups radiant_reader/dashboard/messages]
+      assert_equal order, parts & order
+    end
+
     test "another extension can add to the account page" do
       region = Radiant::AdminUI.instance.account.dashboard.main
       paths = RadiantReader::AccountsController._view_paths

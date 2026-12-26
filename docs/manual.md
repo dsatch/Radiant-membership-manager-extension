@@ -121,7 +121,7 @@ Someone who registers with an address that already has an account gets links to 
 
 **The menu at the top** of the account pages, "Hello Ann Smith. Dashboard | Contact details | Email and password | Logout", comes from the `r:hello_or_blank` tag in the site's layout. It adds Directory if the member directory is on.
 
-**A member's account** (`/account`), the dashboard, shows their contact details, subscription, invoices and groups. **Update your contact details** changes their name, phones, address, photo and newsletter. **Change your email address or password** is separate, and asks for their current password. Members who have forgotten their password use "Forgotten your password?" on the sign-in page.
+**A member's account** (`/account`), the dashboard, shows their membership (subscription and invoices, or how to become a member), then their contact details and groups. With the forum, their latest posts follow. **Update your contact details** changes their name, phones, address, photo and newsletter. **Change your email address or password** is separate, and asks for their current password. Members who have forgotten their password use "Forgotten your password?" on the sign-in page.
 
 **Country.** The address forms have a list of countries. Set **Country for new addresses** in Readers → Settings so it starts with yours.
 
