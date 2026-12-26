@@ -15,6 +15,14 @@ module RadiantMembershipManager
       keys.each { assert I18n.exists?("config.#{_1}"), "a label for #{_1}" }
     end
 
+    test "each Edit opens only its section" do
+      get "/admin/reader_settings/edit", params: { section: "membership" }
+      assert_select "form.reader_settings fieldset", 8
+      assert_select "#membership_administration fieldset", 8
+      get "/admin/reader_settings/edit", params: { section: "reader" }
+      assert_select "#membership_administration", 0
+    end
+
     test "the settings page shows the membership settings, and the edit page has them in fieldsets" do
       Radiant::Config["membership.name"] = "Example Growers"
       Radiant::Config["membership.postal_address"] = "PO Box 1\nRotorua 3010"
