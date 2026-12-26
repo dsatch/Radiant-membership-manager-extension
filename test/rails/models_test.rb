@@ -158,6 +158,8 @@ module RadiantMembershipManager
       Radiant::Config["membership.features.magazine?"] = "false"
       assert bare.valid?, bare.errors.full_messages.to_sentence
       Radiant::Config["membership.features.magazine?"] = "true"
+      assert bare.valid?, "only to join"
+      bare.joining = true
       refute bare.valid?
       %i[post_line1 post_city postcode].each { |field| assert bare.errors.added?(field, :blank), field.to_s }
       # The reader gem's own checks aren't doubled.

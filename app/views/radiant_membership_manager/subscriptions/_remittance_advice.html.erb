@@ -1,4 +1,6 @@
-<b><%= mt "print.pay_online" %> <%= mt "mail.remittance_advice" %></b>
+<% if organisation.take_payments? %>
+  <b><%= mt "print.pay_online" %> <%= mt "mail.remittance_advice" %></b>
+<% end %>
 <% if (line = organisation.direct_credit_line) %>
   <p>
     <b><%= line %> <%= reader.membership_id %> <%= reader.name %></b>
@@ -10,6 +12,8 @@
 <p>
   <%= organisation.member_id_label %> <%= reader.membership_id %>
   &nbsp;
-  <%= mt "print.invoice", year: @subscription.begins_on.year, membership_id: reader.membership_id %>
+  <%# The day the invoice was made; a form printed before there is one has today's. %>
+  <%= mt "print.invoice", year: @subscription.begins_on.year, membership_id: reader.membership_id,
+                          date: (@order.created_at || Time.current).to_date.strftime("%-d/%-m/%Y") %>
 </p>
 <p class="if-you-make-changes"><%= mt "print.if_you_make_changes" %></p>

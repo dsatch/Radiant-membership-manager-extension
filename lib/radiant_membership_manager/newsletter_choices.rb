@@ -1,24 +1,19 @@
 module RadiantMembershipManager
-  # The newsletter and non-members boxes on the reader forms, for the
-  # engine to show and save. Ported from UpdateReaderNewsletterPreferences
-  # (Specialty Timbers' production branch, and NZFFA's at bf0b6f3, which
-  # had three newsletters), with two groups from settings, as Dean
-  # decided:
+  # The newsletter box on the reader forms, for the engine to show and
+  # save. Ported from UpdateReaderNewsletterPreferences (Specialty Timbers'
+  # production branch, and NZFFA's at bf0b6f3, which had three
+  # newsletters), with one group from settings, as Dean decided: the
+  # newsletter group, which readers opt in to. Messages go to any groups
+  # chosen with "subscribed to newsletter".
   #
-  # - the newsletter group, which readers opt in to: messages go to any
-  #   groups chosen with "subscribed to newsletter";
-  # - the non-members group, for registered readers who haven't joined,
-  #   which they leave when they do.
-  #
-  # The registration form shows both, ticked. A reader's account settings
-  # and the group admin edit page show only the newsletter, and the
-  # admin reader page both. A box whose
-  # group isn't set isn't shown.
+  # The registration form shows it ticked. It isn't shown if the group
+  # isn't set. There's no box for non-members' news now: everyone who
+  # registers is in the Registered group until they join (RegisteredGroup;
+  # Dean, 26 December 2026).
   class NewsletterChoices
-    FORMS = { registration: %i[newsletter non_members], account: %i[newsletter], admin: %i[newsletter non_members],
-              group_admin: %i[newsletter] }.freeze
+    FORMS = { registration: %i[newsletter], account: %i[newsletter], admin: %i[newsletter], group_admin: %i[newsletter] }.freeze
 
-    # key: :newsletter or :non_members.
+    # key: :newsletter.
     Box = Data.define(:key, :group_id, :ticked)
 
     attr_reader :organisation
@@ -40,7 +35,7 @@ module RadiantMembershipManager
     # A reader's groups once a form is saved: each box on it adds its group
     # if ticked and removes it if not, as before. Groups whose box isn't on
     # the form are left alone, so saving account settings never takes a
-    # reader out of the non-members group. ticked: the keys of the ticked
+    # reader out of any other group. ticked: the keys of the ticked
     # boxes. Returns the groups and, as before, a notice when the
     # newsletter box changed: :subscribed or :unsubscribed, else nil.
     def update(form, group_ids, ticked)
@@ -56,6 +51,6 @@ module RadiantMembershipManager
 
     private
 
-    def group_id(key) = key == :newsletter ? organisation.newsletter_group_id : organisation.non_members_group_id
+    def group_id(_key) = organisation.newsletter_group_id
   end
 end

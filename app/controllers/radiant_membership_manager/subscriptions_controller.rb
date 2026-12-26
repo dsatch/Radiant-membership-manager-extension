@@ -11,6 +11,7 @@ module RadiantMembershipManager
     helper RadiantMembershipManager::MembershipHelper
     helper RadiantMembershipManager::SubscriptionsHelper
     include SubscriptionForms
+    include TokenSignIn
 
     TOKEN_PAGES = %i[renew print print_renewal].freeze
 
@@ -19,6 +20,7 @@ module RadiantMembershipManager
     before_action :require_reader, only: :index
     before_action :sign_in_from_token, only: TOKEN_PAGES
     before_action :require_open_subscriptions, only: %i[new create quote_new]
+    before_action :require_subscribing, only: %i[new create quote_new renew modify upgrade quote_upgrade cancel]
 
     def index
       @page = MemberSubscriptions.page(rules, on: today)
@@ -111,6 +113,18 @@ module RadiantMembershipManager
 
     def require_open_subscriptions = OpenToPublic.subscriptions? || render(:closed, status: :forbidden, formats: :html)
 
+    # Choosing a subscription is for organisations that take payments here
+    # and people who may (Joining): anyone else goes to where they can join
+    # or renew.
+    def require_subscribing
+      renewing = action_name == "renew"
+      return redirect_to(renewing ? renew_membership_path : join_path) unless pricing.organisation.take_payments?
+      return unless renewing || %w[new create quote_new].include?(action_name)
+
+      joining = Joining.new(current_reader)
+      redirect_to join_path if !joining.may_subscribe? || (joining.address_missing? && !renewing)
+    end
+
     def form_reader = current_reader
     def subscriptions = current_reader.subscriptions.includes(:order, :group_subscriptions)
     def rules = subscriptions.map(&:to_rule)
@@ -137,19 +151,6 @@ module RadiantMembershipManager
         else subscriptions_path
         end
       )
-    end
-
-    def sign_in_from_token
-      return unless params[:reader_id] && params[:token]
-
-      reader = RadiantReader::Reader.find_by(id: params[:reader_id].to_s, perishable_token: params[:token].to_s)
-      if reader
-        self.current_reader = reader
-      else
-        flash[:error] = "Could not log in with that token. Please try logging in manually."
-      end
-    ensure
-      require_reader
     end
   end
 end

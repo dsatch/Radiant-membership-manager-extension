@@ -29,6 +29,16 @@ module RadiantMembershipManager
       Setting.new("membership.tax_name", :text, "GST", true, "What the tax in prices is called, such as GST or VAT, as in \"GST Inclusive Total\""),
       Setting.new("membership.bank_account", :text, nil, false,
                   "The bank account members can pay into by direct credit, printed on invoices and renewal forms. Blank: no direct credit"),
+      Setting.new("membership.take_payments?", :boolean, "true", true,
+                  "Members choose their subscription and pay for it on the website. Off: they can't, and are made members, or " \
+                  "renewed, at the price of their level. A price of $0 counts as paid at once. For any other they're sent an " \
+                  "invoice, and staff record the payment"),
+      Setting.new("membership.new_members_need_approval?", :boolean, "false", true,
+                  "People who want to join send an application, which an administrator approves or declines in Readers → " \
+                  "Applications. Nobody becomes a member by applying. Renewals need no approval"),
+      Setting.new("membership.rules_path", :path, nil, false,
+                  "The page with the membership rules, such as /membership/rules. People joining tick a box to agree to them, " \
+                  "with a link to the page. Blank: no box"),
       Setting.new("membership.payment_provider", :payment_provider, nil, false,
                   "Who takes online payments, from the payment provider extensions installed. Blank: no online payments"),
       Setting.new("membership.direct_credit_note", :direct_credit_note,
@@ -51,13 +61,14 @@ module RadiantMembershipManager
                   "members report out"),
       Setting.new("membership.newsletter_group_id", :group_id, nil, false,
                   "The newsletter group: readers in it have opted in to newsletters, which go to any groups chosen " \
-                  "with \"subscribed to newsletter\". Its box is shown and ticked on the registration form, and " \
-                  "readers can untick it in their account settings, and admins on the reader's page"),
+                  "with \"subscribed to newsletter\". Its box is shown and ticked on the registration form, and people join " \
+                  "it when they confirm their email address. Readers can untick it in their account settings, and " \
+                  "admins on the reader's page"),
       Setting.new("membership.non_members_group_id", :group_id, nil, false,
-                  "The reader group for registered readers who aren't members, outside the members group, such as " \
-                  "Small-scale forest growers: send it non-member newsletters. Its box is shown and ticked on the " \
-                  "registration form, and after that only admins see it, on the reader's page. Readers leave it " \
-                  "when they join"),
+                  "Not yet a member. The reader group for people who have registered but haven't joined, outside the " \
+                  "members group, so you can send them messages. People are put in it when they confirm their email " \
+                  "address, or when they're registered by someone else, and leave it when they join. Keep the group " \
+                  "private, and don't restrict pages to it"),
       Setting.new("membership.past_members_group_id", :group_id, nil, false,
                   "The reader group for past members, outside the members group"),
       Setting.new("membership.non_renewed_members_group_id", :group_id, nil, false,
@@ -187,7 +198,7 @@ module RadiantMembershipManager
       if values["membership.features.main_group?"].to_s.strip == "true" && values["membership.members_group_id"].to_s.strip.empty?
         problems << ["membership.members_group_id", "can't be blank when members choose a main group"]
       end
-      # Members leave the non-members group, so it can't be the members group.
+      # Members leave the Registered group, so it can't be the members group.
       non_members = values["membership.non_members_group_id"].to_s.strip
       if !non_members.empty? && non_members == values["membership.members_group_id"].to_s.strip
         problems << ["membership.non_members_group_id", "can't be the members group"]
@@ -299,6 +310,10 @@ module RadiantMembershipManager
     def tax_name = self[:tax_name]
     def bank_account = self[:bank_account]
     def payment_provider = self[:payment_provider]
+    # Whether members pay on the website, and whether they need approval first.
+    def take_payments? = self[:take_payments?] == "true"
+    def approval? = self[:new_members_need_approval?] == "true"
+    def rules_path = self[:rules_path]
     def marketplace_listing_path = self[:marketplace_listing_path]
 
     # The direct-credit line (membership.direct_credit_note) with the bank

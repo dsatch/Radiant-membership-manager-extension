@@ -1,0 +1,10 @@
+<p><%= t("radiant_membership_manager.letters.dear", name: @reader.name || @reader.preferred_name) %></p>
+<% @paragraphs.each do |key| %>
+  <p><%= t("radiant_membership_manager.letters.#{key}", **@values, link: (link_to(@url, @url) if @url)) %></p>
+<% end %>
+<%= simple_format(h(@also)) if @also %>
+<p>
+  <%= t("radiant_membership_manager.letters.thanks") %>
+  <br>
+  <%= t("radiant_membership_manager.letters.team", short_name: @short_name) %>
+</p>

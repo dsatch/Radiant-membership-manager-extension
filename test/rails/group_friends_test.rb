@@ -151,7 +151,7 @@ module RadiantMembershipManager
       assert_redirected_to at("/friends")
       gus = Reader.find_by!(email: "gus@example.nz")
       assert gus.activated?
-      assert_equal [@friends.id, @newsletter.id].sort, gus.group_ids.sort
+      assert_equal [@friends.id, @newsletter.id, @non_members.id].sort, gus.group_ids.sort, "in the Registered group too"
       assert_nil gus.clear_password.presence
       assert_equal 1, sent.size
       mail = sent.last
@@ -172,7 +172,7 @@ module RadiantMembershipManager
     test "without the newsletter box they aren't subscribed; bad and taken details come back" do
       sign_in
       register
-      assert_equal [@friends.id], Reader.find_by!(email: "gus@example.nz").group_ids
+      assert_equal [@friends.id, @non_members.id].sort, Reader.find_by!(email: "gus@example.nz").group_ids.sort
       assert_no_difference -> { Reader.count } do
         register(email: "bo@example.nz")
         assert_response :unprocessable_entity
@@ -182,7 +182,7 @@ module RadiantMembershipManager
         assert_response :unprocessable_entity
       end
       register(email: "ned@example.nz", group_ids: [@northland.id], activated_at: nil)
-      assert_equal [@friends.id], Reader.find_by!(email: "ned@example.nz").group_ids, "only the form's own fields"
+      assert_equal [@friends.id, @non_members.id].sort, Reader.find_by!(email: "ned@example.nz").group_ids.sort, "only the form's own fields"
     end
 
     test "a friend who can't be emailed is still registered, and it says so" do
@@ -286,8 +286,10 @@ module RadiantMembershipManager
       assert_no_match "because they", response.body
     end
 
-    test "an address is needed only where there's a magazine" do
+    test "an address is needed only to join, and only where there's a magazine" do
       bare = Reader.new(forename: "Lou", surname: "Grower", email: "lou@example.nz", password: "Pinewood7", password_confirmation: "Pinewood7")
+      assert bare.valid?, "not to register"
+      bare.joining = true
       assert_not bare.valid?
       settings("membership.features.magazine?" => "false")
       assert bare.valid?, bare.errors.full_messages.to_sentence

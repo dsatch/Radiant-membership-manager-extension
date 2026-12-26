@@ -76,7 +76,7 @@ module RadiantMembershipManager
       settings("membership.back_office_emails" => "")
       order = unpaid_order(level: "small")
       answer(order)
-      assert_no_difference(-> { ActionMailer::Base.deliveries.size }) { come_back }
+      assert_no_difference(-> { ActionMailer::Base.deliveries.count { _1.to != ["ann@example.nz"] } }) { come_back }
       assert_select "p", /Your payment was successful/
       assert order.reload.paid?
     end
@@ -97,7 +97,7 @@ module RadiantMembershipManager
       post "/orders/payment_notification", params: { sessionId: "s1" }
       assert_response :ok
       assert order.reload.paid?
-      assert_no_difference(-> { ActionMailer::Base.deliveries.size }) { come_back }
+      assert_no_difference(-> { ActionMailer::Base.deliveries.count { _1.to != ["ann@example.nz"] } }) { come_back }
       assert_select "p", /Your payment was successful/
     end
 
@@ -115,7 +115,7 @@ module RadiantMembershipManager
       stnz_pricing
       order = unpaid_order(level: "small")
       answer(order, amount: order.amount - 1)
-      assert_no_difference(-> { ActionMailer::Base.deliveries.size }) { come_back }
+      assert_no_difference(-> { ActionMailer::Base.deliveries.count { _1.to != ["ann@example.nz"] } }) { come_back }
       assert_match "for a different amount", response.body
       assert_select "a[href='mailto:admin@example.nz']"
       refute order.reload.paid?
@@ -138,7 +138,7 @@ module RadiantMembershipManager
       order.update!(amount: order.calculate_amount)
       answer(order.reload)
       come_back
-      receipt, products = ActionMailer::Base.deliveries.find { _1.to == ["ann@example.nz"] },
+      receipt, products = ActionMailer::Base.deliveries.find { _1.to == ["ann@example.nz"] && _1.cc },
                           ActionMailer::Base.deliveries.find { _1.subject.to_s.match?(/product/i) }
       assert receipt, "donation receipt"
       assert_equal ["admin@example.nz"], receipt.cc

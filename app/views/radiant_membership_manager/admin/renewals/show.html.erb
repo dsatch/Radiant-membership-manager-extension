@@ -1,0 +1,34 @@
+<% rt = ->(key, **opts) { t("radiant_membership_manager.admin.renewals.#{key}", **opts) } %>
+<% year = @renewals.year %>
+<h1><%= rt[@everyone ? "everyone_heading" : "email_heading", year:] %></h1>
+<p id="renewal_year">
+  <%= safe_join(RadiantMembershipManager::Renewals.years.map { |y| y == year ? tag.strong(y) : link_to(y, admin_renewals_path(year: y, everyone: params[:everyone].presence)) }, " | ") %>
+</p>
+<% people = @everyone ? @renewals.due : @renewals.by_email %>
+<% if people.empty? %>
+  <p id="nobody_due"><%= rt["nobody", year:] %></p>
+<% else %>
+  <p><%= rt[@everyone ? "everyone_about" : "email_about", count: people.size, year:] %></p>
+  <%= button_to rt[@everyone ? "everyone_button" : "email_button", count: people.size], (@everyone ? admin_renew_everyone_path(year:) : admin_email_renewals_path(year:)),
+                form: { id: "do_renewals" }, class: "button" %>
+  <p id="renewal_names"><%= people.map { _1.reader.name }.to_sentence %></p>
+<% end %>
+<% if !@everyone && @renewals.by_post.any? %>
+  <h2><%= rt["by_post_heading"] %></h2>
+  <p><%= rt["by_post_about"] %></p>
+  <ul id="by_post">
+    <% @renewals.by_post.each do |sub| %>
+      <li><%= link_to sub.reader.name, print_renewal_admin_subscription_path(sub), target: "_blank" %></li>
+    <% end %>
+  </ul>
+<% end %>
+<% if @to_print.any? %>
+  <h2><%= rt["to_print_heading"] %></h2>
+  <p><%= rt["to_print_about"] %></p>
+  <ul id="to_print">
+    <% @to_print.each do |sub| %>
+      <li><%= link_to sub.reader.name, print_admin_subscription_path(sub), target: "_blank" %></li>
+    <% end %>
+  </ul>
+<% end %>
+<p><%= link_to rt["back"], admin_subscriptions_path %></p>

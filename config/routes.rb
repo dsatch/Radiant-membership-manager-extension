@@ -7,9 +7,15 @@ RadiantMembershipManager::Engine.routes.draw do
   # pages now (Dean, 26 December 2026); pages, emails and bookmarks still
   # have the old addresses. Not permanent, as browsers keep those for good.
   { "membership/details" => :reader_dashboard_path, "membership/update" => :reader_edit_profile_path,
-    "membership/register" => :registration_path }.each do |old, page|
+    "membership/register" => :registration_path, "become-a-member" => :registration_path }.each do |old, page|
     match old, via: :all, to: redirect(status: 302) { |_path, _request| RadiantReader::Engine.routes.url_helpers.public_send(page) }
   end
+  # Becoming a member, and renewing where the organisation takes no
+  # payments on its website (Dean, 26 December 2026).
+  get "membership/join", to: "joining#new", as: :join
+  post "membership/join", to: "joining#create"
+  get "membership/renew", to: "joining#renew", as: :renew_membership
+  post "membership/renew", to: "joining#renewed"
   # The unsubscribe link in newsletters.
   get "membership/unsubscribe/:token", to: "unsubscribes#show", as: :unsubscribe
   post "membership/unsubscribe/:token", to: "unsubscribes#create"

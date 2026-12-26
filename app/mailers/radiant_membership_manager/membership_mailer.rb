@@ -35,9 +35,57 @@ module RadiantMembershipManager
            subject: t("radiant_membership_manager.friends.email.subject", group: group.name))
     end
 
+    # To someone whose application is approved (Dean, 26 December 2026): a
+    # member now, sent their invoice, or, without a subscription, asked to
+    # choose one and pay.
+    def application_approved(application, subscription)
+      kind, url = if subscription.nil? then ["choose", MemberLinks.url(:join_url, application.reader)]
+                  elsif subscription.paid? then ["member", account_url]
+                  else ["invoice", invoice_url(subscription)]
+                  end
+      letter(application.reader, "approved", %W[approved.intro approved.#{kind}_html], url:)
+    end
+
+    def application_declined(application)
+      letter(application.reader, "declined", ["declined.intro"], also: application.decline_reason.presence)
+    end
+
+    # A link to an unpaid invoice.
+    def invoice(subscription, renewal: false)
+      letter(subscription.reader, "invoice", [renewal ? "invoice.renewal" : "invoice.joining", "invoice.link_html"],
+             url: invoice_url(subscription), year: subscription.expires_on.year)
+    end
+
+    # Asks a member to renew, where that isn't done by paying on the website.
+    def renewal_request(reader, year:)
+      letter(reader, "renewal", %w[renewal.intro renewal.link_html], url: MemberLinks.url(:renew_membership_url, reader), year:)
+    end
+
+    # A link to the receipt for an order that's been paid.
+    def receipt(order)
+      letter(order.reader, "receipt", %w[receipt.intro receipt.link_html], url: invoice_url(order.subscription),
+             amount: AdminOrders.money(order.amount))
+    end
+
     def donation_receipt(receipt)
       @receipt = receipt
       mail(to: receipt.to, cc: receipt.cc, from: receipt.from, subject: receipt.subject)
+    end
+
+    private
+
+    def invoice_url(subscription) = MemberLinks.url(:print_subscriptions_url, subscription.reader, id: subscription.id)
+    def account_url = MemberLinks.at_website(RadiantReader::Engine, :reader_dashboard_url)
+
+    # An email to a reader, its subject and paragraphs from the locale's
+    # letters. also: a paragraph of its own, as typed.
+    def letter(reader, name, paragraphs, url: nil, also: nil, **values)
+      organisation = RadiantMembershipManager.organisation
+      @reader, @short_name = reader, organisation.short_name
+      @values = values = { **organisation.interpolations, **values }
+      @paragraphs, @url, @also = paragraphs, url, also
+      mail(to: reader.email, from: organisation.sender, reply_to: organisation.reply_to_email,
+           subject: I18n.t("radiant_membership_manager.letters.#{name}.subject", **values), template_name: "letter")
     end
   end
 end

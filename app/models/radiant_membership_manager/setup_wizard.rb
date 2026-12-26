@@ -17,7 +17,8 @@ module RadiantMembershipManager
       "organisation" => %w[membership.name membership.short_name membership.website membership.contact_email membership.sender_email
                            membership.reply_to_email membership.back_office_emails membership.postal_address membership.phone
                            membership.logo_url membership.member_id_label membership.placeholder_email_domain],
-      "features" => %w[membership.features.levels? membership.features.main_group? membership.main_group_label
+      "features" => %w[membership.take_payments? membership.new_members_need_approval? membership.rules_path
+                       membership.features.levels? membership.features.main_group? membership.main_group_label
                        membership.features.magazine? membership.features.donations? membership.features.group_friends?
                        membership.features.subscription_on_details?],
       "prices" => %w[membership.currency membership.financial_year_end membership.tax_name membership.tax_label membership.tax_number],
@@ -32,7 +33,7 @@ module RadiantMembershipManager
     XERO_KEYS = %w[membership.xero.invoices_since membership.xero.payment_methods].freeze
 
     # The step a setting's problem belongs to, for one the forms don't show.
-    SECTION_STEPS = { organisation: "organisation", features: "features", prices: "prices", magazine: "prices", groups: "groups",
+    SECTION_STEPS = { organisation: "organisation", features: "features", joining: "features", prices: "prices", magazine: "prices", groups: "groups",
                       donations: "payments", payments_and_printing: "payments" }.freeze
 
     def self.open? = OpenToPublic.registration?
@@ -66,12 +67,11 @@ module RadiantMembershipManager
     # Worth a look, but not in the way.
     def suggestions
       all = []
-      all << ["payments", st("suggestions.no_way_to_pay")] unless organisation.bank_account || organisation.payment_provider
+      all << ["payments", st("suggestions.no_way_to_pay")] unless organisation.bank_account || organisation.payment_provider || !organisation.take_payments?
       all << ["organisation", st("suggestions.not_https")] if organisation.website&.start_with?("http://")
       all << ["organisation", st("suggestions.no_back_office")] if organisation.back_office_emails.empty?
       all << ["emails", st("suggestions.layout_content", name: SetupEmails.layout.name)] unless SetupEmails.layout_shows_pages?
       all << ["emails", st("suggestions.layout_signals", name: SetupEmails.layout.name)] unless SetupEmails.layout_shows_messages?
-      all << ["emails", st("suggestions.no_signup_page")] unless organisation.after_signup_path
       all << ["emails", st("suggestions.no_welcome")] unless RadiantReader::Message.functional("welcome")
       all
     end

@@ -21,6 +21,8 @@ module RadiantMembershipManager
     before_action :find_own_order, only: %i[make_payment show_payment_info]
 
     def make_payment
+      return redirect_to(show_payment_info_order_path(@order)) unless RadiantMembershipManager.organisation.take_payments?
+
       start = OnlinePayments.start_order(@order.id, amount: @order.amount, return_url: payment_finished_orders_url,
                                                     notification_url: payment_notification_orders_url)
       redirect_to start.url, allow_other_host: true

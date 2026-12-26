@@ -14,7 +14,8 @@ module RadiantMembershipManager
   # that was only for payments online or entered on the order's admin page,
   # not those from Xero or an order that costs nothing.
   #
-  # paid! marks it paid and sends the donation receipt and products notice.
+  # paid! marks it paid and sends the member's receipt (Dean, 26 December
+  # 2026), the donation receipt and the products notice.
   # A new order is sent to Xero as an invoice as it's made, as before
   # (XeroInvoicing); one that can't be waits on the Xero page. The
   # NZFFA-only levy helpers (admin_and_forest_size_levy and the like) aren't
@@ -75,9 +76,22 @@ module RadiantMembershipManager
       self.payment_method = paid.payment_method
       self.paid_on = paid.paid_on
       save!(validate: false)
+      email_receipt
       MembershipMailer.donation_receipt(donation_receipt(pricing, on)).deliver_now if paid.donation_receipt
       MembershipMailer.notice(products_notice(pricing.organisation)).deliver_now if paid.products_notice
       paid
+    end
+
+    # Emails the member a link to their receipt, unless it cost nothing or
+    # they've no email address. The payment stands if it can't be sent.
+    def email_receipt
+      return false unless paid? && amount.to_d.positive? && reader&.email.present? && reader.has_real_email_address?
+
+      MembershipMailer.receipt(self).deliver_now
+      true
+    rescue StandardError => e
+      Rails.logger.error "The receipt for order #{id} wasn't emailed: #{e.class}: #{e.message}"
+      false
     end
 
     # The receipt due for the subscription's donation, or nil.

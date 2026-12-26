@@ -424,12 +424,12 @@ module RadiantMembershipManager
 
     # Registers through the reader's form, whose email field has a name of
     # its own for each visitor.
-    def register(fields = {}, email: "sam@example.nz", path: "/become-a-member", **others)
+    def register(fields = {}, email: "sam@example.nz", path: "/account/register", **others)
       get path
       follow_redirect! if response.redirect?
       person = { forename: "Sam", surname: "Tane", password: "Totara99", password_confirmation: "Totara99", email: "", phone: "07 555 1234",
                  post_line1: "2 Rimu Street", post_city: "Tauranga", postcode: "3110" }
-      post "/become-a-member", params: { reader: person.merge(fields), (session[:email_field] || "none") => email }.merge(others)
+      post "/account/register", params: { reader: person.merge(fields), (session[:email_field] || "none") => email }.merge(others)
     end
 
     # The old views' helpers.

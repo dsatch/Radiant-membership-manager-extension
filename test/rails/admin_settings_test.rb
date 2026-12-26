@@ -28,7 +28,8 @@ module RadiantMembershipManager
       get "/admin/reader_settings/edit"
       assert_response :success
       assert_select "#reader_settings, form fieldset h3", /Registration/i
-      assert_select "#membership_administration fieldset", 7
+      assert_select "#membership_administration fieldset", 8
+      assert_select "#membership_joining input[type=checkbox]", 2
       assert_select "#membership_organisation input[name='config[membership.name]'][value='Example Growers']"
       assert_select "#membership_organisation textarea[name='config[membership.postal_address]']", /PO Box 1\nRotorua 3010/
       assert_select "#membership_features input[type=checkbox][name='config[membership.features.magazine?]']"

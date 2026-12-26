@@ -1,0 +1,5 @@
+<%# Where the renewal email's link goes. A button, as some email scanners open every link. %>
+<% year = joining.renewal_year %>
+<h2><%= mt "joining.renew_heading", year: %></h2>
+<p><%= mt "joining.renew_intro", name: current_reader.name, year: %></p>
+<%= button_to mt("joining.renew_button"), membership_manager.renew_membership_path, params: { year: }, form: { id: "renew_form" } %>

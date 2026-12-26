@@ -47,7 +47,8 @@ module RadiantMembershipManager
       RadiantReader::Reader.transaction do
         next false unless @friend.save
 
-        @friend.group_ids = [friends_group.id, *(organisation.newsletter_group_id if @newsletter)]
+        @friend.group_ids = [friends_group.id, *(organisation.newsletter_group_id if @newsletter)].compact
+        RegisteredGroup.add(@friend)
         true
       end
     end

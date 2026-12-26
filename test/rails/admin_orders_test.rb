@@ -29,6 +29,8 @@ module RadiantMembershipManager
       { "list" => "/admin/orders", "reader's list" => "/admin/orders?reader_id=#{@ann.id}", "order" => "/admin/orders/#{@unpaid.id}",
         "edit" => "/admin/orders/#{@unpaid.id}/edit" }.each do |name, path|
         new, old = both_ways { admin_sign_in; get path }
+        # The box to email a receipt is new (Dean, 26 December 2026).
+        new[-1] = new.last.gsub(%r{ <input[^>]*name="email_receipt"[^>]*></input>| <label class="checkbox" for="email_receipt">Email a receipt</label>}, "")
         assert_equal 200, new.first, name
         assert_same_page new, old
       end

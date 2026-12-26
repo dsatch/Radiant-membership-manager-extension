@@ -1,0 +1,36 @@
+<%# Applying to join, or joining, and any address or phone the organisation needs (JoiningController). %>
+<h2><%= mt(applying? ? "joining.apply_heading" : "joining.join_heading") %></h2>
+<%= error_messages_for :reader, object: @reader %>
+<p><%= mt(applying? ? "joining.apply_intro" : "joining.join_intro") %></p>
+<%= form_for @reader, as: :reader, url: membership_manager.join_path, method: :post, html: { class: "friendly", id: "join_form" } do |f| %>
+  <% %w[phone mobile address].each do |part| %>
+    <%= render "radiant_reader/accounts/#{part}_fields", f: %>
+  <% end %>
+  <% if asks_level? %>
+    <h3><%= mt "subscription_form.level" %></h3>
+    <% pricing.levels.offered_levels.each do |level| %>
+      <p>
+        <%= radio_button_tag "membership_application[level]", level.key, @application.level == level.key, id: "application_level_#{level.key}" %>
+        <%= label_tag "application_level_#{level.key}", "#{level.name} (#{number_to_currency(level.annual_price)})" %>
+      </p>
+    <% end %>
+  <% end %>
+  <% if applying? %>
+    <p>
+      <%= label_tag "membership_application_reason", mt("joining.reason"), class: "required" %>
+      <br>
+      <%= text_area_tag "membership_application[reason]", @application.reason, id: "membership_application_reason", rows: 6, class: "standard" %>
+    </p>
+  <% end %>
+  <% if organisation.rules_path && (applying? || !organisation.take_payments?) %>
+    <p>
+      <%= hidden_field_tag "membership_application[agreed_to_rules]", "0", id: nil %>
+      <%= check_box_tag "membership_application[agreed_to_rules]", "1", @application.agreed_to_rules, id: "membership_application_agreed_to_rules" %>
+      <label for="membership_application_agreed_to_rules"><%= mt("joining.agree_html", link: link_to(mt("joining.rules"), organisation.rules_path, target: "_blank")) %></label>
+    </p>
+  <% end %>
+  <p>
+    <%= submit_tag mt(applying? ? "joining.apply_button" : "joining.join_button") %>
+    <%= link_to mt("joining.cancel"), reader_dashboard_path %>
+  </p>
+<% end %>

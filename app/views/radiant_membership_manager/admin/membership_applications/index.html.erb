@@ -1,0 +1,46 @@
+<% at = ->(key, **opts) { t("radiant_membership_manager.admin.applications.#{key}", **opts) } %>
+<h1><%= at["heading"] %></h1>
+<% unless organisation.approval? %>
+  <p id="approval_off"><%= at["approval_off"] %></p>
+<% end %>
+<div class="outset">
+  <table class="index" id="pending_applications">
+    <thead>
+      <tr><th><%= at["name"] %></th><th><%= at["applied"] %></th><th><%= at["reason"] %></th><th></th></tr>
+    </thead>
+    <tbody>
+      <% @pending.each do |application| %>
+        <tr>
+          <td class="name"><%= link_to application.reader&.name, admin_membership_application_path(application) %></td>
+          <td><%= l application.created_at.to_date, format: :long %></td>
+          <td><%= truncate application.reason, length: 120 %></td>
+          <td><%= link_to at["decide"], admin_membership_application_path(application) %></td>
+        </tr>
+      <% end %>
+      <% if @pending.empty? %>
+        <tr><td colspan="4"><%= at["none_pending"] %></td></tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>
+<% if @decided.any? %>
+  <h2><%= at["decided_heading"] %></h2>
+  <div class="outset">
+    <table class="index" id="decided_applications">
+      <thead>
+        <tr><th><%= at["name"] %></th><th><%= at["applied"] %></th><th><%= at["decision"] %></th><th><%= at["decided_by"] %></th><th><%= at["decided_on"] %></th></tr>
+      </thead>
+      <tbody>
+        <% @decided.each do |application| %>
+          <tr>
+            <td class="name"><%= link_to application.reader&.name, admin_membership_application_path(application) %></td>
+            <td><%= l application.created_at.to_date, format: :long %></td>
+            <td><%= at[application.approved? ? "was_approved" : "was_declined"] %></td>
+            <td><%= application.decided_by&.name %></td>
+            <td><%= l application.decided_at.to_date, format: :long %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>

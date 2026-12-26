@@ -1,9 +1,15 @@
-<%# On the account page: the member's subscription and invoices. %>
-<% if organisation.feature?(:subscription_on_details) %>
-  <% subscription = RadiantMembershipManager::Subscription.active_subscription_for(current_reader) %>
+<%# On the account page: the member's subscription and invoices. How to
+    join, renew or pay is accounts/joining's. %>
+<% subscription = RadiantMembershipManager::Subscription.active_subscription_for(current_reader) %>
+<% invoices = RadiantMembershipManager::Subscription.active_anytime.where(reader_id: current_reader.id).order(:id) %>
+<% if organisation.feature?(:subscription_on_details) && (subscription || invoices.any?) %>
   <div class="dashboard_module subscription">
     <h3><%= mt "details.subscription" %></h3>
-    <%= render "radiant_membership_manager/subscriptions/status", subscription:, options: (subscription ? %i[modify renew] : []),
-               invoices: RadiantMembershipManager::Subscription.active_anytime.where(reader_id: current_reader.id).order(:id) %>
+    <% if subscription && organisation.take_payments? %>
+      <%= render "radiant_membership_manager/subscriptions/status", subscription:, options: %i[modify renew], invoices: %>
+    <% else %>
+      <%= render "radiant_membership_manager/subscriptions/subscription", subscription: subscription if subscription %>
+      <%= render "radiant_membership_manager/subscriptions/invoices", invoices: %>
+    <% end %>
   </div>
 <% end %>

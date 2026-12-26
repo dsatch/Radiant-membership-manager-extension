@@ -1,3 +1,11 @@
+<% unless RadiantMembershipManager.organisation.take_payments? %>
+  <%# Members can't renew by paying on the website, so it's done from here. %>
+  <% year = RadiantMembershipManager::Renewals.next_year %>
+  <p id="renewal_buttons">
+    <%= link_to t("radiant_membership_manager.admin.renewals.email_members"), admin_renewals_path(year:), class: "action_button", style: "color: #000" %>
+    <%= link_to t("radiant_membership_manager.admin.renewals.everyone"), admin_renewals_path(year:, everyone: 1), class: "action_button", style: "color: #000" %>
+  </p>
+<% end %>
 <%= render "radiant_membership_manager/admin/subscriptions/index_table", subscriptions: @subscriptions %>
 
 <div id="actions">

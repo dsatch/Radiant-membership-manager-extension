@@ -9,9 +9,9 @@ module RadiantMembershipManager
   # with no double spaces (Xero refuses them), or nil without both.
   #
   # Changed for any organisation:
-  # - A reader needs a first line of address, a city and a postcode only
-  #   where there's a magazine to post (Dean, 24 December 2026). Every
-  #   reader used to.
+  # - Only members, and people joining, need a first line of address, a
+  #   city and a postcode, and only where there's a magazine to post (Dean,
+  #   24 and 26 December 2026). Every reader used to.
   # - The member number is membership_id (NZFFA's sites called it
   #   nzffa_membership_id).
   # - Forename, surname and email aren't required twice: the reader gem
@@ -32,6 +32,10 @@ module RadiantMembershipManager
     extend ActiveSupport::Concern
 
     included do
+      # Set while they fill in the form to join (JoiningController).
+      attr_accessor :joining
+
+      has_many :membership_applications, class_name: "RadiantMembershipManager::MembershipApplication", foreign_key: :reader_id, dependent: :destroy
       has_many :subscriptions, class_name: "RadiantMembershipManager::Subscription", foreign_key: :reader_id
       has_many :orders, through: :subscriptions, class_name: "RadiantMembershipManager::Order"
 
@@ -45,7 +49,19 @@ module RadiantMembershipManager
     end
 
     # The reader's forms mark the address as needed too.
-    def address_required? = RadiantMembershipManager.organisation.magazine?
+    def address_required?
+      RadiantMembershipManager.organisation.magazine? && (joining || (persisted? && RegisteredGroup.member?(self))) ? true : false
+    end
+
+    # Saves the reader's new details with what the block does, all or
+    # nothing, and one request at a time (with_lock refuses unsaved ones).
+    def with_new_details
+      transaction do
+        self.class.unscoped.lock.find(id)
+        save!
+        yield
+      end
+    end
 
     def active_subscription(on = Date.current) = Subscription.active_subscription_for(self, on)
     def has_active_subscription?(on = Date.current) = !active_subscription(on).nil?

@@ -9,6 +9,11 @@
     <%= f.label :paid_on %>
     <%= f.text_field :paid_on %>
     <%= ot["date_hint", today: Date.current.to_s] %>
+    <% if @order.paid_on_was.nil? && @order.amount.to_d.positive? && @order.reader&.has_real_email_address? %>
+      <%= hidden_field_tag :email_receipt, "0", id: nil %>
+      <%= check_box_tag :email_receipt, "1", params[:email_receipt] != "0" %>
+      <%= label_tag :email_receipt, ot["email_receipt"], class: "checkbox" %>
+    <% end %>
   </p>
   <p>
     <%= f.label :details %>

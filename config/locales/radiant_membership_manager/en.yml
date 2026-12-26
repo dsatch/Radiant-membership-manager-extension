@@ -33,7 +33,10 @@ en:
       "roles_group_id": "Member roles group"
       "members_group_id": "Members group"
       "newsletter_group_id": "Newsletter group"
-      "non_members_group_id": "Non-members group"
+      "non_members_group_id": "Registered"
+      "take_payments?": "Take subscription payments"
+      "new_members_need_approval?": "New members need approval"
+      "rules_path": "Membership rules page"
       "past_members_group_id": "Past members group"
       "non_renewed_members_group_id": "Non-renewed members group"
       "resigned_group_id": "Resigned group"
@@ -85,6 +88,77 @@ en:
     xero:
       invoice_reference: "Member ID %{id}"
     admin:
+      applications:
+        heading: "Membership applications"
+        approval_off: "New members don't need approval at present. That's the \"New members need approval\" setting."
+        name: "Name"
+        email: "Email"
+        phone: "Phone"
+        address: "Address"
+        applied: "Applied"
+        reason: "Why they'd like to join"
+        decide: "Approve or decline"
+        none_pending: "No applications to decide"
+        decided_heading: "Decided"
+        decision: "Decision"
+        decided_by: "Decided by"
+        decided_on: "On"
+        was_approved: "Approved"
+        was_declined: "Declined"
+        one_heading: "%{name}'s application"
+        approve_heading: "Approve"
+        approve_payments_on: "They'll be emailed a link to choose their subscription and pay. They become a member when they've paid."
+        approve_payments_off: "If there's nothing to pay, they become a member at once. Otherwise they're emailed an invoice, and become a member when you mark it paid."
+        level: "Level"
+        amount: "Amount to charge"
+        amount_note: "0 for nothing to pay."
+        runs_to: "Their subscription runs to %{on}."
+        amount_wrong: "The amount should be a number, such as 50 or 49.50"
+        cannot_price: "The price couldn't be worked out: %{reason}. Add their subscription from their page in Readers instead."
+        approve: "Approve"
+        decline_heading: "Decline"
+        decline_reason: "Reason, sent to them (optional)"
+        decline: "Decline"
+        approved: "%{name}'s application is approved, and they've been emailed."
+        now_member: "%{name} is now a member, and has been emailed."
+        declined: "%{name}'s application is declined, and they've been emailed."
+        already_decided: "This application has been decided already."
+        not_emailed: "The email to %{email} couldn't be sent."
+        approved_by: "Approved by %{name} on %{on}."
+        declined_by: "Declined by %{name} on %{on}."
+        someone: "an administrator"
+        back: "Back to applications"
+      renewals:
+        email_members: "Email members to renew"
+        everyone: "Renew everyone"
+        email_heading: "Email members to renew for %{year}"
+        everyone_heading: "Renew everyone for %{year}"
+        email_about:
+          one: "1 member will be emailed a link to renew for %{year}."
+          other: "%{count} members will be emailed a link to renew for %{year}."
+        everyone_about:
+          one: "1 member's subscription will be renewed for %{year}. If there's nothing to pay it starts at once. Otherwise they're emailed a link to their invoice."
+          other: "%{count} members' subscriptions will be renewed for %{year}. Those with nothing to pay start at once. The others are emailed a link to their invoice."
+        email_button:
+          one: "Email 1 member"
+          other: "Email %{count} members"
+        everyone_button:
+          one: "Renew 1 member"
+          other: "Renew %{count} members"
+        nobody: "Nobody is due to renew for %{year}. People who have resigned or already renewed aren't included."
+        by_post_heading: "To ask by post"
+        by_post_about: "These members have no email address, or have asked not to be emailed about renewing. Each name opens their renewal form to print."
+        to_print_heading: "Invoices to post"
+        to_print_about: "These members have an unpaid invoice and no email address. Each name opens their invoice to print."
+        emailed:
+          one: "1 member was emailed."
+          other: "%{count} members were emailed."
+        renewed:
+          one: "1 member was renewed for %{year}."
+          other: "%{count} members were renewed for %{year}."
+        failed: "This didn't work for %{names}."
+        not_emailed: "Renewed, but the invoice couldn't be emailed to %{names}."
+        back: "Back to subscriptions"
       groups:
         members:
           name: "Name"
@@ -140,6 +214,8 @@ en:
         form_particular: "particular"
         form_amount: "amount"
         save: "Save"
+        email_receipt: "Email a receipt"
+        receipt_emailed: "Order updated, and a receipt emailed to %{email}"
       readers:
         disallow_renewal_mails: "Disallow subscription renewal emails"
         membership_id_label: "%{organisation} membership ID"
@@ -301,6 +377,7 @@ en:
         sections:
           organisation: "Organisation"
           features: "Features"
+          joining: "Joining and paying"
           prices: "Prices"
           groups: "Groups"
           magazine: "Magazine"
@@ -382,7 +459,6 @@ en:
           no_layout: "No layout is chosen for members' pages."
         suggestions:
           layout_signals: 'The layout %{name} doesn''t seem to include <r:content part="signals" />. Without it, people don''t see messages such as "Thanks for registering".'
-          no_signup_page: "No page is chosen for after registering, so people go straight to a login page. One telling them to check their email would help."
           layout_content: "The layout %{name} doesn't seem to include <r:content />. Without it, members' pages would be empty."
           no_way_to_pay: "There's no bank account or online payment provider, so people won't be told how to pay."
           not_https: "Your website address starts with http://. People will be typing passwords, so it should be https://."
@@ -413,9 +489,9 @@ en:
               default: "Newsletter"
               about: "Everyone who has said yes to newsletters."
             non_members:
-              name: "Non-members"
-              default: "Non-members"
-              about: "People who have registered but not joined."
+              name: "Registered"
+              default: "Registered"
+              about: "Not yet a member. People who have registered but not joined. They leave it when they join."
             past_members:
               name: "Past members"
               default: "Past members"
@@ -535,7 +611,7 @@ en:
       closed_contact: "If you have a question, email"
       thanks: "Thanks for registering with %{short_name}."
       registered_by_secretary: "Registration of %{name} was successful."
-      intro: "Registration with %{name} is free. Once registered you will be signed up to our free e-newsletter. You'll also be able to join."
+      intro: "Registration with %{name} is free. Once registered, you can become a member."
       already_registered: "If you are already registered you can"
       sign_in_here: "Sign in here"
       to_manage: "to manage your subscription or retrieve your password."
@@ -547,7 +623,79 @@ en:
       # and what members get.
       about_html: ""
     details:
+      membership: "Membership"
       subscription: "Subscription"
+    # Becoming a member, and renewing without paying on the website.
+    joining:
+      not_member: "You're registered, but you don't have a current membership."
+      become_member: "Become a member"
+      being_reviewed: "Your application is being reviewed. We'll email you when it's been decided."
+      approved: "Your application has been approved."
+      choose_and_pay: "Choose your subscription and pay"
+      ended: "Your membership ended on %{on}."
+      renew_link: "Renew your membership"
+      invoice_to_pay: "You have an invoice of %{amount} to pay. Your membership starts, or carries on, once it's paid."
+      view_invoice: "View your invoice"
+      confirm_first: "Please confirm your email address first. We've emailed you a link."
+      apply_heading: "Apply to become a member"
+      join_heading: "Become a member"
+      apply_intro: "Please check these details and tell us why you'd like to join. We'll email you when your application has been decided."
+      join_intro: "Please check these details first."
+      reason: "Why would you like to join?"
+      reason_needed: "Please tell us why you'd like to join"
+      level_needed: "Please choose one of the membership levels"
+      agree_html: "I agree to the %{link}"
+      rules: "membership rules"
+      agree_first: "Please agree to the membership rules"
+      apply_button: "Send application"
+      join_button: "Continue"
+      cancel: "Cancel"
+      applied_notice: "Thank you. Your application has been sent."
+      welcome: "Thank you. You're now a member of %{short_name}."
+      invoiced: "Thank you. We've emailed you an invoice, and you'll be a member once it's paid."
+      cannot_price: "Sorry, we couldn't do that on the website. Please contact us."
+      renew_heading: "Renew your membership for %{year}"
+      renew_intro: "%{name}, would you like to renew your membership of %{short_name} for %{year}?"
+      renew_button: "Yes, renew my membership"
+      renewed: "Thank you. Your membership is renewed until %{until}."
+      already_renewed: "Your membership for %{year} is already renewed."
+      membership: "Membership"
+    application_notice:
+      subject: "%{name} has applied to join %{short_name}"
+      intro: "%{name} has applied to become a member of %{short_name}."
+      name: "Name: %{name}"
+      email: "Email: %{email}"
+      phone: "Phone: %{phone}"
+      address: "Address: %{address}"
+      reason: "Why they'd like to join:"
+      decide: "To approve or decline the application:"
+    # The emails about joining, invoices and renewing.
+    letters:
+      dear: "Dear %{name},"
+      thanks: "Thank you,"
+      team: "The %{short_name} team."
+      approved:
+        subject: "Your %{short_name} membership application is approved"
+        intro: "Your application to join %{name} has been approved."
+        member_html: "You're now a member. Your account is at %{link}."
+        invoice_html: "Your invoice is at %{link}. You'll be a member once it's paid."
+        choose_html: "To choose your subscription and pay, please visit %{link}."
+      declined:
+        subject: "Your %{short_name} membership application"
+        intro: "Thank you for applying to join %{name}. We're sorry, but your application hasn't been accepted."
+      invoice:
+        subject: "Your %{short_name} membership invoice"
+        joining: "Thank you for joining %{name}. You'll be a member once your invoice is paid."
+        renewal: "Your %{short_name} membership has been renewed for %{year}. Please pay your invoice to keep it current."
+        link_html: "Your invoice is at %{link}."
+      renewal:
+        subject: "Please renew your %{short_name} membership for %{year}"
+        intro: "It's time to renew your %{short_name} membership for %{year}."
+        link_html: "To renew it, please visit %{link}."
+      receipt:
+        subject: "Your %{short_name} receipt"
+        intro: "Thank you. We've received your payment of %{amount}."
+        link_html: "Your receipt is at %{link}."
     subscriptions:
       heading: "Your Subscription"
       expired: "Your subscription has expired."
@@ -628,6 +776,7 @@ en:
       or: "or"
     print:
       tax_invoice: "Tax Invoice"
+      plain_invoice: "Invoice"
       renewal: "Subscription Renewal"
       telephone: "Telephone:"
       email: "Email:"
@@ -645,7 +794,7 @@ en:
       total_tax_inclusive: "%{tax_name} Inclusive Total"
       total_tax_free: "Total"
       pay_online: "Want to pay online?"
-      invoice: "Invoice %{year}-%{membership_id} Date 1/12/%{year}"
+      invoice: "Invoice %{year}-%{membership_id} Date %{date}"
       if_you_make_changes: "If you make any changes to the above amounts, please return one copy of this form to us and retain the other for your records"
     reader_form:
       forename: "First name"
@@ -662,7 +811,7 @@ en:
     newsletter_boxes:
       heading: "Email Newsletters"
       newsletter: "Receive %{short_name} newsletters via email"
-      non_members: "Receive %{group}"
+      agree: "By registering, you agree to receive our newsletter if this box is ticked. You can unsubscribe at any time."
     # Rails 2.3's wording for a form's errors (activerecord.errors.template).
     error_messages:
       header:

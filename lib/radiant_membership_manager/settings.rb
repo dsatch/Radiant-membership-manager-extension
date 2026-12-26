@@ -64,6 +64,7 @@ module RadiantMembershipManager
       features: %w[membership.features.levels? membership.features.main_group? membership.features.magazine?
                    membership.features.donations? membership.features.subscription_on_details?
                    membership.features.group_friends?],
+      joining: %w[membership.take_payments? membership.new_members_need_approval? membership.rules_path],
       prices: %w[membership.currency membership.financial_year_end membership.tax_name membership.tax_label membership.tax_number
                  membership.special_cases membership.pricing.life_member_codes membership.pricing.main_group_levy_waived_codes
                  membership.pricing.group_levies_waived_codes membership.pricing.complimentary_magazine_codes

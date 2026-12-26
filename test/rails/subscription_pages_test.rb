@@ -82,7 +82,18 @@ module RadiantMembershipManager
       refute_includes sub.order.order_lines.map(&:kind), "surcharge"
       follow_redirect!
       assert_response :success
-      assert_select "h1", /Subscription Renewal/
+      # An invoice dated the day it was made (Dean, 26 December 2026).
+      assert_select "h1", /\AInvoice\s/
+      assert_match(/Date #{Date.current.strftime('%-d/%-m/%Y')}/, response.body)
+      sub.order.update_columns(created_at: Time.zone.local(2026, 3, 4, 12))
+      settings("membership.tax_number" => "12-345-678")
+      get "/subscriptions/print", params: { id: sub.id }
+      assert_select "h1", /\ATax Invoice\s/
+      assert_match "Date 4/3/2026", response.body
+      assert_match "Want to pay online?", response.body
+      settings("membership.take_payments?" => "false")
+      get "/subscriptions/print", params: { id: sub.id }
+      assert_no_match "Want to pay online?", response.body
     end
 
     test "buying again reuses the abandoned subscription and its order" do

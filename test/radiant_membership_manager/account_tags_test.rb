@@ -45,7 +45,7 @@ class AccountTagsTest < Minitest::Test
   # The old links, but for the dashboard and account details, which are one
   # page now, and the registration form's address (Dean, 26 December 2026).
   def as_now(html)
-    html.sub(%r{<a href='/account/?'>Dashboard</a> \| }, "").sub("/membership/details/", "/account/").sub(%r{/membership/register(/?)}, '/become-a-member\1')
+    html.sub(%r{<a href='/account/?'>Dashboard</a> \| }, "").sub("/membership/details/", "/account/").sub(%r{/membership/register(/?)}, '/account/register\1')
   end
 
   # HTML treats runs of spaces and line breaks alike; the old tags had

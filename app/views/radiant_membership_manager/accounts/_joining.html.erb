@@ -1,0 +1,9 @@
+<%# On the account page, for someone who isn't a member: how to become one, or where they've got to (Joining). %>
+<% joining = RadiantMembershipManager::Joining.new(current_reader) %>
+<% open = RadiantMembershipManager::OpenToPublic.subscriptions? %>
+<% if %i[applied approved invoice].include?(joining.state) || (open && %i[apply renew].include?(joining.state)) %>
+  <div class="dashboard_module joining <%= joining.state %>">
+    <h3><%= mt "details.membership" %></h3>
+    <%= render "radiant_membership_manager/accounts/joining_state", joining: %>
+  </div>
+<% end %>

@@ -16,7 +16,9 @@ module RadiantMembershipManager
   #   setting; blank, it's the reader's own, which says to check for the
   #   activation email.
   # - New readers join the newsletter by its box on the form, which is
-  #   ticked to start with (NewsletterChoices).
+  #   ticked to start with (NewsletterChoices), once they've confirmed
+  #   their email address, when they join the Registered group too
+  #   (RegisteredGroup; Dean, 26 December 2026).
   module MemberAccounts
     protected
 
@@ -41,11 +43,11 @@ module RadiantMembershipManager
     def registered(reader)
       if may_register_others?
         reader.update!(activated_at: Time.current) # without the welcome messages, as before
+        RegisteredGroup.add(reader)
         flash[:notice] = t("radiant_membership_manager.registration.registered_by_secretary", name: reader.name)
         redirect_to RadiantMembershipManager.next_for_secretary(current_reader) || registration_path
       else
-        flash[:notice] = [t("radiant_membership_manager.registration.thanks", **RadiantMembershipManager.organisation.interpolations),
-                          @newsletter_notice].compact.join(" ")
+        flash[:notice] = t("radiant_membership_manager.registration.thanks", **RadiantMembershipManager.organisation.interpolations)
         super
       end
     end
@@ -53,16 +55,20 @@ module RadiantMembershipManager
     def registered_path = RadiantMembershipManager.organisation.after_signup_path || super
 
     # The newsletter boxes too, when the form had them: the sign-in details
-    # form doesn't, and mustn't unsubscribe anyone.
+    # form doesn't, and mustn't unsubscribe anyone. Until someone confirms
+    # their email address, their choice is only remembered.
     def apply_groups(reader)
       super
+      confirming = reader.new_record? ? confirm_registration? : !reader.newsletter_on_confirming.nil?
+      if confirming
+        reader.newsletter_on_confirming = helpers.ticked_newsletter_boxes.include?(:newsletter) if reader.new_record? || params.key?(:newsletter_boxes)
+        return
+      end
       return unless params.key?(:newsletter_boxes)
 
       form = reader.new_record? ? :registration : :account
       choices = NewsletterChoices.new(organisation: RadiantMembershipManager.organisation)
-      ids, notice = choices.update(form, reader.group_ids, helpers.ticked_newsletter_boxes)
-      reader.group_ids = ids
-      @newsletter_notice = t("radiant_membership_manager.newsletter.#{notice}") if notice
+      reader.group_ids = choices.update(form, reader.group_ids, helpers.ticked_newsletter_boxes).first
     end
   end
 end

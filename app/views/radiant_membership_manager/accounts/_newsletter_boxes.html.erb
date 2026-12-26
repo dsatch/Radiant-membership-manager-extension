@@ -1,5 +1,7 @@
 <%# On the registration and contact details forms. A form with mistakes keeps what was ticked. %>
 <% boxes = RadiantMembershipManager::NewsletterChoices.new(organisation:).boxes(@reader.new_record? ? :registration : :account, (@reader.group_ids unless @reader.new_record?)) %>
+<%# Before they've confirmed their email address, what they chose. %>
+<% boxes = boxes.map { _1.with(ticked: @reader.newsletter_on_confirming) } if @reader.persisted? && !@reader.newsletter_on_confirming.nil? %>
 <% if boxes.any? %>
   <h3><%= mt "newsletter_boxes.heading" %></h3>
   <%# So a form with every box unticked still says so; one without the boxes changes nothing. %>
@@ -9,5 +11,8 @@
       <%= check_box_tag "newsletter_boxes[]", box.key, (params.key?(:newsletter_boxes) ? ticked_newsletter_boxes.include?(box.key) : box.ticked), id: "newsletter_box_#{box.key}" %>
       <%= label_tag "newsletter_box_#{box.key}", newsletter_box_label(box) %>
     </p>
+  <% end %>
+  <% if @reader.new_record? && !current_reader %>
+    <p class="formnote"><%= mt "newsletter_boxes.agree" %></p>
   <% end %>
 <% end %>

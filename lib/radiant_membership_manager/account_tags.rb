@@ -19,7 +19,7 @@ module RadiantMembershipManager
       def self.for(account_prefix: "account")
         prefix = "/#{account_prefix.to_s.delete_prefix('/').delete_suffix('/')}"
         new(account: "#{prefix}/", login: "#{prefix}/login", logout: "#{prefix}/logout",
-            register: "/become-a-member/")
+            register: "#{prefix}/register/")
       end
     end
 

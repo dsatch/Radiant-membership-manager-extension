@@ -263,6 +263,7 @@ class OrganisationTest < Minitest::Test
             %w[magazine] + # given by the reports page
             %w[organisation] + # given by the reader and group pages: the short name
             %w[callback link reason list names author email] + # given by the Xero page: its sign-in address, a link, what Xero said
+            %w[until on reason phone email] + # given by the joining pages and emails, and the office's notice
             %w[by groups] + # given by the group friends pages: who registered a friend, the groups they were ticked for
             %w[kind members number path step] # given by the setup wizard: a group's job, the members group, a step, a page's address
     RadiantMembershipManager::LOCALE_FILES.each do |file|

@@ -34,13 +34,14 @@ module RadiantMembershipManager
     # - The member pages are the reader's (RadiantReader::ApplicationController):
     #   its signed-in reader, sign-in checks and layout setting. Registering,
     #   contact details and the account page are the reader's own, which it
-    #   adds to (MemberAccounts and the account regions), with the
-    #   registration form at /become-a-member.
+    #   adds to (MemberAccounts and the account regions).
     # - The routes go ahead of Radiant's, mounted at the root from here.
     # - Its settings and admin pages are added to the reader's admin
     #   (RadiantReader::Regions and the Readers tab).
     # - RadiantReader::Membership keeps a reader from being both a friend and
-    #   a member of a group (GroupFriends).
+    #   a member of a group (GroupFriends), or both registered and a member
+    #   (RegisteredGroup), and Reader#activate! puts people who registered
+    #   themselves in their groups.
     # - RadiantReader::Message gains the messages group admins write
     #   (GroupAdminMessage) and the unsubscribe link in newsletters, and their
     #   groups are on the account page.
@@ -62,15 +63,10 @@ module RadiantMembershipManager
       end
     end
 
-    # The registration form is at the address members know, before the
-    # reader's routes load.
-    initializer "radiant_membership_manager.registration" do
-      RadiantReader.registration_path ||= "become-a-member"
-    end
-
     # The membership admin pages are in the reader's tab, as before (Dean,
     # 21 December 2026); each is added as it's ported.
     nav "Readers" do |tab|
+      tab.add_item "Applications", "/admin/readers/applications"
       tab.add_item "Subscriptions", "/admin/subscriptions"
       tab.add_item "Orders", "/admin/orders"
       tab.add_item "Products", "/admin/products"
@@ -95,7 +91,9 @@ module RadiantMembershipManager
       unless RadiantReader::Reader < RadiantMembershipManager::ReaderMembership
         RadiantReader::Reader.include(RadiantMembershipManager::ReaderMembership)
       end
+      RadiantReader::Reader.prepend(RegisteredGroup::Confirming) unless RadiantReader::Reader < RegisteredGroup::Confirming
       RadiantReader::Membership.include(GroupFriends::Memberships) unless RadiantReader::Membership < GroupFriends::Memberships
+      RadiantReader::Membership.include(RegisteredGroup::Memberships) unless RadiantReader::Membership < RegisteredGroup::Memberships
       RadiantReader::Message.prepend(GroupAdminMessage) unless RadiantReader::Message < GroupAdminMessage
       ::Page.include(PageTags) unless ::Page < PageTags
       ::Page.prepend(PageTags::Caching) unless ::Page < PageTags::Caching
@@ -108,17 +106,16 @@ module RadiantMembershipManager
     # (Dean, 21 December 2026), with their helper; a group's levy on its
     # edit page, as before.
     ADMIN_REGIONS = [
-      # A reader's own account page: their member number, subscription and
-      # invoices, and the groups they administer.
+      # A reader's own account page: their member number, how to become a
+      # member or where they've got to, their subscription and invoices, and
+      # the groups they administer.
       [:account, :dashboard, :contact_details, "radiant_membership_manager/accounts/member_number", {}],
       [:account, :dashboard, :main, "radiant_membership_manager/accounts/subscription", { after: "radiant_reader/dashboard/contact_details" }],
+      [:account, :dashboard, :main, "radiant_membership_manager/accounts/joining", { after: "radiant_reader/dashboard/contact_details" }],
       [:account, :dashboard, :main, "radiant_membership_manager/dashboard/administered_groups", {}],
-      # Registering takes the member's phones and address too, and the
-      # newsletter boxes, which are also with the contact details.
+      # Registering has the newsletter box, which is also with the contact
+      # details.
       [:account, :new, :main, "radiant_membership_manager/accounts/registration_intro", { before: "preamble" }],
-      [:account, :new, :form, "edit_phone", { before: "edit_email" }],
-      [:account, :new, :form, "edit_mobile", { before: "edit_email" }],
-      [:account, :new, :form, "edit_address", { before: "buttons" }],
       [:account, :new, :form, "radiant_membership_manager/accounts/newsletter_boxes", { before: "buttons" }],
       [:account, :edit_profile, :profile_form, "radiant_membership_manager/accounts/newsletter_boxes", { before: "edit_shareability" }],
       # The way to join or renew, for someone turned away from a page.

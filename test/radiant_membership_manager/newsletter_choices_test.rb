@@ -59,19 +59,19 @@ class NewsletterChoicesTest < Minitest::Test
   def test_the_boxes_on_each_form
     c = choices
     box = RadiantMembershipManager::NewsletterChoices::Box
-    assert_equal [box.new(:newsletter, 211, true), box.new(:non_members, 255, true)], c.boxes(:registration), "both shown and ticked"
-    assert_equal [box.new(:newsletter, 211, false)], c.boxes(:account, [255]), "no non-members box in account settings"
-    assert_equal [box.new(:newsletter, 211, true), box.new(:non_members, 255, false)], c.boxes(:admin, [211])
-    assert_equal [], choices(ORG.merge("membership.newsletter_group_id" => nil, "membership.non_members_group_id" => nil)).boxes(:registration)
+    assert_equal [box.new(:newsletter, 211, true)], c.boxes(:registration), "ticked, and no other box"
+    assert_equal [box.new(:newsletter, 211, false)], c.boxes(:account, [255]), "unticked for someone not in the group"
+    assert_equal [box.new(:newsletter, 211, true)], c.boxes(:admin, [211])
+    assert_equal [], choices(ORG.merge("membership.newsletter_group_id" => nil)).boxes(:registration)
     assert_raises(KeyError) { c.boxes(:other) }
   end
 
   def test_saving_each_form
     c = choices
     assert_equal [[5, 255], nil], c.update(:account, [5, 211, 255], [:newsletter]).then { |ids, n| [ids - [211], n] }
-    assert_equal [[5, 255], :unsubscribed], c.update(:account, [5, 211, 255], []), "account settings leave the non-members group alone"
-    assert_equal [[211, 255], :subscribed], c.update(:registration, [], %i[newsletter non_members])
-    assert_equal [[255], nil], c.update(:registration, [], %i[non_members])
-    assert_equal [[211], nil], c.update(:admin, [211, 255], %i[newsletter]), "an admin can take a reader out of the non-members group"
+    assert_equal [[5, 255], :unsubscribed], c.update(:account, [5, 211, 255], []), "other groups are left alone"
+    assert_equal [[211], :subscribed], c.update(:registration, [], %i[newsletter])
+    assert_equal [[], nil], c.update(:registration, [], [])
+    assert_equal [[211, 255], nil], c.update(:admin, [211, 255], %i[newsletter])
   end
 end

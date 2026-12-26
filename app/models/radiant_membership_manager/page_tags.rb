@@ -76,6 +76,29 @@ module RadiantMembershipManager
     end
 
     desc %{
+      Only for use in emails. The address of the recipient's latest unpaid subscription invoice, which signs them in. Renders nothing if they have none.
+
+      *Usage:*
+      <pre><code><r:recipient:subscription_invoice_url /></code></pre>
+    }
+    tag("recipient:subscription_invoice_url") do |tag|
+      reader = tag.locals.recipient
+      unpaid = Joining.new(reader).unpaid
+      ERB::Util.html_escape(MemberLinks.url(:print_subscriptions_url, reader, id: unpaid.id)) if unpaid
+    end
+
+    desc %{
+      Only for use in emails. A link to the recipient's latest unpaid subscription invoice, which signs them in. The link says "your invoice" unless you give it other words. Renders nothing if they have none.
+
+      *Usage:*
+      <pre><code><r:recipient:subscription_invoice_link>your invoice</r:recipient:subscription_invoice_link></code></pre>
+    }
+    tag("recipient:subscription_invoice_link") do |tag|
+      url = tag.render("recipient:subscription_invoice_url")
+      membership_link(tag, url, "your invoice") if url.present?
+    end
+
+    desc %{
       A link to the current group's admin page, if it has one. Shows the address unless you give it other words.
 
       *Usage:*

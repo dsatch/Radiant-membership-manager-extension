@@ -1,0 +1,6 @@
+<% if invoices.any? %>
+  <h3><%= mt "subscriptions.invoices" %></h3>
+  <% invoices.each do |sub| %>
+    <%= link_to sub.begins_on.strftime("%Y"), membership_manager.print_subscriptions_path(id: sub.id) %>
+  <% end %>
+<% end %>

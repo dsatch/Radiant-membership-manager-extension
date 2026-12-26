@@ -110,14 +110,14 @@ module RadiantMembershipManager
       assert_equal 3, RadiantReader::Message.where(function_id: SetupEmails::FUNCTIONS).count
       refute SetupWizard.open?, "an activation email doesn't open it"
       visitor = open_session
-      visitor.get "/become-a-member"
+      visitor.get "/account/register"
       visitor.assert_response :forbidden
 
       get "#{PATH}/open"
       assert_select "#setup_ready"
       post "#{PATH}/open"
       assert SetupWizard.open?
-      visitor.get "/become-a-member"
+      visitor.get "/account/register"
       visitor.assert_response :ok
       get PATH
       assert_select "#registration_state", /open/

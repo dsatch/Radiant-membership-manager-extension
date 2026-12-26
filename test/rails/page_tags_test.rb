@@ -27,7 +27,7 @@ module RadiantMembershipManager
     end
 
     test "greeting whoever is signed in, never from the cache" do
-      assert_match %r{\A<a href='/account/login'>Login</a> or <a href='/become-a-member/'>Signup</a>\z}, on_site("<r:hello_or_login/>")
+      assert_match %r{\A<a href='/account/login'>Login</a> or <a href='/account/register/'>Signup</a>\z}, on_site("<r:hello_or_login/>")
       assert_match(/private|no-cache|no-store/, response.headers["Cache-Control"])
       assert_equal "", on_site("<r:hello_or_blank/>")
       on_site("Nothing personal")
@@ -39,7 +39,7 @@ module RadiantMembershipManager
     end
 
     test "the registration form" do
-      assert_includes show("<r:register/>"), "load('/become-a-member')"
+      assert_includes show("<r:register/>"), "load('/account/register')"
     end
 
     test "emailed links to the recipient's subscription pages" do
@@ -50,6 +50,18 @@ module RadiantMembershipManager
         assert_equal %(<a href="#{url}" class="b">Go</a>), email(%(<r:recipient:subscription_#{name}_link class="b">Go</r:recipient:subscription_#{name}_link>))
       end
       assert_match(/>renew your subscription</, email("<r:recipient:subscription_renewal_link/>"))
+    end
+
+    test "a link to the recipient's latest unpaid invoice, or nothing without one" do
+      assert_equal "[]", email("[<r:recipient:subscription_invoice_link/>]")
+      sub = Subscription.create!(reader: @bo, begins_on: Date.current, expires_on: Date.current.end_of_year)
+      order = Order.new(subscription: sub)
+      order.order_lines.build(kind: "level", particular: "Membership", amount: 50)
+      order.save!
+      link = email("<r:recipient:subscription_invoice_link/>")
+      assert_match(%r{\A<a href="[^"]*/subscriptions/print\?id=#{sub.id}&amp;reader_id=#{@bo.id}&amp;token=[^"]+">your invoice</a>\z}, link)
+      order.update!(paid_on: Date.current, payment_method: "Cheque")
+      assert_equal "", email("<r:recipient:subscription_invoice_url/>")
     end
 
     test "a recipient with no token is given one" do

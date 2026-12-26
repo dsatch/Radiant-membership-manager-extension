@@ -47,7 +47,9 @@ module RadiantMembershipManager
           when :apply_groups then @order.subscription&.apply_groups!(pricing)
           end
         end
-        flash[:notice] = "Order updated"
+        # The tick box beside the paid date.
+        emailed = !was_paid && params[:email_receipt] == "1" && @order.email_receipt
+        flash[:notice] = emailed ? t("radiant_membership_manager.admin.orders.receipt_emailed", email: @order.reader.email) : "Order updated"
         redirect_to admin_order_path(@order), status: :see_other
       end
 

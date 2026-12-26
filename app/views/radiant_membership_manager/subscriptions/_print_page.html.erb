@@ -12,7 +12,7 @@
         <% end %>
         <h2><%= letterhead[:name] %></h2>
         <h1>
-          <%= mt(@subscription.paid? ? "print.tax_invoice" : "print.renewal") %>
+          <%= mt(renewal ? "print.renewal" : (organisation.tax_number ? "print.tax_invoice" : "print.plain_invoice")) %>
           <br>
           <%= @subscription.begins_on.strftime("%B %Y") %> - <%= @subscription.expires_on.strftime("%B %Y") %>
         </h1>

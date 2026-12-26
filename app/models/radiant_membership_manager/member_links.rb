@@ -5,12 +5,15 @@ module RadiantMembershipManager
   module MemberLinks
     module_function
 
-    def url(route, reader) = at_website(Engine, route, reader_id: reader.id, token: token(reader))
+    def url(route, reader, **parts) = at_website(Engine, route, **parts, reader_id: reader.id, token: token(reader))
 
     # The reader extension's pages: choosing a new password with the token
     # in the link, and asking for another link.
     def password_url(reader) = at_website(RadiantReader::Engine, :repassword_me_url, id: reader.id, confirmation_code: token(reader))
     def password_reset_url = at_website(RadiantReader::Engine, :new_password_reset_url)
+
+    # A page of the admin, by its address below /admin.
+    def admin_url(path) = "#{::Radiant::Config['membership.website'].to_s.strip.chomp('/')}/admin/#{path}"
 
     def at_website(engine, route, **parts)
       website = URI(::Radiant::Config["membership.website"].to_s.strip)

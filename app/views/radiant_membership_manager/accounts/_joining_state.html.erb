@@ -1,0 +1,27 @@
+<% case joining.state %>
+<% when :apply %>
+  <p><%= mt "joining.not_member" %></p>
+  <p><%= link_to mt("joining.become_member"), membership_manager.join_path, class: "become_a_member" %></p>
+<% when :applied %>
+  <p><%= mt "joining.being_reviewed" %></p>
+<% when :approved %>
+  <p>
+    <%= mt "joining.approved" %>
+    <%= link_to mt("joining.choose_and_pay"), membership_manager.join_path %>
+  </p>
+<% when :renew %>
+  <p>
+    <%= mt "joining.ended", on: l(joining.renewable.expires_on, format: :long) %>
+    <%= link_to mt("joining.renew_link"), membership_manager.renew_membership_path %>
+  </p>
+<% when :invoice %>
+  <p><%= mt "joining.invoice_to_pay", amount: number_to_currency(joining.unpaid.order.amount) %></p>
+  <p>
+    <%= link_to mt("joining.view_invoice"), membership_manager.print_subscriptions_path(id: joining.unpaid.id) %>
+    <% if organisation.take_payments? && RadiantMembershipManager::OnlinePayments.available? %>
+      | <%= link_to mt("subscriptions.pay_link"), membership_manager.make_payment_order_path(joining.unpaid.order) %>
+    <% elsif organisation.bank_account %>
+      | <%= link_to mt("subscriptions.payment_info_link"), membership_manager.show_payment_info_order_path(joining.unpaid.order) %>
+    <% end %>
+  </p>
+<% end %>

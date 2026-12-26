@@ -24,6 +24,16 @@ module RadiantMembershipManager
           map.get :print_batch, on: :collection
           map.post :reapply_subscription_groups, on: :collection
         end
+        # Renewing members where the organisation takes no payments on its
+        # website (Dean, 26 December 2026).
+        map.get "subscriptions/renewals/:year", to: "renewals#show", as: :renewals, constraints: { year: /\d{4}/ }
+        map.post "subscriptions/renewals/:year/email", to: "renewals#email", as: :email_renewals, constraints: { year: /\d{4}/ }
+        map.post "subscriptions/renewals/:year/renew", to: "renewals#renew", as: :renew_everyone, constraints: { year: /\d{4}/ }
+        # Applications to join (Readers → Applications).
+        map.resources :membership_applications, only: %i[index show], path: "readers/applications" do
+          map.post :approve, on: :member
+          map.post :decline, on: :member
+        end
         # The Xero page (Readers → Xero, Dean 21 December 2026), and the
         # sign-in callback at XeroApi::CALLBACK_PATH; a sync's page is
         # /admin/readers/xero/:id.

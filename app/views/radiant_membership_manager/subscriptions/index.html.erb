@@ -1,4 +1,11 @@
 <h2><%= mt "subscriptions.heading" %></h2>
 <%= flash[:error] %>
-<%= render "radiant_membership_manager/subscriptions/status", subscription: @subscription, options: @page[:options],
-                                                             invoices: @page[:invoices] %>
+<% if organisation.take_payments? %>
+  <%= render "radiant_membership_manager/subscriptions/status", subscription: @subscription, options: @page[:options],
+                                                               invoices: @page[:invoices] %>
+<% else %>
+  <% active = RadiantMembershipManager::Subscription.active_subscription_for(current_reader) %>
+  <%= render "radiant_membership_manager/subscriptions/subscription", subscription: active if active %>
+  <%= render "radiant_membership_manager/accounts/joining_state", joining: RadiantMembershipManager::Joining.new(current_reader) %>
+  <%= render "radiant_membership_manager/subscriptions/invoices", invoices: @page[:invoices] %>
+<% end %>

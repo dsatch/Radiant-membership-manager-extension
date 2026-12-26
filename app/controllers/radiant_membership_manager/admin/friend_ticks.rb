@@ -1,9 +1,17 @@
 module RadiantMembershipManager
   module Admin
-    # On a reader's admin page, says so when a friends group was ticked for
+    # Puts someone an administrator has added in the Registered group,
+    # unless they've ticked a members' group for them (RegisteredGroup). And
+    # on a reader's admin page, says so when a friends group was ticked for
     # someone who can't be a friend of that group (GroupFriends).
     module FriendTicks
-      def create = super.tap { note_refused_friends }
+      def create
+        super.tap do
+          note_refused_friends
+          RegisteredGroup.add(model) if model&.persisted? && response.redirect?
+        end
+      end
+
       def update = super.tap { note_refused_friends }
 
       private

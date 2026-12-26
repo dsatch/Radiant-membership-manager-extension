@@ -10,10 +10,10 @@ module RadiantMembershipManager
     teardown { settings("reader.allow_registration?" => true) }
 
     def assert_closed
-      get "/become-a-member"
+      get "/account/register"
       assert_response :forbidden
       assert_select "h2", "Registration isn't open yet"
-      assert_select "form[action='/become-a-member']", 0
+      assert_select "form[action='/account/register']", 0
       assert_no_difference(-> { RadiantReader::Reader.count }) { register }
       assert_response :forbidden
     end
@@ -31,7 +31,7 @@ module RadiantMembershipManager
       RadiantReader::Message.where(function_id: "activation").destroy_all
       assert_closed
       RadiantReader::Message.create!(subject: "Activate", body: "Go", function_id: "activation")
-      get "/become-a-member"
+      get "/account/register"
       assert_response :ok
       Radiant::Config.find_by!(key: "membership.website").destroy!
       Radiant::Config.initialize_cache
@@ -43,7 +43,7 @@ module RadiantMembershipManager
       secretary = RadiantReader::Reader.find_by!(email: "ann@example.nz")
       secretary.groups << RadiantReader::Group.find(RadiantMembershipManager.organisation.secretary_group_id)
       sign_in
-      get "/become-a-member"
+      get "/account/register"
       assert_response :ok
       assert_difference(-> { RadiantReader::Reader.count }) { register }
     end

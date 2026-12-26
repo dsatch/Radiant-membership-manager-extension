@@ -1,0 +1,52 @@
+<% at = ->(key, **opts) { t("radiant_membership_manager.admin.applications.#{key}", **opts) } %>
+<% reader = @application.reader %>
+<h1><%= at["one_heading", name: reader.name] %></h1>
+<table id="application">
+  <% { "name" => link_to(reader.name, edit_admin_reader_path(reader)), "email" => reader.email, "phone" => [reader.phone, reader.mobile].compact_blank.join(", "),
+       "address" => (simple_format(h(reader.postal_address.to_s)) if reader.postal_address?), "applied" => l(@application.created_at.to_date, format: :long),
+       "reason" => simple_format(h(@application.reason)) }.each do |label, value| %>
+    <% next if value.blank? %>
+    <tr><th style="text-align: left; vertical-align: top; padding-right: 1em"><%= at[label] %></th><td><%= value %></td></tr>
+  <% end %>
+</table>
+<% if @application.pending? %>
+  <%= form_tag approve_admin_membership_application_path(@application), id: "approve_application" do %>
+    <h2><%= at["approve_heading"] %></h2>
+    <% if organisation.take_payments? %>
+      <p><%= at["approve_payments_on"] %></p>
+    <% else %>
+      <% levels = pricing.levels.multiple_levels? ? pricing.levels.offered_levels : [] %>
+      <% chosen = params[:level].presence || @application.level || levels.first&.key %>
+      <p><%= at["approve_payments_off"] %></p>
+      <% if levels.any? %>
+        <p>
+          <%= label_tag :level, at["level"] %>
+          <%= select_tag :level, options_for_select(levels.map { |level| [level.name, level.key, { data: { price: price(level.key)&.to_s("F") } }] }, chosen),
+                         onchange: "this.form.amount.value = this.selectedOptions[0].dataset.price || ''" %>
+        </p>
+      <% end %>
+      <p>
+        <%= label_tag :amount, at["amount"] %>
+        <%= text_field_tag :amount, params[:amount] || (number_with_precision(price(chosen), precision: 2) if price(chosen)), size: 8 %>
+        <%= at["amount_note"] %>
+        <% if (to = runs_to(chosen)) %><%= at["runs_to", on: l(to, format: :long)] %><% end %>
+      </p>
+    <% end %>
+    <p class="buttons"><%= submit_tag at["approve"], class: "button" %></p>
+  <% end %>
+  <%= form_tag decline_admin_membership_application_path(@application), id: "decline_application" do %>
+    <h2><%= at["decline_heading"] %></h2>
+    <p>
+      <%= label_tag :decline_reason, at["decline_reason"] %>
+      <br>
+      <%= text_area_tag :decline_reason, nil, rows: 4, cols: 60 %>
+    </p>
+    <p class="buttons"><%= submit_tag at["decline"], class: "button" %></p>
+  <% end %>
+<% else %>
+  <p id="decision">
+    <%= at[@application.approved? ? "approved_by" : "declined_by", name: @application.decided_by&.name || at["someone"], on: l(@application.decided_at.to_date, format: :long)] %>
+  </p>
+  <%= simple_format h(@application.decline_reason) if @application.decline_reason.present? %>
+<% end %>
+<p><%= link_to at["back"], admin_membership_applications_path %></p>

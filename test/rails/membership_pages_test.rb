@@ -23,8 +23,8 @@ module RadiantMembershipManager
     def update(fields, **others) = put("/directory/readers/#{@ann.id}", params: { reader: fields }.merge(others))
 
     test "the old addresses, and the reader's own, go to the one form or page, keeping any message" do
-      { "/membership/register" => "/become-a-member", "/account/register" => "/become-a-member",
-        "/directory/readers/new" => "/become-a-member", "/membership/details" => "/account",
+      { "/membership/register" => "/account/register", "/become-a-member" => "/account/register",
+        "/directory/readers/new" => "/account/register", "/membership/details" => "/account",
         "/membership/details/" => "/account", "/membership/update" => "/account/edit_profile" }.each do |old, page|
         get old
         assert_response :found, old
@@ -40,21 +40,21 @@ module RadiantMembershipManager
       settings("reader.allow_registration?" => true)
       get "/account/login"
       links = css_select("a").select { _1.text.match?(/regist/i) }.map { URI(_1["href"]).path }.uniq
-      assert_equal ["/become-a-member"], links
+      assert_equal ["/account/register"], links
     end
 
     test "the registration form" do
       each_site do |site|
-        get "/become-a-member"
+        get "/account/register"
         assert_response :ok
-        assert_select "form[action='/become-a-member']", 1
-        %w[forename surname phone mobile password password_confirmation post_line1 post_line2 post_city post_province
-           postcode].each { |field| assert_select "form input[name='reader[#{field}]']", 1, field }
-        assert_select "select[name='reader[post_country]']", 1
+        assert_select "form[action='/account/register']", 1
+        %w[forename surname password password_confirmation].each { |field| assert_select "form input[name='reader[#{field}]']", 1, field }
+        # Phones and an address are asked for on joining (Dean, 26 December 2026).
+        %w[phone mobile post_line1 postcode].each { |field| assert_select "form [name='reader[#{field}]']", 0, field }
         assert_select "#newsletter_box_newsletter[checked]", 1, site
-        assert_select "#newsletter_box_non_members[checked]", 1, site
+        assert_select "input[type=checkbox][name='newsletter_boxes[]']", 1, site
+        assert_match "By registering, you agree to receive our newsletter if this box is ticked. You can unsubscribe at any time.", response.body
         assert_select ".floatbox", site == :nzffa ? 1 : 0
-        assert_select "label.required[for=reader_postcode]", site == :nzffa ? 1 : 0
         assert_match "we will send a confirmation email", response.body
       end
     end
@@ -62,24 +62,24 @@ module RadiantMembershipManager
     test "the printable form, where there is one" do
       { "/files/subscription-form.pdf" => 1, nil => 0 }.each do |path, count|
         settings("membership.subscription_form_path" => path)
-        get "/become-a-member"
+        get "/account/register"
         assert_select "a[href='/files/subscription-form.pdf']", count
       end
     end
 
     test "the registration form with mistakes keeps what was typed and ticked" do
-      # An address is needed only with a magazine (Dean, 24 December 2026).
-      { stnz: :surname, nzffa: :postcode }.each do |site, missing|
-        site == :stnz ? like_stnz : like_nzffa
-        assert_no_difference(-> { RadiantReader::Reader.count }) { register({ missing => "" }, newsletter_boxes: ["", "newsletter"]) }
-        assert_response :ok
-        assert_select "p.has_error"
-        assert_select "span.error-with-field > input#reader_#{missing}", 1
-        assert_select "input[name='#{session[:email_field]}'][value='sam@example.nz']", 1
-        assert_select "#newsletter_box_newsletter[checked]", 1
-        assert_select "#newsletter_box_non_members[checked]", 0
-        register({ post_line1: "", post_city: "", postcode: "" }, email: "#{site}@example.nz")
-        assert_equal site == :stnz, response.redirect?, site
+      each_site do |site|
+        { [""] => 0, ["", "newsletter"] => 1 }.each do |boxes, ticked|
+          assert_no_difference(-> { RadiantReader::Reader.count }) { register({ surname: "" }, newsletter_boxes: boxes) }
+          assert_response :ok
+          assert_select "p.has_error"
+          assert_select "span.error-with-field > input#reader_surname", 1
+          assert_select "input[name='#{session[:email_field]}'][value='sam@example.nz']", 1
+          assert_select "#newsletter_box_newsletter[checked]", ticked
+        end
+        # No address is asked for, even with a magazine.
+        register({}, email: "#{site}@example.nz")
+        assert_response :redirect, site
         reset!
       end
     end
@@ -87,25 +87,63 @@ module RadiantMembershipManager
     test "registering: the reader, their newsletters and the activation email, whatever the reader's own setting" do
       settings("reader.require_confirmation?" => false)
       register(newsletter_boxes: ["", "newsletter"])
-      assert_redirected_to "#{ACCOUNT}/reader_activation"
-      assert_equal "Thanks for registering with STNZ. Subscribed to newsletter.", flash[:notice]
-      assert_equal [@newsletter.id], sam.group_ids
+      assert_redirected_to ACCOUNT
+      assert_equal "Thanks for registering with STNZ.", flash[:notice]
+      assert_empty sam.group_ids, "none until they confirm their address"
       refute sam.activated?
       assert_equal ["sam@example.nz"], ActionMailer::Base.deliveries.map(&:to).flatten
       assert sam.membership_id
       assert sam.clear_password.blank?
       follow_redirect!
-      assert_match "Now please check your email", response.body
+      assert_select ".confirm_address h3", "Check your email to confirm your address"
+      assert_select ".joining", 0
     end
 
-    test "registering goes to the after-signup page when it's set, with every box ticked or none" do
+    test "confirming the address puts them in the Registered group, and the newsletter if they left it ticked" do
+      { "yes@example.nz" => [["", "newsletter"], [@newsletter.id, @non_members.id]], "no@example.nz" => [[""], [@non_members.id]] }.each do |email, (boxes, groups)|
+        register(email:, newsletter_boxes: boxes)
+        reader = RadiantReader::Reader.find_by!(email:)
+        get "/account/activate/#{reader.id}/#{reader.perishable_token}"
+        assert_equal groups.sort, reader.reload.group_ids.sort, email
+        assert reader.activated?
+        assert_nil reader.newsletter_on_confirming
+        reset!
+      end
+    end
+
+    test "changing the newsletter box before confirming changes what they chose" do
+      register(newsletter_boxes: ["", "newsletter"])
+      get "/account/edit_profile"
+      assert_select "#newsletter_box_newsletter[checked]", 1
+      put "/directory/readers/#{sam.id}", params: { reader: { forename: "Sam" }, newsletter_boxes: [""] }
+      assert_empty sam.group_ids
+      sam.activate!
+      assert_equal [@non_members.id], sam.group_ids
+    end
+
+    test "confirming changes nothing for someone an administrator added, or was here before" do
+      @ann.update_columns(activated_at: nil)
+      @ann.reload.activate!
+      assert_empty @ann.reload.group_ids
+    end
+
+    test "someone put in the members group, or one below it, leaves the Registered group" do
+      stnz_pricing
+      @ann.groups << @non_members
+      @ann.groups << @fft
+      assert_equal [@fft.id], @ann.reload.group_ids
+      @ann.groups << @non_members
+      assert_equal [@fft.id], @ann.reload.group_ids
+    end
+
+    test "registering goes to the after-signup page when it's set, with the box ticked or not" do
       settings("membership.after_signup_path" => "/join/registered")
-      register(newsletter_boxes: ["", "newsletter", "non_members"])
+      register(newsletter_boxes: ["", "newsletter"])
       assert_redirected_to "/join/registered"
-      assert_equal [@newsletter.id, @non_members.id].sort, sam.group_ids.sort
+      assert_equal true, sam.newsletter_on_confirming
       reset!
       register(email: "none@example.nz", newsletter_boxes: [""])
-      assert_empty RadiantReader::Reader.find_by!(email: "none@example.nz").group_ids
+      assert_equal false, RadiantReader::Reader.find_by!(email: "none@example.nz").newsletter_on_confirming
     end
 
     test "only the form's own fields are saved" do
@@ -122,9 +160,9 @@ module RadiantMembershipManager
 
     test "someone signed in goes to their account instead" do
       sign_in
-      get "/become-a-member"
+      get "/account/register"
       assert_redirected_to ACCOUNT
-      post "/become-a-member", params: { reader: { forename: "Sam" } }
+      post "/account/register", params: { reader: { forename: "Sam" } }
       assert_redirected_to ACCOUNT
       assert_nil RadiantReader::Reader.find_by(forename: "Sam")
     end
@@ -133,14 +171,14 @@ module RadiantMembershipManager
       make_secretary
       sign_in
       ActionMailer::Base.deliveries.clear
-      get "/become-a-member"
+      get "/account/register"
       assert_match "registers someone else", response.body
       assert_no_match "we will send a confirmation email", response.body
       register(newsletter_boxes: ["", "newsletter"])
-      assert_redirected_to "/become-a-member"
+      assert_redirected_to "/account/register"
       assert_equal "Registration of Sam Tane was successful.", flash[:notice]
       assert sam.activated?
-      assert_equal [@newsletter.id], sam.group_ids
+      assert_equal [@newsletter.id, @non_members.id].sort, sam.group_ids.sort
       assert_empty ActionMailer::Base.deliveries
       get "/account"
       assert_select ".contact_details dd", "ann@example.nz"
@@ -157,7 +195,10 @@ module RadiantMembershipManager
     end
 
     test "the account page: details, member number, subscription and invoices" do
+      nzffa_pricing
       @ann.update!(membership_id: 4321, notes: "Office only")
+      year = Date.current.year
+      paid_subscription(begins_on: Date.new(year, 1, 1), expires_on: Date.new(year, 12, 31), paid_on: Date.current, level: "0-10", main_group: @northland.id)
       each_site do |site|
         { "true" => 1, "false" => 0 }.each do |shown, count|
           settings("membership.features.subscription_on_details?" => shown)
@@ -169,7 +210,8 @@ module RadiantMembershipManager
           assert_select ".contact_details dd", "4321"
           assert_select ".contact_details a[href$='/account/edit_profile']", "Update your contact details"
           assert_select ".subscription h3", { text: "Subscription", count: }, site
-          assert_select ".subscription a[href='/subscriptions/new']", count
+          assert_select ".subscription a[href='/subscriptions/modify']", count
+          assert_select ".joining", 0
           assert_no_match "Office only", response.body
         end
       end
@@ -236,10 +278,10 @@ module RadiantMembershipManager
     end
 
     test "asked for by script, the form comes without the layout" do
-      get "/become-a-member", xhr: true
+      get "/account/register", xhr: true
       assert_select "#page", 0
-      assert_select "form[action='/become-a-member']", 1
-      get "/become-a-member"
+      assert_select "form[action='/account/register']", 1
+      get "/account/register"
       assert_select "#page", 1
     end
   end
