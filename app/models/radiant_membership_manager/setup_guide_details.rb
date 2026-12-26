@@ -9,7 +9,7 @@ module RadiantMembershipManager
   class SetupGuideDetails
     QUESTIONS = { "newsletter" => "touch", "magazine" => "touch", "tiers" => "touch", "paying" => "paying", "tax" => "paying", "xero" => "paying",
                   "donations" => "paying", "layout" => "looks", "emails" => "looks" }.freeze
-    FIELDS = { "newsletter" => %w[has_newsletter newsletter_name has_registered],
+    FIELDS = { "newsletter" => %w[has_newsletter newsletter_name],
                "magazine" => %w[has_magazine magazine_name magazine_pricing magazine_price magazine_code magazine_alone],
                "paying" => %w[pay_by bank_account payment_provider surcharge_percent surcharge_code],
                "tax" => %w[taxed tax_name tax_number currency], "xero" => %w[financial_year_end xero_since],
@@ -42,7 +42,6 @@ module RadiantMembershipManager
       yes_no = ->(on) { on ? "yes" : ("no" if settled) }
       bank, card = config("membership.bank_account").present?, config("membership.payment_provider").present?
       { "has_newsletter" => yes_no[set_group("newsletter")], "newsletter_name" => set_group("newsletter")&.name || SetupGroups.st("groups.kinds.newsletter.default"),
-        "has_registered" => yes_no[set_group("non_members")],
         "has_magazine" => yes_no[organisation.magazine?], "magazine_name" => (organisation.magazine? ? setting("magazine.name") : ""),
         "magazine_pricing" => setting("magazine.member_pricing").presence || "flat", "magazine_price" => setting("magazine.member_price"),
         "magazine_code" => setting("magazine.member_account_code"), "magazine_alone" => (setting("magazine.without_membership?") == "true" ? "yes" : "no"), "tiers" => [],
@@ -133,11 +132,21 @@ module RadiantMembershipManager
     # What every member pays for the magazine, for the price beside the page.
     def example = ([@guide["magazine_name"], price(@guide["magazine_price"])] if magazine? && flat?)
 
-    # The groups for newsletters and for people who've only registered.
-    def jobs = [job("newsletter", "has_newsletter", @guide["newsletter_name"]), job("non_members", "has_registered", set_group("non_members")&.name || SetupGroups.st("groups.kinds.non_members.default"))].compact
+    # The groups for newsletters and for people who've only registered. Every
+    # site has the second (Dean, 27 December 2026): made later, it would be
+    # missing everyone who had registered by then.
+    def jobs = [(job("newsletter", @guide["newsletter_name"]) if newsletter?), job("non_members", registered_name)].compact
+    def newsletter? = @guide["has_newsletter"] == "yes"
+
+    # The Registered group's name, or another where that's taken.
+    def registered_name
+      there = set_group("non_members") and return there.name
+      names = [SetupGroups.st("groups.kinds.non_members.default"), gt("check.jobs.non_members")]
+      names.find { |name| !(newsletter? && name.casecmp?(@guide["newsletter_name"].to_s)) && to_be_made.none? { _1.casecmp?(name) } && !taken?(named(name), "non_members") } || names.last
+    end
 
     # Those that would be left without their job.
-    def jobs_ended = { "newsletter" => "has_newsletter", "non_members" => "has_registered" }.select { |_, answer| @guide[answer] == "no" }.keys.filter_map { |kind| set_group(kind)&.then { [kind, _1] } }
+    def jobs_ended = @guide["has_newsletter"] == "no" ? [set_group("newsletter")&.then { ["newsletter", _1] }].compact : []
 
     # The settings that would change, but for the ids of groups to be made.
     def settings
@@ -203,9 +212,7 @@ module RadiantMembershipManager
     # nowhere, but some settings must have one.
     def code(answer) = @guide.asks_codes? ? @guide[answer].to_s : @guide[answer].presence || SetupGuide::NO_CODE
 
-    def job(kind, answer, name)
-      return unless @guide[answer] == "yes"
-
+    def job(kind, name)
       group = set_group(kind)
       Job.new(kind:, group:, name: name.to_s, there: (named(name) unless group))
     end
@@ -239,10 +246,9 @@ module RadiantMembershipManager
       new.merge(tax_name: @guide["tax_name"], tax_number: @guide["tax_number"], tax_label: label || setting("tax_label"))
     end
 
-    # Both questions, and the newsletter's name, which can't be one that
-    # does something else.
+    # The newsletter group's name can't be one that does something else.
     def newsletter_problems
-      return [gt("problems.answer_all")] unless [@guide["has_newsletter"], @guide["has_registered"]].all? { %w[yes no].include?(_1) }
+      return [gt("problems.choose")] unless %w[yes no].include?(@guide["has_newsletter"])
 
       jobs.flat_map { |job| job_problems(job) }
     end
@@ -254,8 +260,14 @@ module RadiantMembershipManager
       return [gt("problems.group_twice", name: job.name)] if to_be_made.any? { _1.casecmp?(job.name) } || jobs.count { _1.name.casecmp?(job.name) } > 1
       return [] if other.nil? || other == job.group
 
-      taken = job.group || SetupGroups::KINDS.any? { |kind| kind != job.kind && set_group(kind) == other } || [other.id, *other.ancestor_ids].include?(organisation.members_group_id)
-      taken ? [gt("problems.job_taken", name: job.name)] : []
+      job.group || taken?(other, job.kind) ? [gt("problems.job_taken", name: job.name)] : []
+    end
+
+    # Whether a group has another job, or is among the members' groups.
+    def taken?(group, kind)
+      return false unless group
+
+      SetupGroups::KINDS.any? { |other| other != kind && set_group(other) == group } || [group.id, *group.ancestor_ids].include?(organisation.members_group_id)
     end
 
     def to_be_made

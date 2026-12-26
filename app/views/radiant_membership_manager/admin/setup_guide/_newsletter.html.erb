@@ -1,3 +1,3 @@
-<%= guide_yes_no "has_newsletter", @guide["has_newsletter"], gt("details.has_newsletter"), first: true %>
+<%= guide_choices "has_newsletter", %w[yes no] %>
 <div class="field when_newsletter"><%= guide_box "newsletter_name" %></div>
-<%= guide_yes_no "has_registered", @guide["has_registered"], gt("details.has_registered") %>
+<p class="note more" id="guide_registered"><%= gt "details.registered", name: @guide.details.registered_name %></p>

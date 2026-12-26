@@ -90,6 +90,14 @@ module RadiantMembershipManager
     def next_to_do = questions.find { problems(_1).any? } || "check"
     def reached?(question) = questions.include?(question) && questions.index(question) <= questions.index(next_to_do)
 
+    # The parts that can be gone to, as [part, its first question, whether
+    # it's done]. The check isn't one.
+    def parts
+      questions.group_by { SetupGuide.part(_1) }.except("check").filter_map do |part, inside|
+        [part, inside.first, inside.all? { reached?(_1) && problems(_1).empty? }] if reached?(inside.first)
+      end
+    end
+
     # Where the site has groups, the list of them is where each kind's
     # questions start and end.
     def after(question)

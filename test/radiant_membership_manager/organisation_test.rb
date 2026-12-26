@@ -253,7 +253,7 @@ class OrganisationTest < Minitest::Test
   # Every %{...} in the text is a value the organisation provides.
   def test_text_only_uses_known_values
     known = org.interpolations.keys.map(&:to_s) +
-            %w[fund_name fund_name_in_sentence fund_name_lowercase amount date phone fax] + # given by DonationReceipt
+            %w[url fund_name fund_name_in_sentence fund_name_lowercase amount date phone fax] + # given by DonationReceipt
             %w[name login signup] + # given by AccountTags
             %w[membership_id order_id address quantity] + # given by ProductsNotice
             %w[group count model] + # given by the member pages: a newsletter box's group, a form's errors

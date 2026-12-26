@@ -89,7 +89,7 @@ module RadiantMembershipManager
 
       post "#{PATH}/create"
       assert_redirected_to "/admin/readers/setup"
-      assert_equal "Done: 4 membership levels and charges and 4 groups made, and your settings saved. The steps below show what's left to do.", flash[:notice]
+      assert_equal "Done: 4 membership levels and charges and 5 groups made, and your settings saved. The steps below show what's left to do.", flash[:notice]
       assert_equal ["Example Growers", "Growers", "PO Box 1\nTown", "office@growers.example.org", "office@growers.example.org"],
                    %w[name short_name postal_address sender_email back_office_emails].map { setting("membership.#{_1}") }
       assert_equal [true, true, true], %w[take_payments? new_members_need_approval? features.levels?].map { setting("membership.#{_1}") }

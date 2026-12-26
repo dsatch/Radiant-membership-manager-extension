@@ -390,6 +390,7 @@ en:
         begin: "Start the guided setup"
         carry_on: "Carry on with the guided setup"
         about: "Answer a question at a time, and your levels, groups, pages and settings are made for you at the end. Then use the steps below to send yourself a test email, choose secretaries and open registration."
+        go_to: "Go to a part to change it:"
         start_again: "Forget my answers and start again"
         start_again_confirm: "Forget every answer in the guided setup? Nothing already made is changed."
         parts_label: "Parts of the setup"
@@ -423,7 +424,7 @@ en:
           about: "A few things about your %{many}"
           another: "Do you have another kind of group?"
           pages: "Publish the new pages now?"
-          newsletter: "Who will you write to?"
+          newsletter: "Do you send email newsletters?"
           magazine: "Do you publish a magazine?"
           tiers: "Where do you post %{magazine}?"
           paying: "How do people pay you?"
@@ -446,7 +447,7 @@ en:
           cards: "A group can have a home page, for its news and officers."
           another: "As well as %{many}, such as interest groups that anyone can join."
           pages: "Each has a title and a line or two, for you to finish."
-          newsletter: "Everyone who registers can be emailed about their account. These are for your news."
+          newsletter: "These go to people's email addresses, not by post."
           magazine: "People choose it on the subscription form."
           tiers: "Each area has its own price a year for one copy."
           tiers_alone: "Members all pay the same. These prices, a year for one copy, are for people who get it without joining."
@@ -498,7 +499,7 @@ en:
             note: "For more than one, such as Chapters"
           newsletter_name:
             label: "What's the group called?"
-            note: "People see this name beside the box they tick to get your news"
+            note: "The people who get your email newsletters are kept in it"
           magazine_name:
             label: "What's it called?"
           magazine_price:
@@ -606,9 +607,11 @@ en:
             "no":
               label: "No"
           has_newsletter:
-            "yes": "People tick a box to get it when they register, and can stop at any time"
-          has_registered:
-            "yes": "They're kept in a group called Registered until they join"
+            "yes":
+              label: "Yes"
+              note: "People choose to get them by email when they register, and can stop at any time"
+            "no":
+              label: "No"
           has_magazine:
             "yes":
               label: "Yes"
@@ -641,9 +644,27 @@ en:
               label: "Yes"
             "no":
               label: "No"
+        connections:
+          heading: "Would you like to take cards, or use Xero?"
+          about: "Both are optional and need someone who looks after your website. You can finish the setup now and come back once they're ready."
+          not_yet: "(not set up)"
+          card: "Take card payments on the website"
+          card_ready: "(installed: %{names})"
+          card_steps:
+            website: "Go back to How people join and choose for people to pay on the website. Cards can't be used for invoices you send yourself."
+            account: "Open a merchant account with a card payment company that has an extension for Radiant, such as Windcave. They give you a username and a key."
+            extension: "Ask whoever looks after your website to install that company's extension."
+            keys: "Ask them to put the username and key in the site's credentials. Don't type them here or send them by ordinary email."
+            choose: "Come back to this page and choose Card. It's offered once the extension is installed."
+          xero: "Send invoices to your accounts in Xero"
+          xero_ready: "(its keys are in place)"
+          xero_steps:
+            app: "Ask whoever looks after your website to create an app at developer.xero.com, with this as its redirect URI: %{url}"
+            keys: "They put the app's client id and secret in the site's credentials."
+            sign_in: "Go to Readers → Xero and sign in to Xero, as someone who can use your organisation's accounts."
+            codes: "Come back to the setup. It then asks for the account code for each thing people pay for, and your financial year."
         details:
-          has_newsletter: "Do you send newsletters?"
-          has_registered: "Do you want to write to people who've registered but haven't joined?"
+          registered: "People who register but haven't joined yet are kept in a group called %{name}, so you can email them as well."
           magazine_pricing: "How do members get it?"
           magazine_alone: "Can people get it without joining?"
           area: "Delivery area"
@@ -775,7 +796,7 @@ en:
             levy: "yearly levy"
             code: "Xero account code"
           sharing: "%{name} will share its home page with %{other}, so they share officers and group admins too."
-          newsletter: "Who you'll write to"
+          newsletter: "Who you'll email"
           magazine: "Magazine"
           tiers: "Where the magazine is posted"
           paying: "How people pay you"
@@ -785,7 +806,7 @@ en:
           layout: "Layout"
           emails: "New emails"
           jobs:
-            newsletter: "Newsletters"
+            newsletter: "Email newsletters"
             non_members: "Registered but not joined"
           job_new: "%{what}: a new group called %{name}"
           job_used: "%{what}: the group you have called %{name}"

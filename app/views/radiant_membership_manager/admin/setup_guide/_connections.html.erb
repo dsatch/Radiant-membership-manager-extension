@@ -1,0 +1,21 @@
+<%# How to have cards and Xero set up, which is done outside the setup. %>
+<% api = RadiantMembershipManager::XeroApi %>
+<% details = @guide.details %>
+<div class="more" id="guide_connections">
+  <h2><%= gt "connections.heading" %></h2>
+  <p class="note"><%= gt "connections.about" %></p>
+  <details id="guide_connect_card">
+    <summary><%= gt "connections.card" %> <span class="note"><%= gt(details.providers.any? ? "connections.card_ready" : "connections.not_yet", names: details.providers.map(&:first).to_sentence) %></span></summary>
+    <ol>
+      <% unless details.website? %><li><%= gt "connections.card_steps.website" %></li><% end %>
+      <% %w[account extension keys choose].each do |step| %><li><%= gt "connections.card_steps.#{step}" %></li><% end %>
+    </ol>
+  </details>
+  <details id="guide_connect_xero">
+    <summary><%= gt "connections.xero" %> <span class="note"><%= gt(api.configured? ? "connections.xero_ready" : "connections.not_yet") %></span></summary>
+    <ol>
+      <li><%= gt "connections.xero_steps.app", url: "#{request.base_url}#{api::CALLBACK_PATH}" %></li>
+      <% %w[keys sign_in codes].each do |step| %><li><%= gt "connections.xero_steps.#{step}" %></li><% end %>
+    </ol>
+  </details>
+</div>

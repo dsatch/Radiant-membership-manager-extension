@@ -433,7 +433,7 @@ Open **Readers → Setup**, first in the menu. It takes you through eight steps,
 - **How people join**: whether membership is free, paid for on the website or paid by an invoice you send, whether someone approves each person, and your page of rules
 - **Membership levels**: one kind or several, their names and prices, and anything extra that's added to every membership each year
 - **Groups**: what you call them (branches, regions, teams, interest groups or your own word), how many, their names, and each one's home page. You can have more than one kind
-- **Keeping in touch**: newsletters, people who've registered but haven't joined, and your magazine
+- **Keeping in touch**: email newsletters, and your magazine
 - **Getting paid**: bank transfer or card, tax, what Xero needs, and donations
 - **How it looks**: the layout of members' pages, and the emails people get
 
@@ -471,17 +471,35 @@ New pages are drafts, which members can't see, unless you choose to publish them
 
 **Officers.** Choose which ones your groups have, such as secretary and president. Tick **Something else** to type your own, one to a line. They're named on a group's home page, so each group with officers needs one. You choose the people later, once they've joined and are in the group. A group for secretaries is made only if your groups have them.
 
-**Newsletters.** Say yes and people see a box to tick for them when they register. The setup makes the group they go into, or uses one you have if you type its name. It also asks whether you want to write to people who've registered but haven't joined. If you do, they're kept in a group called Registered until they join.
+**Email newsletters.** These go to people's email addresses, not by post. Say yes and people see a box to tick for them when they register. The setup makes the group they go into, or uses one you have if you type its name.
+
+**People who've registered but haven't joined** are always kept in a group of their own, called Registered, until they join. You can write to them from **Readers → Messages**, and nothing is sent to them unless you do. Not all of them have asked for newsletters. To send only to those who have, use **Selected groups who are subscribed to newsletter**.
 
 **The magazine** is asked about when people pay on the website, as they choose it on the subscription form. Members can all pay one price, pay by where it's posted, or choose whether to have it. You then list the areas you post it to. An area has a price if members pay by area, or if people can get the magazine without joining.
 
 **Getting paid** has fewer questions if you send your own invoices: your bank account, and tax. Paying by card appears only if the website has an extension for a card payment company. Check the law where you are before adding a surcharge. Account codes, your financial year and the date to send invoices from are asked for only once Xero is connected.
 
+**Taking cards.** To take card payments on the website:
+
+1. Choose for people to pay on the website, under **How people join**. Cards can't be used for invoices you send yourself.
+2. Open a merchant account with a card payment company that has an extension for Radiant, such as Windcave. They give you a username and a key.
+3. Whoever looks after your website installs that company's extension, and puts the username and key in the site's credentials. Don't type them in Radiant or send them by ordinary email.
+4. Go back to **Getting paid** and choose **Card**.
+
+**Connecting Xero.** Invoices then go to your accounts by themselves:
+
+1. Whoever looks after your website creates an app at developer.xero.com. The **Getting paid** page shows the redirect URI it needs.
+2. They put the app's client id and secret in the site's credentials.
+3. Go to **Readers → Xero** and sign in to Xero, as someone who can use your organisation's accounts.
+4. Go back to the guided setup. It asks for the account code for each thing people pay for, and your financial year.
+
+You can finish the setup without either and add them later.
+
 **Emails.** The activation, password and welcome emails are written for you, with your organisation's name in them. Change them if you like, but keep the link in the first two. Clear the welcome email's subject and message if you don't want one. An email you have already is shown with a link, and you change it under **Readers → Messages**.
 
 Nothing is made until the end. **Check and create** lists everything first, with a Change link beside each part. **Go ahead** then makes your levels, groups, pages and emails, and saves the settings, all together.
 
-**Coming back to it.** Open it again to change what you have, or to add to it:
+**Coming back to it.** Open it again to change what you have, or to add to it. The Setup page has a button for each part you've reached, with a tick if it's finished, so you needn't start from the beginning. Choose **Check and create** at the side when you've made your changes.
 
 - **Groups** lists each kind of group you have. **Change** opens its groups' names, descriptions, home pages and levies, and lets you add more. **Add another kind of group** adds a new kind.
 - **Membership levels** shows each level's name, who it's for and its price. Make the number bigger to add another.

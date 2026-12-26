@@ -50,7 +50,7 @@ module RadiantMembershipManager
       OnlinePayments.register(:windcave, name: "Windcave") { :gateway }
       begin_with
       assert_redirected_to "#{PATH}/newsletter"
-      answer "newsletter", has_newsletter: "yes", newsletter_name: "Club News", has_registered: "yes"
+      answer "newsletter", has_newsletter: "yes", newsletter_name: "Club News"
       assert_redirected_to "#{PATH}/magazine"
       answer "magazine", has_magazine: "yes", magazine_name: "The Whistle", magazine_pricing: "flat", magazine_price: "$30", magazine_alone: "yes"
       assert_redirected_to "#{PATH}/tiers"
@@ -81,7 +81,7 @@ module RadiantMembershipManager
       assert_equal({ "welcome" => { "subject" => "Kia ora" } }, SetupAnswers.current.answers["emails"], "only what's changed is kept")
 
       follow_redirect!
-      assert_equal ["Newsletters: a new group called Club News", "Registered but not joined: a new group called Registered"], lines("newsletter")
+      assert_equal ["Email newsletters: a new group called Club News", "Registered but not joined: a new group called Registered"], lines("newsletter")
       assert_includes lines("magazine"), "Members' magazine price: 30"
       assert_equal ["New Zealand, NZD 35.00", "Overseas, NZD 49.50"], lines("tiers").map { _1.delete_prefix("New: ") }
       assert_includes lines("paying"), "Bank account: 12-3456-0000001-00"
@@ -109,9 +109,51 @@ module RadiantMembershipManager
       assert_select "#guide_nothing"
     end
 
+    test "people who've only registered always have a group, whatever its name has to be" do
+      begin_with charge: "free"
+      answer "newsletter", has_newsletter: "yes", newsletter_name: "Registered"
+      answer "layout", layout: "Main"
+      answer "emails"
+      get "#{PATH}/check"
+      assert_equal ["Email newsletters: a new group called Registered", "Registered but not joined: a new group called Registered but not joined"], lines("newsletter")
+      create!
+      assert_equal "Registered but not joined", RadiantReader::Group.find(setting("non_members_group_id")).name
+    end
+
+    test "how to set up cards and Xero is explained where people pay" do
+      begin_with charge: "invoice"
+      answer "newsletter", has_newsletter: "no"
+      get "#{PATH}/paying"
+      assert_select "#guide_connect_card li", 5
+      assert_select "#guide_connect_card li", /choose for people to pay on the website/
+      assert_select "#guide_connect_xero li", %r{http://www.example.com/admin/readers/xero/callback}
+      answer "charge", charge: "website"
+      OnlinePayments.register(:windcave, name: "Windcave") { :gateway }
+      answer "extra", extra: "no"
+      answer "magazine", has_magazine: "no"
+      get "#{PATH}/paying"
+      assert_select "#guide_connect_card li", 4
+      assert_select "#guide_connect_card summary", /installed: Windcave/
+    end
+
+    test "the Setup page has a shortcut to each part that's been reached" do
+      get "/admin/readers/setup"
+      assert_select "#guide_parts", 0
+      begin_with charge: "invoice"
+      get "/admin/readers/setup"
+      assert_equal ["✓ About you", "✓ How people join", "✓ Membership levels", "✓ Groups", "Keeping in touch"], css_select("#guide_parts button").map(&:text)
+      assert_select "#guide_parts form[action='#{PATH}/groups']", 1
+      the_rest
+      create!
+      get "/admin/readers/setup"
+      assert_equal ["✓ About you", "✓ How people join", "✓ Membership levels", "✓ Groups", "✓ Keeping in touch", "✓ Getting paid", "✓ How it looks"], css_select("#guide_parts button").map(&:text)
+      get "#{PATH}/paying"
+      assert_response :ok
+    end
+
     test "a free organisation is asked nothing about money" do
       begin_with charge: "free"
-      answer "newsletter", has_newsletter: "no", has_registered: "no"
+      answer "newsletter", has_newsletter: "no"
       assert_redirected_to "#{PATH}/layout"
       follow_redirect!
       assert_select "nav button", text: /Getting paid/, count: 0
@@ -125,7 +167,7 @@ module RadiantMembershipManager
     test "people who pay by invoice aren't offered cards, a magazine or donations" do
       OnlinePayments.register(:windcave, name: "Windcave") { :gateway }
       begin_with charge: "invoice"
-      answer "newsletter", has_newsletter: "no", has_registered: "no"
+      answer "newsletter", has_newsletter: "no"
       assert_redirected_to "#{PATH}/paying"
       follow_redirect!
       assert_equal %w[bank later], css_select("input[name=pay_by]").map { _1["value"] }
@@ -147,10 +189,10 @@ module RadiantMembershipManager
           assert_select "#guide_problems p", message
         end
       end
-      wrong["newsletter", { { has_newsletter: "yes", newsletter_name: "News" } => /Answer every question/, { has_newsletter: "yes", newsletter_name: " ", has_registered: "no" } => /what the newsletter group/,
-                            { has_newsletter: "yes", newsletter_name: "old members", has_registered: "no" } => /is for something else/, { has_newsletter: "yes", newsletter_name: "Registered", has_registered: "yes" } => /More than one group/,
-                            { has_newsletter: "yes", newsletter_name: "members", has_registered: "no" } => /More than one group/ }]
-      answer "newsletter", has_newsletter: "no", has_registered: "no"
+      wrong["newsletter", { {} => /Choose one/, { has_newsletter: "yes", newsletter_name: " " } => /what the newsletter group/,
+                            { has_newsletter: "yes", newsletter_name: "old members" } => /is for something else/,
+                            { has_newsletter: "yes", newsletter_name: "members" } => /More than one group/ }]
+      answer "newsletter", has_newsletter: "no"
       yes = { has_magazine: "yes", magazine_name: "Mag", magazine_pricing: "tier", magazine_alone: "no" }
       wrong["magazine", { {} => /Choose one/, yes.merge(magazine_name: "") => /magazine's name/, yes.merge(magazine_pricing: "x") => /how members get/, yes.merge(magazine_pricing: "flat", magazine_price: "lots") => /magazine's price/ }]
       answer "magazine", **yes
@@ -177,7 +219,7 @@ module RadiantMembershipManager
       XeroApi.credentials_source = -> { { client_id: "id", client_secret: "secret" } }
       OnlinePayments.register(:windcave, name: "Windcave") { :gateway }
       begin_with
-      answer "newsletter", has_newsletter: "no", has_registered: "no"
+      answer "newsletter", has_newsletter: "no"
       yes = { has_magazine: "yes", magazine_name: "Mag", magazine_pricing: "flat", magazine_price: "5", magazine_alone: "yes" }
       answer "magazine", **yes
       assert_select "#guide_problems p", /Xero account code/
@@ -226,20 +268,20 @@ module RadiantMembershipManager
       assert_select "#guide_email_activation a[href*='/admin/readers/messages/']"
 
       answer "tiers", tiers: rows({ key: "nz", name: "Aotearoa", price: "36" }, { name: "Fiji", price: "50" })
-      answer "newsletter", has_newsletter: "yes", newsletter_name: "Club News", has_registered: "no"
+      answer "newsletter", has_newsletter: "yes", newsletter_name: "Club News"
       answer "tax", taxed: "no", tax_name: "GST", tax_number: "1", currency: "NZD"
       get "#{PATH}/check"
       assert_equal ["New: Fiji, NZD 50.00", "NZ: name Aotearoa (now: NZ), price a year NZD 36.00 (now: NZD 35.00)"], lines("tiers")
-      assert_equal ["Newsletters: the group is called Club News (now: News)"], lines("newsletter")
+      assert_equal ["Email newsletters: the group is called Club News (now: News)"], lines("newsletter")
       assert_equal ["Tax number: blank (now: 1)"], lines("tax")
       create!
       assert_equal ["Aotearoa", 36, "9"], area.reload.then { [_1.name, _1.price_per_copy.to_i, _1.current_account_code] }
       assert_equal "Club News", news.reload.name
 
-      answer "newsletter", has_newsletter: "no", has_registered: "no"
+      answer "newsletter", has_newsletter: "no"
       answer "magazine", has_magazine: "no"
       get "#{PATH}/check"
-      assert_equal ["Newsletters: no longer used. The Club News group stays, with the people in it"], lines("newsletter")
+      assert_equal ["Email newsletters: no longer used. The Club News group stays, with the people in it"], lines("newsletter")
       assert_equal ["Magazine: off (now: on)"], lines("magazine")
       create!
       assert setting("newsletter_group_id").blank?

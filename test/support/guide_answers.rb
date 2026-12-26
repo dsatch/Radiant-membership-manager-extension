@@ -14,11 +14,12 @@ module GuideAnswers
   def already_settled
     a_layout_and_emails
     Radiant::Config["reader.layout"] = "Main"
+    Radiant::Config["membership.non_members_group_id"] = RadiantReader::Group.create!(name: "Registered").id.to_s
   end
 
   def the_rest
     a_layout_and_emails
-    { "newsletter" => { has_newsletter: "no", has_registered: "no" }, "magazine" => { has_magazine: "no" }, "paying" => { pay_by: "later" },
+    { "newsletter" => { has_newsletter: "no" }, "magazine" => { has_magazine: "no" }, "paying" => { pay_by: "later" },
       "tax" => { taxed: "no", currency: "NZD" }, "donations" => { has_donations: "no" }, "layout" => { layout: "Main" } }.each do |question, params|
       put "#{GUIDE}/#{question}", params: { go: "next", **params }
     end

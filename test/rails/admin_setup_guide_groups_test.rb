@@ -95,7 +95,7 @@ module RadiantMembershipManager
       assert_select "#guide_check_about-0 li", "Each branch can have officers: Secretary, President, Events organiser, and Co-ordinator"
 
       create!
-      assert_match(/1 membership level or charge, 11 groups, and 7 pages made/, flash[:notice])
+      assert_match(/1 membership level or charge, 12 groups, and 7 pages made/, flash[:notice])
       members = group("Members")
       assert_equal members.id.to_s, setting("members_group_id")
       assert_equal ["Branches", "Interest groups"], members.children.pluck(:name)

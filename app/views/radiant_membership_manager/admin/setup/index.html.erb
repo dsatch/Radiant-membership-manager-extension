@@ -1,3 +1,4 @@
+<% include_stylesheet "admin/setup_guide" %>
 <h1><%= st "heading" %></h1>
 <p><%= st "about_wizard" %></p>
 <p id="registration_state"><strong><%= st(RadiantMembershipManager::SetupWizard.open? ? "registration_open" : "registration_closed") %></strong></p>
@@ -7,6 +8,11 @@
   <p><%= gt["about"] %></p>
   <p><%= button_to gt[guide.started? ? "carry_on" : "begin"], admin_setup_guide_path, method: :get, form: { style: "display: inline" } %>
     <% if guide.started? %><%= button_to gt["start_again"], admin_setup_guide_forget_path, form: { style: "display: inline", data: { turbo_confirm: gt["start_again_confirm"] } } %><% end %></p>
+  <% parts = guide.parts %>
+  <% if parts.any? { |_, _, done| done } %>
+    <div id="guide_parts" style="margin-top: 1em"><p><%= gt["go_to"] %></p>
+      <% parts.each do |part, first, done| %><%= button_to "#{"✓ " if done}#{gt["parts.#{part}"]}", admin_setup_guide_question_path(first), method: :get, form: { style: "display: inline" } %> <% end %></div>
+  <% end %>
 </div>
 <table class="index" id="setup_steps">
   <thead>
