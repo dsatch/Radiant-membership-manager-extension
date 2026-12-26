@@ -187,7 +187,7 @@ module RadiantMembershipManager
       assert_equal [["Student", 0]], LevelRecord.pluck(:name, :annual_price).map { [_1, _2.to_i] }
     end
 
-    test "a site that's set up starts from what it has, and only adds to it" do
+    test "a site that's set up starts from what it has, and can add to it or change it" do
       { "name" => "Example Growers", "website" => "http://localhost:3000", "contact_email" => "office@example.org", "sender_email" => "noreply@example.org",
         "features.levels?" => "true", "new_members_need_approval?" => "true" }.each { |key, value| set("membership.#{key}", value) }
       existing_level
@@ -202,11 +202,15 @@ module RadiantMembershipManager
       get "#{PATH}/check"
       assert_redirected_to "#{PATH}/levels", "several levels are on, and there's one"
       follow_redirect!
-      assert_select "#guide_levels_there li", "Full member, NZD 60.00"
-      assert_select "h1", "Do you want to add any levels?"
-      answer "levels", rows: { "0" => row("Full member", "10") }
-      assert_select "#guide_problems p", /called Full member/
-      answer "levels", rows: { "0" => row("Student", "20") }
+      assert_select "h1", "Your membership levels"
+      assert_select "#guide_rows_0_name[value='Full member']"
+      assert_select "#guide_rows_0_price[value='60.00']"
+      full = { key: "full", name: "Full member", description: "", price: "60" }
+      answer "levels", rows: { "0" => full, "1" => row("Full member", "10") }
+      assert_select "#guide_problems p", /More than one is called Full member/
+      answer "levels", rows: { "0" => full, "1" => row("Admin levy", "10") }
+      assert_select "#guide_problems p", /called Admin levy already/
+      answer "levels", rows: { "0" => full.merge(key: "nonsense"), "1" => row("Student", "20") }
       get "#{PATH}/check"
       assert_select ".part", 1, "only what's new"
       assert_select "#guide_example tfoot td", "NZD 67.00"
@@ -216,6 +220,19 @@ module RadiantMembershipManager
       assert_equal %w[http://localhost:3000 noreply@example.org], %w[website sender_email].map { setting("membership.#{_1}") }
       assert setting("membership.back_office_emails").blank?, "left as it was"
 
+      get "#{PATH}/check"
+      assert_select "#guide_nothing"
+      answer "levels", rows: { "0" => full.merge(price: ""), "1" => { key: "student", name: "Student", price: "20" } }
+      assert_select "#guide_problems p", /Give every level a price/
+      answer "levels", rows: { "0" => full, "1" => { key: "student", name: "Learner", description: "At school", price: "15.50" } }
+      get "#{PATH}/check"
+      assert_equal ["Student: name Learner (now: Student), description At school (now: blank), price a year NZD 15.50 (now: NZD 20.00)"], css_select("#guide_check_levels li").map { _1.text.squish }
+      assert_equal "Student", level("student").name, "not until it's agreed to"
+      level("full").update!(annual_price: 65)
+      post "#{PATH}/create"
+      assert_match "1 change made", flash[:notice]
+      assert_equal ["Learner", "At school", 15.5, "200"], level("student").then { [_1.name, _1.description, _1.annual_price.to_f, _1.current_account_code] }
+      assert_equal 65, level("full").annual_price, "changed elsewhere since, so it's left"
       get "#{PATH}/check"
       assert_select "#guide_nothing"
       assert_select "#guide_create button.next", 0

@@ -1,12 +1,10 @@
 <% rows = @guide.groups.rows(i) %>
 <% most = RadiantMembershipManager::SetupGuideGroups::MOST %>
-<% if (_, below = @guide.groups.heading(i)) && below.any? %>
-  <p id="guide_groups_there"><%= gt "groups.there_now", names: below.map(&:name).to_sentence %></p>
-<% end %>
+<% there = rows.count { _1["id"] } %>
 <div class="count">
   <%= label_tag "guide_count", gt("groups.how_many"), class: "hidden_legend" %>
   <button type="button" data-action="setup-guide#fewer" aria-label="<%= gt "levels.fewer" %>">−</button>
-  <input type="number" id="guide_count" value="<%= rows.size %>" min="1" max="<%= most %>" data-setup-guide-target="count" data-action="input->setup-guide#count change->setup-guide#count">
+  <input type="number" id="guide_count" value="<%= rows.size %>" min="<%= [there, 1].max %>" max="<%= there + most %>" data-setup-guide-target="count" data-action="input->setup-guide#count change->setup-guide#count">
   <button type="button" data-action="setup-guide#more" aria-label="<%= gt "levels.more" %>">+</button>
 </div>
 <div data-setup-guide-target="rows">
@@ -14,8 +12,8 @@
 </div>
 <template data-setup-guide-target="blank"><%= render "name_row", row: {}, n: "NEW" %></template>
 <details>
-  <summary><%= gt "groups.paste" %></summary>
-  <%= label_tag "guide_paste", gt("groups.paste_note"), class: "note" %>
+  <summary><%= gt(there.positive? ? "groups.paste_to_add" : "groups.paste") %></summary>
+  <%= label_tag "guide_paste", gt(there.positive? ? "groups.paste_more" : "groups.paste_note"), class: "note" %>
   <textarea id="guide_paste" rows="6" data-setup-guide-target="paste"></textarea>
   <button type="button" class="plain" data-action="setup-guide#paste"><%= gt "groups.use_names" %></button>
 </details>

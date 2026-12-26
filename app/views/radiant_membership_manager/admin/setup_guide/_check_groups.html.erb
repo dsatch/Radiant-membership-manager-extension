@@ -2,11 +2,14 @@
 <% part["special", [gt("check.special_note", names: groups.special_rows.map(&:name).to_sentence)], nil, "groups"] if groups.special_rows.any? %>
 <% groups.kinds.each_index do |i| %>
   <% words = { many: groups.many(i), one: groups.one(i) } %>
-  <% part["cards-#{i}", groups.rows(i).map { guide_group_line(_1, i) }, groups.word(i)] %>
+  <% part["cards-#{i}", (groups.there_already?(i) ? groups.new_rows(i).map { gt("check.new", what: guide_group_line(_1, i)) } + groups.changed_rows(i).map { guide_group_changes(_1, i) } : groups.rows(i).map { guide_group_line(_1, i) }), groups.word(i)] %>
   <% about = [] %>
   <% about << gt("check.main", **words) if groups.main_kind == i %>
-  <% about << gt("check.friends", **words) if groups.friends?(i) %>
+  <% about << gt("check.friends", **words) if groups.there_already?(i) ? groups.friends_to_add(i).any? : groups.friends?(i) %>
   <% about << gt("check.roles", roles: groups.role_names(i).values.to_sentence, **words) if groups.roles(i).any? %>
+  <% groups.sharing(i).each do |name, other| %><p class="note guide_sharing"><%= gt "check.sharing", name:, other: %></p><% end %>
+  <% if (moving = groups.moving(i)).any? %><p class="note" id="guide_moving_<%= i %>"><%= gt "check.moving", names: moving.to_sentence %></p><% end %>
+  <% groups.shut_out(i).each do |name, page| %><p class="note guide_shut_out"><%= gt "check.shut_out", name:, page: %></p><% end %>
   <% part["about-#{i}", about, gt("check.about", **words)] %>
   <% if (without = groups.without_pages(i)).any? %><p class="note" id="guide_without_pages"><%= gt "check.without_pages", names: without.to_sentence %></p><% end %>
 <% end %>

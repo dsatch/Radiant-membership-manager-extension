@@ -37,7 +37,9 @@ module RadiantMembershipManager
       def guide_words = guide_kind ? { many: @guide.groups.many(guide_kind), one: @guide.groups.one(guide_kind) } : {}
 
       def guide_help
-        return "" if @question == "levels" && @guide.offered.any?
+        return gt("help.levels_there") if @question == "levels" && @guide.offered.any?
+        return gt("help.groups_there") if @question == "groups" && @guide.groups.there?
+        return gt("help.names_there") if guide_base == "names" && @guide.groups.there_already?(guide_kind)
         return gt("help.groups_by_staff") if @question == "groups" && !@guide.groups.chosen_by_members?
 
         gt("help.#{guide_base}", default: "", **guide_words)
@@ -53,10 +55,10 @@ module RadiantMembershipManager
 
       def guide_title
         return gt("titles.word_more") if guide_base == "word" && guide_kind.positive?
-        return gt("titles.names_more", **guide_words) if guide_base == "names" && @guide.groups.heading(guide_kind)
-        return gt("titles.groups_more") if @question == "groups" && @guide.groups.headings.any?
+        return gt("titles.names_there", **guide_words) if guide_base == "names" && @guide.groups.there_already?(guide_kind)
+        return gt("titles.groups_there") if @question == "groups" && @guide.groups.there?
         return gt("titles.levels_one") if @question == "levels" && !@guide.several?
-        return gt("titles.levels_more") if @question == "levels" && @guide.offered.any?
+        return gt("titles.levels_there") if @question == "levels" && @guide.offered.any?
 
         return gt("titles.extra_there") if @question == "extra" && @guide.charged.any?
 
@@ -67,11 +69,49 @@ module RadiantMembershipManager
       def guide_group_line(row, i)
         levy = @guide.price(row["levy"]) if @guide.groups.chosen_by_members?
         home = case row["home"]
-               when "make" then gt("check.home_make_#{@guide.groups.private_home?(i) ? "private" : "public"}")
                when "use" then gt("check.home_use", path: row["path"])
-               else gt("check.home_none")
+               when "same" then gt("check.home_same", group: @guide.groups.page_row(row)["name"])
+               else guide_home(row, i)
                end
         [row["name"], (gt("check.levy", amount: guide_money(levy)) if levy&.positive?), home].compact.join(", ")
+      end
+
+      # Where a group's home page would be.
+      def guide_home(row, i)
+        case row["home"]
+        when "make" then gt("check.home_make_#{@guide.groups.private_home?(i) ? "private" : "public"}")
+        when "use" then row["path"]
+        when "same" then gt("check.same_as", group: @guide.groups.page_row(row)["name"])
+        else gt("check.home_none")
+        end
+      end
+
+      # What would change about a group that's there, each with what it is now.
+      def guide_group_changes(row, i)
+        group = @guide.groups.group(row)
+        levy = RadiantMembershipManager::SubscriptionGroupRecord.find_by(group_id: group.id)
+        changes = @guide.groups.row_changes(row).map do |field, value|
+          case field
+          when "home" then ["home", guide_home(row, i), group.homepage&.path || gt("check.home_none")]
+          when "levy" then ["levy", guide_money(value), levy ? guide_money(levy.annual_levy) : gt("check.blank")]
+          when "code" then ["code", value, levy&.current_account_code]
+          else [field, value, group[field]]
+          end
+        end
+        guide_changes(group.name, changes)
+      end
+
+      def guide_level_changes(level, new)
+        guide_changes(level.name, new.map do |field, value|
+          next ["price", guide_money(value), guide_money(level.annual_price)] if field == :annual_price
+
+          [field == :current_account_code ? "code" : field, value, level[field]]
+        end)
+      end
+
+      # "Juniors: name Under 12s (now: Juniors), yearly levy …"
+      def guide_changes(name, changes)
+        "#{name}: " + changes.map { |field, now, was| "#{gt("check.fields.#{field}")} #{gt("check.was", now: now.presence || gt("check.blank"), was: was.presence || gt("check.blank"))}" }.join(", ")
       end
 
       def guide_money(amount) = "#{RadiantMembershipManager.organisation.currency} #{format('%.2f', amount)}"

@@ -442,7 +442,10 @@ Each answer decides what's asked next, so a small free club has only a few quest
 
 - **Make pages for me** makes two pages. The public one says what the group is, what it costs and how to join, for you to add to. The private one below it is for the group's members.
 - **Use a page I have** makes a page of yours the group's home page. Who can see it doesn't change.
+- **Same as another group** shares the home page of another group you've named, even one whose pages aren't made yet. A team and its coaches might share one.
 - **None yet** leaves it for later.
+
+Groups that share a home page share its officers and group admins too, because they're named on that page. One secretary then looks after both groups. If a group needs its own secretary, choose **Make pages for me**.
 
 You then choose which of the two is the home page. That's where links to the group go, and where its officers are named.
 
@@ -453,7 +456,7 @@ You then choose which of the two is the home page. That's where links to the gro
 
 A member who isn't in the group sees a link to add it to their membership if they pay on the website. Otherwise the page asks them to contact you.
 
-You can choose a different home page for a group later, under **Readers → Groups**. Its officers are kept with its home page, so enter them again on the new one.
+You can choose a different home page for a group later, here or under **Readers → Groups**. The old page stays. The group's officers are kept with its home page, so enter them again on the new one.
 
 **Where new pages go.** The members group gets the same two pages: a public **Members** page, and a private **Members' area** below it. The setup asks which is its home page. Someone in several groups goes to only one home page when they sign in, which is usually this one. Below the Members page goes a page named after your word, such as Branches, and each group's pages are below that. If you have a page at `/members/`, or the members group has a home page, it uses those.
 
@@ -465,9 +468,17 @@ New pages are drafts, which members can't see, unless you choose to publish them
 
 **Officers.** Choose which ones your groups have, such as secretary and president. Tick **Something else** to type your own, one to a line. They're named on a group's home page, so each group with officers needs one. You choose the people later, once they've joined and are in the group. A group for secretaries is made only if your groups have them.
 
-Nothing is made until the end. **Check and create** lists everything first, with a Change link beside each part. **Create everything** then makes your levels, groups and pages, and saves the settings, all together.
+Nothing is made until the end. **Check and create** lists everything first, with a Change link beside each part. **Go ahead** then makes your levels, groups and pages, and saves the settings, all together.
 
-You can use it again later to add levels or groups, or to change the price of something that's added to every membership, such as an admin fee. It never renames or removes what you have, or changes your levels' prices: do that under **Readers → Settings** and **Readers → Groups**.
+**Coming back to it.** Open it again to change what you have, or to add to it:
+
+- **Groups** lists each kind of group you have. **Change** opens its groups' names, descriptions, home pages and levies, and lets you add more. **Add another kind of group** adds a new kind.
+- **Membership levels** shows each level's name, who it's for and its price. Make the number bigger to add another.
+- Your other answers come back as they are now.
+
+**Check and create** then lists only what's changing, with what it is now beside it. A new price doesn't change orders already made.
+
+It never removes a group, level or page, as members may be using it. Do that under **Readers → Groups**, **Readers → Settings** and **Content**. To rename a kind of group, such as Branches, go to **Readers → Groups**.
 
 The guided setup doesn't cover payments, newsletters or emails yet. The eight steps below do, and they show what's left to do.
 

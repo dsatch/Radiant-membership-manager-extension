@@ -4,8 +4,9 @@ module RadiantMembershipManager
   # the members group with its groups below it. A group can have a home page
   # (one there is, or one made here), a levy, friends and officers.
   #
-  # What's there stays as it is: a kind can add to a heading there already,
-  # and a page that's chosen keeps its own access.
+  # The kinds the site has come first, with their groups, to change or add to
+  # (Dean, 27 December 2026). None is ever removed. For each, only what's
+  # changed is saved, by the group's id. A page that's chosen keeps its access.
   #
   # New pages come in twos: a public one that says what the group is, and a
   # private one below it for its members. Either can be the group's home
@@ -13,7 +14,7 @@ module RadiantMembershipManager
   # public one, by their kind.
   class SetupGuideGroups
     QUESTIONS = %w[word names cards about another].freeze
-    ROW = %w[name description home path levy code].freeze
+    ROW = %w[name description home path same levy code].freeze
     WORDS = ["Branches", "Regions", "Teams", "Interest groups"].freeze
     OTHER = "other".freeze
     ROLES = %w[secretary president treasurer newsletter_editor].freeze
@@ -25,52 +26,150 @@ module RadiantMembershipManager
     LIST = "<ul>\n<r:children:each>\n<r:unless_path matches=\"/#{AREA}/$\"><li><r:link /></li></r:unless_path>\n</r:children:each>\n</ul>".freeze
     MOST = 100
     MOST_KINDS = 6
+    # In place of a heading's id, for the groups directly below the members group.
+    DIRECT = "direct".freeze
 
-    # The groups made, and the pages made for them.
-    Made = Data.define(:groups, :pages)
+    # The groups made, the pages made for them, and the groups changed.
+    Made = Data.define(:groups, :pages, :changed)
 
     def initialize(guide) = @guide = guide
 
-    # Each kind's answers, as saved. The first is there from the start, and
-    # each after it when the one before says there's another.
-    def kinds
-      return [] unless @guide["has_groups"] == "yes"
+    # Whether the site has groups of its own already.
+    def there? = existing.any?
 
-      saved = Array(@guide["group_kinds"])
-      count = saved.take(MOST_KINDS - 1).take_while { _1["another"] == "yes" }.size + 1
-      Array.new(count) { |i| saved[i] || {} }
-    end
+    # Each kind's answers: those the site has, then new ones. With none there,
+    # the first is asked about from the start. Each after it is there when the
+    # one before says there's another.
+    def kinds = @kinds ||= there? || @guide["has_groups"] == "yes" ? [*existing.map { |now| with_changes(now) }, *new_kinds] : []
 
-    def questions = kinds.each_index.flat_map { |i| QUESTIONS.map { "#{_1}-#{i}" } }
+    def there_already?(i) = i < existing.size
+    def questions = kinds.each_index.flat_map { |i| asked_of(i).map { "#{_1}-#{i}" } }
+    def starts?(question) = (split = self.class.split(question)) && split.first == (there_already?(split.last) ? "names" : "word")
+    def ends?(question) = there? && self.class.split(question)&.first == "about"
+
+    # Whether another kind can be added to the list of them.
+    def room? = kinds.size - existing.size < MOST_KINDS && (kinds.empty? || word(kinds.size - 1).present?)
+
+    # The officers the site has already, as the setting names them.
+    def officers_there = organisation.group_roles.keys
 
     # Puts a question's answers in with the rest of its kind's.
     def merge(question, posted)
       base, i = self.class.split(question)
-      all = Array(@guide["group_kinds"]).map(&:dup)
-      (all.size..i).each { all << {} }
-      all[i] = all[i].merge(given(base, posted, all[i]))
-      all
+      return with_new_names(i, base, posted) unless there_already?(i)
+
+      heading = existing[i]["heading"]
+      changed = saved_change(heading).merge(changes(base, posted, existing[i], kinds[i]))
+      [*saved_kinds.reject { _1["heading"] == heading }, changed.merge("heading" => heading)]
+    end
+
+    # The saved kinds with another new one, or without one of them.
+    def with_another
+      new = new_kinds.map(&:dup)
+      new.last["another"] = "yes" if new.any?
+      [*saved_kinds.select { _1["heading"] }, *new, { "another" => "no" }]
+    end
+
+    def without(i)
+      new = new_kinds.map(&:dup)
+      new.delete_at(i - existing.size) if i >= existing.size
+      new.last["another"] = "no" if new.any?
+      [*saved_kinds.select { _1["heading"] }, *new]
     end
 
     def self.split(question)
       base, i = question.to_s.split("-", 2)
-      [base, i.to_i] if QUESTIONS.include?(base) && i.to_s.match?(/\A\d\z/)
+      [base, i.to_i] if QUESTIONS.include?(base) && i.to_s.match?(/\A\d{1,2}\z/)
     end
 
     # What a kind is called, in the plural, and one of them.
     def word(i) = (kinds.dig(i, "word") == OTHER ? kinds.dig(i, "own") : kinds.dig(i, "word")).to_s
-    def one(i) = in_a_sentence(word(i).singularize)
+    def one(i) = direct?(i) ? gt("groups.direct_one") : in_a_sentence(word(i).singularize)
     def many(i) = in_a_sentence(word(i))
 
+    # A group directly below the members group, with a levy, has no kind.
+    def direct?(i) = kinds.dig(i, "heading") == DIRECT
+
+    # Its groups: the site's, each with its id, then new ones.
     def rows(i)
       typed = Array(kinds.dig(i, "rows"))
-      typed.any? ? typed : [{}, {}]
+      typed.any? || there_already?(i) ? typed : [{}, {}]
     end
 
-    # The headings the site has, with how many groups each has.
-    def headings = @headings ||= (members ? members.children.where(friends: false).map { |g| [g, g.children.where(friends: false).to_a] } : [])
+    def new_rows(i) = rows(i).reject { _1["id"] }
+    def group(row) = (existing_groups[row["id"]] if row["id"])
+    # Only a group with none below it has a levy.
+    def levied?(row) = row["id"].nil? || !parents.include?(row["id"])
 
-    def heading(i) = headings.find { |g, _| g.name.to_s.casecmp?(word(i)) }
+    # The group the site has for a kind, which its groups are below.
+    def heading(i) = (direct?(i) ? members : existing_groups[kinds.dig(i, "heading")] if there_already?(i))
+
+    # What would change about a group that's there, as field => its new
+    # value. A home page's is where it would be: a page's address, "make",
+    # or "same" and a group's name; or nil for none.
+    def row_changes(row)
+      now = group(row) or return {}
+      there = existing_row(now)
+      found = %w[name description].reject { row[_1] == there[_1] }.to_h { [_1, row[_1]] }
+      found["home"] = home_words(row) if home_changes?(row, now)
+      if chosen_by_members? && levied?(row)
+        levy = row["levy"].blank? ? (0 if levies[now.id]) : @guide.price(row["levy"])
+        found["levy"] = levy if levy && levy != levies[now.id]&.annual_levy
+        found["code"] = row["code"] if @guide.asks_codes? && row["code"].present? && row["code"] != there["code"]
+      end
+      found
+    end
+
+    def changed_rows(i) = rows(i).select { row_changes(_1).any? }
+
+    # The groups there that would be given friends.
+    def friends_to_add(i) = (friends?(i) ? rows(i).select { |row| row["id"] && levied?(row) && !befriended.include?(row["id"]) } : [])
+
+    def nothing_to_do?
+      special_rows.empty? && settings.empty? && kinds.each_index.all? { |i| there_already?(i) && new_rows(i).empty? && changed_rows(i).empty? && friends_to_add(i).empty? }
+    end
+
+    # The groups a group's home page can be the same as, as [name, value]:
+    # all of those named so far but itself.
+    def others_than(row) = everyone.reject { _1.equal?(row) || _1["name"].blank? }.map { [_1["name"], reference(_1)] }
+
+    # The row whose page a row's home page is: its own, or the one it's the
+    # same as, however many steps away. Nil if it leads nowhere.
+    def page_row(row, seen = [])
+      return row unless row["home"] == "same"
+      return if seen.any? { _1.equal?(row) }
+
+      other = everyone.find { reference(_1) == row["same"] }
+      other && page_row(other, [*seen, row])
+    end
+
+    # The groups that have to share their officers, as each one's name and the
+    # other's: a home page's fields name them.
+    def sharing(i)
+      rows(i).filter_map do |row|
+        next unless row["id"].nil? || row_changes(row).key?("home")
+
+        other = page_row(row)["name"] if row["home"] == "same" && page_row(row)
+        other ||= everyone.find { |o| !o.equal?(row) && o["home"] == "use" && page_id(o) && page_id(o) == page_id(row) }&.dig("name") if row["home"] == "use"
+        [row["name"], other] if other
+      end
+    end
+
+    # The groups whose home page is changing, which name their officers on it.
+    def moving(i) = rows(i).select { |row| group(row)&.homepage_id && row_changes(row).key?("home") && row["home"] != "none" }.map { _1["name"] }
+
+    # The groups whose own members couldn't open the page chosen for them.
+    def shut_out(i)
+      rows(i).filter_map do |row|
+        next unless row["id"].nil? || row_changes(row).key?("home")
+
+        final = page_row(row)
+        page = page_at(final["path"]) if final && final["home"] == "use"
+        next unless page
+
+        [row["name"], page.title] unless RadiantReader::Permissions.page_visible?(page.group_chain, [row["id"], *group(row)&.ancestor_ids, members&.id].compact)
+      end
+    end
 
     # Members choose their groups, and pay their levies, only as they pay
     # on the website. Otherwise staff put them in.
@@ -95,7 +194,11 @@ module RadiantMembershipManager
     end
 
     # The groups that need a home page for their officers, and have none.
-    def without_pages(i) = roles(i).any? ? rows(i).reject { %w[make use].include?(_1["home"]) }.map { _1["name"] } : []
+    def without_pages(i)
+      return [] unless roles(i).any? || (there_already?(i) && officers_there.any?)
+
+      (there_already?(i) && roles(i).empty? ? new_rows(i) : rows(i)).select { ["", "none"].include?(_1["home"].to_s) }.map { _1["name"] }
+    end
 
     def pages_to_make = kinds.each_index.flat_map { |i| rows(i).select { _1["home"] == "make" } }
 
@@ -122,7 +225,7 @@ module RadiantMembershipManager
         found << [:private, area_title] if asks_members_home? && !there&.children&.exists?(slug: AREA)
         found << [:home, asks_members_home? && @guide["members_home"] == "private" ? area_title : there&.title || members_name]
       end
-      found + kinds.each_index.select { asks_home?(_1) && !kind_page(_1) }.map { [:public, word(_1)] }
+      found + kinds.each_index.select { asks_home?(_1) && !direct?(_1) && !kind_page(_1) }.map { [:public, word(_1)] }
     end
 
     # The special groups to make or use, as setting => group's name.
@@ -140,7 +243,7 @@ module RadiantMembershipManager
 
     # The group a member's levy is shown for, beside the prices.
     def example_levy
-      row = rows(0).first if chosen_by_members? && kinds.any?
+      row = rows(0).find { levied?(_1) } if chosen_by_members? && kinds.any?
       amount = row && @guide.price(row["levy"])
       [gt("groups.levy_line", name: row["name"]), amount, "levy"] if amount&.positive? && row["name"].present?
     end
@@ -152,7 +255,7 @@ module RadiantMembershipManager
         new["membership.features.main_group?"] = "true"
         new["membership.main_group_label"] = gt("groups.main_label", one: one(i))
       end
-      new["membership.features.group_friends?"] = "true" if kinds.each_index.any? { friends?(_1) }
+      new["membership.features.group_friends?"] = "true" if kinds.each_index.any? { |i| friends_to_add(i).any? || (friends?(i) && new_rows(i).any?) }
       new["membership.group_roles"] = roles_setting if roles_to_add.any?
       new
     end
@@ -166,28 +269,189 @@ module RadiantMembershipManager
 
     # Makes them all, in the caller's transaction. Raises if one won't save.
     def create!(publish:)
-      made = Made.new(groups: 0, pages: 0)
+      made = Made.new(groups: 0, pages: 0, changed: 0)
+      places = kinds.each_index.to_h { |i| [i, heading(i)] }
+      to_change = kinds.each_index.flat_map { changed_rows(_1) }.map { [_1, row_changes(_1)] }
       special_rows.each { |row| made = made.with(groups: made.groups + 1) if make_special(row) }
       @members = nil
       made = made.with(pages: pages_above.count { |what, _| %i[public private].include?(what) })
       members.update!(homepage: members_pages(publish)) if makes_members_pages?
+      groups = {}
       kinds.each_index do |i|
-        top = heading(i)&.first || group!(word(i), parent: members).tap { made = made.with(groups: made.groups + 1) }
+        top = places[i] || (direct?(i) ? members : nil) || group!(word(i), parent: members).tap { made = made.with(groups: made.groups + 1) }
+        add_friends = friends_to_add(i)
         rows(i).each do |row|
-          group = group!(row["name"], parent: top, description: row["description"].presence)
-          levy!(group, row)
-          RadiantReader::Group.create!(name: I18n.t("radiant_membership_manager.friends.group_name", group: group.name), parent: group, friends: true) if friends?(i)
-          made = made.with(groups: made.groups + 1)
-          next unless (home = home_page(group, row, publish, i))
+          if (group = group(row))
+            _, new = to_change.find { |changed, _| changed.equal?(row) }
+            change!(group, row, new) if new
+          else
+            group = group!(row["name"], parent: top, description: row["description"].presence)
+            levy!(group, row)
+            made = made.with(groups: made.groups + 1)
+          end
+          groups[reference(row)] = group
+          befriend!(group) if row["id"] ? add_friends.include?(row) : friends?(i)
+          next if row["home"] == "same" || (row["id"] && !new&.key?("home"))
 
-          group.update!(homepage: home)
+          group.update!(homepage: home_page(group, row, publish, i))
           made = made.with(pages: made.pages + 2) if row["home"] == "make"
         end
       end
-      made
+      # Then those that share a home page, now that every page is there.
+      kinds.each_index { |i| rows(i).each { |row| share_page!(row, groups) if row["home"] == "same" && (row["id"].nil? || to_change.any? { |r, new| r.equal?(row) && new.key?("home") }) } }
+      made.with(changed: to_change.size)
     end
 
     private
+
+    # A kind that's there has its name. The list of kinds is where another is
+    # added, once there is one.
+    def asked_of(i) = QUESTIONS - (there_already?(i) ? %w[word another] : there? ? %w[another] : [])
+
+    # The kinds the site has, as answers: each heading below the members
+    # group, then the groups directly below it that members can choose.
+    def existing
+      @existing ||= begin
+        below = members ? members.children.where(friends: false).to_a : []
+        direct, headings = below.partition { levies.key?(_1.id) }
+        found = headings.map { |heading| existing_kind(heading.id, heading.name, heading.children.where(friends: false).to_a) }
+        found << existing_kind(DIRECT, gt("groups.direct"), direct) if direct.any?
+        found
+      end
+    end
+
+    def existing_kind(heading, word, groups)
+      existing_groups[heading] = RadiantReader::Group.find(heading) unless heading == DIRECT
+      groups.each { existing_groups[_1.id] = _1 }
+      named = organisation.group_roles.keys
+      can = groups.reject { parents.include?(_1.id) }
+      { "heading" => heading, "word" => word, "rows" => groups.map { existing_row(_1) }, "main" => "no",
+        "friends" => (can.any? && can.all? { befriended.include?(_1.id) } ? "yes" : "no"), "officers" => (named.any? ? "yes" : "no"), "roles" => [], "own_roles" => "" }
+    end
+
+    def existing_row(group) = (@existing_rows ||= {})[group.id] ||= row_for(group)
+
+    def row_for(group)
+      levy = levies[group.id]
+      { "id" => group.id, "name" => group.name.to_s, "description" => group.description.to_s, "home" => (group.homepage ? "use" : "none"),
+        "path" => group.homepage&.path.to_s, "same" => "", "levy" => (levy ? format("%.2f", levy.annual_levy) : ""), "code" => levy&.current_account_code.to_s }
+    end
+
+    def existing_groups = @existing_groups ||= {}
+    def levies = @levies ||= SubscriptionGroupRecord.all.index_by(&:group_id)
+    # The ids of the groups with others below them, and of those with friends.
+    def parents = @parents ||= RadiantReader::Group.where(friends: false).filter_map(&:parent_id).to_set
+    def befriended = @befriended ||= RadiantReader::Group.where(friends: true).filter_map(&:parent_id).to_set
+
+    def saved_kinds = Array(@guide["group_kinds"])
+    def saved_change(heading) = saved_kinds.find { _1["heading"] == heading } || {}
+
+    def new_kinds
+      saved = saved_kinds.reject { _1["heading"] }
+      return [] if there? && saved.empty?
+
+      count = saved.take(MOST_KINDS - 1).take_while { _1["another"] == "yes" }.size + 1
+      Array.new(count) { |i| saved[i] || {} }
+    end
+
+    # A kind that's there, with what's been changed or added.
+    def with_changes(now)
+      saved = saved_change(now["heading"])
+      changed, added = Array(saved["rows"]).partition { _1["id"] }
+      rows = now["rows"].map { |row| row.merge(changed.find { _1["id"] == row["id"] } || {}) }
+      now.merge(saved).merge("rows" => rows + added, "word" => now["word"])
+    end
+
+    # A new kind's answers. The saved ones are in order, so any it skips
+    # are left blank.
+    def with_new_names(i, base, posted)
+      new = saved_kinds.reject { _1["heading"] }.map(&:dup)
+      at = i - existing.size
+      (new.size..at).each { new << {} }
+      was = Array(new[at]["rows"])
+      new[at] = new[at].merge(given(base, posted, new[at]))
+      renamed([*saved_kinds.select { _1["heading"] }, *new], was, Array(new[at]["rows"]))
+    end
+
+    # What's changed about a kind that's there.
+    def changes(base, posted, there, now)
+      return given(base, posted, now).slice(*%w[main friends officers home_page].select { posted.key?(_1) }, *(%w[roles own_roles] if posted.key?("officers"))) if base == "about"
+
+      rows = posted["rows"].respond_to?(:values) ? posted["rows"].values : Array(posted["rows"])
+      old, new = rows.partition { _1["id"].present? }
+      kept = there["rows"].filter_map do |row|
+        given = old.find { _1["id"].to_s == row["id"].to_s }
+        changed = now["rows"].find { _1["id"] == row["id"] }.merge(given ? ROW.select { |f| given.key?(f) }.to_h { |f| [f, given[f].to_s.strip] } : {})
+        changed = changed.reject { |field, value| same_value?(field, value, row[field]) }
+        changed.merge("id" => row["id"]) if changed.any?
+      end
+      { "rows" => kept + typed_rows(new, now["rows"].reject { _1["id"] }) }
+    end
+
+    def same_value?(field, value, there)
+      return true if value == there
+
+      case field
+      when "levy" then @guide.price(value) && @guide.price(value) == @guide.price(there)
+      when "path" then value.present? && page_at(value) && page_at(value) == page_at(there)
+      end
+    end
+
+    # A new group's name stands for it until it's made, so one that's renamed
+    # keeps those whose home page is the same as its.
+    def renamed(kinds, was, now)
+      new = was.zip(now).filter_map { |old, row| ["name:#{old["name"]}", "name:#{row["name"]}"] if row && old["name"].present? && old["name"] != row["name"] }.to_h
+      return kinds if new.empty?
+
+      kinds.map { |kind| kind.merge("rows" => Array(kind["rows"]).map { |row| row["same"].present? ? row.merge("same" => new.fetch(row["same"], row["same"])) : row }) }
+    end
+
+    def everyone = @everyone ||= kinds.each_index.flat_map { rows(_1) }
+    def reference(row) = row["id"] ? "id:#{row["id"]}" : "name:#{row["name"]}"
+    def page_id(row) = (((@page_ids ||= {})[row["path"]] ||= page_at(row["path"])&.id) if row["home"] == "use")
+
+    def home_changes?(row, now)
+      final = page_row(row) or return true
+      case final["home"].to_s
+      when "make" then true
+      when "use" then page_id(final) != now.homepage_id
+      else !now.homepage_id.nil?
+      end
+    end
+
+    def home_words(row)
+      case row["home"]
+      when "make" then "make"
+      when "use" then page_at(row["path"])&.path || row["path"]
+      when "same" then ["same", page_row(row)&.dig("name")]
+      end
+    end
+
+    def change!(group, row, new)
+      old = group.name
+      group.update!(name: row["name"], description: row["description"].presence) if new.key?("name") || new.key?("description")
+      if new.key?("name")
+        group_words = ->(name) { I18n.t("radiant_membership_manager.friends.group_name", group: name) }
+        group.children.where(friends: true, name: group_words[old]).each { _1.update!(name: group_words[group.name]) }
+      end
+      return unless new.key?("levy") || new.key?("code")
+
+      levy = levies[group.id]
+      return levy!(group, row) unless levy
+
+      levy.update!({ annual_levy: new["levy"], current_account_code: new["code"] }.compact)
+    end
+
+    # A private page made for the other group opens for this one too.
+    def share_page!(row, groups)
+      final = page_row(row)
+      page = groups.fetch(reference(final)).reload.homepage
+      group = groups.fetch(reference(row))
+      group.update!(homepage: page)
+      page.groups << group if final["home"] == "make" && page.restricted? && !page.groups.include?(group)
+    end
+
+    def befriend!(group) = RadiantReader::Group.create!(name: I18n.t("radiant_membership_manager.friends.group_name", group: group.name), parent: group, friends: true)
 
     def gt(key, **) = I18n.t("radiant_membership_manager.admin.setup_guide.#{key}", **)
     def organisation = @organisation ||= RadiantMembershipManager.organisation
@@ -219,11 +483,12 @@ module RadiantMembershipManager
 
     def word_problems(i)
       return [gt("problems.word")] if word(i).blank?
+      return [gt("problems.word_there", word: word(i))] if existing.any? { _1["word"].casecmp?(word(i)) }
       return [gt("problems.word_twice", word: word(i))] if kinds.take(i).each_index.any? { word(_1).casecmp?(word(i)) }
 
       there = RadiantReader::Group.all.find { _1.name.to_s.casecmp?(word(i)) }
-      return [gt("problems.word_taken", word: word(i))] if there && heading(i).nil?
-      return [gt("problems.word_levy", word: word(i))] if there && SubscriptionGroupRecord.exists?(group_id: there.id)
+      return [gt("problems.word_levy", word: word(i))] if there && levies.key?(there.id)
+      return [gt("problems.word_taken", word: word(i))] if there
       return [gt("problems.word_taken", word: word(i))] if special_names.any? { _1.casecmp?(word(i)) }
 
       []
@@ -233,9 +498,9 @@ module RadiantMembershipManager
       names = rows(i).map { _1["name"].to_s }
       return [gt("problems.group_names", one: one(i))] if names.any?(&:blank?)
 
-      there = RadiantReader::Group.pluck(:name).map(&:to_s) + special_names
+      there = RadiantReader::Group.where.not(id: existing_groups.keys).pluck(:name).map(&:to_s) + special_names
       found = names.select { |name| there.any? { _1.casecmp?(name) } }.uniq(&:downcase).map { gt("problems.group_there", name: _1) }
-      others = kinds.each_index.flat_map { |k| [word(k), *(rows(k).map { _1["name"].to_s } if k <= i)] }.map(&:downcase).tally
+      others = kinds.each_index.flat_map { |k| [word(k), *(rows(k).map { _1["name"].to_s } if k <= i || there_already?(k))] }.map(&:downcase).tally
       found + names.uniq(&:downcase).select { others[_1.downcase] > 1 }.map { gt("problems.group_twice", name: _1) }
     end
 
@@ -244,21 +509,20 @@ module RadiantMembershipManager
       return found if found.any?
 
       rows(i).each do |row|
-        found << gt("problems.home", name: row["name"]) unless ["", "none", "make", "use"].include?(row["home"].to_s)
+        found << gt("problems.home", name: row["name"]) unless ["", "none", "make", "use", "same"].include?(row["home"].to_s)
+        found << gt("problems.same", name: row["name"]) if row["home"] == "same" && [nil, "", "none"].include?(page_row(row)&.dig("home"))
         found << gt("problems.levy", name: row["name"]) if chosen_by_members? && row["levy"].present? && @guide.price(row["levy"]).nil?
-        found << gt("problems.group_code", name: row["name"]) if chosen_by_members? && @guide.asks_codes? && row["code"].blank?
-        found.concat(chosen_page_problems(row)) if row["home"] == "use"
+        found << gt("problems.group_code", name: row["name"]) if chosen_by_members? && @guide.asks_codes? && row["code"].blank? && (row["id"].nil? || row["levy"].present?)
+        found.concat(chosen_page_problems(row)) if row["home"] == "use" && !(group(row)&.homepage && row["path"] == group(row).homepage.path)
         found.concat(new_page_problems(row, i)) if row["home"] == "make"
       end
-      found + shared_pages(i)
+      found + shared_addresses(i)
     end
 
     def chosen_page_problems(row)
       return [gt("problems.which_page", name: row["name"])] if row["path"].blank?
 
-      page = page_at(row["path"]) or return [gt("problems.no_page_there", name: row["name"], path: row["path"])]
-      other = RadiantReader::Group.find_by(homepage_id: page.id)
-      other ? [gt("problems.page_taken", path: row["path"], group: other.name)] : []
+      page_at(row["path"]) ? [] : [gt("problems.no_page_there", name: row["name"], path: row["path"])]
     end
 
     def new_page_problems(row, i)
@@ -268,12 +532,9 @@ module RadiantMembershipManager
       top && top.children.exists?(slug: slug(row["name"])) ? [gt("problems.page_there", name: row["name"], path: "#{top.path}#{slug(row["name"])}/")] : []
     end
 
-    # Two of the new groups with one home page, or one address.
-    def shared_pages(i)
-      chosen = kinds.take(i + 1).each_index.flat_map { |k| rows(k).select { _1["home"] == "use" } }.map { page_at(_1["path"]) }.compact
-      found = chosen.tally.select { _2 > 1 }.keys.map { gt("problems.page_twice", path: _1.path) }
+    def shared_addresses(i)
       slugs = rows(i).select { _1["home"] == "make" }.map { slug(_1["name"]) }.tally.select { _2 > 1 }.keys
-      found + slugs.map { gt("problems.slug_twice", slug: _1) }
+      slugs.map { gt("problems.slug_twice", slug: _1) }
     end
 
     def about_problems(i)
@@ -282,7 +543,8 @@ module RadiantMembershipManager
       asked.unshift("main") if asks_main?(i)
       return [gt("problems.answer_all")] unless asked.all? { %w[yes no].include?(kind[_1]) }
 
-      return [] unless kind["officers"] == "yes"
+      # A site with officers already needn't add any.
+      return [] unless kind["officers"] == "yes" && !(there_already?(i) && organisation.group_roles.any? && Array(kind["roles"]).empty?)
 
       own = own_roles(i) if Array(kind["roles"]).include?(OTHER)
       return [gt("problems.own_roles")] if own&.empty?
@@ -394,7 +656,7 @@ module RadiantMembershipManager
     def costs(group)
       item = "<li><r:name />: <r:price /></li>"
       levels = "<r:membership_levels:each>#{item}</r:membership_levels:each>"
-      levels = "<li>#{gt("groups.page_levels")}\n<ul>#{levels}</ul></li>" if @guide.offered.size + @guide.rows.size > 1
+      levels = "<li>#{gt("groups.page_levels")}\n<ul>#{levels}</ul></li>" if @guide.rows.size > 1
       ["<p>#{gt("groups.page_costs", name: ERB::Util.h(group.name))}</p>", "<ul>", levels, "<r:membership_charges:each>#{item}</r:membership_charges:each>",
        %(<r:group id="#{group.id}"><r:if_levy><li>#{gt("groups.page_levy", name: "<r:name />", amount: "<r:levy />")}</li></r:if_levy></r:group>), "</ul>"].join("\n")
     end
@@ -412,6 +674,8 @@ module RadiantMembershipManager
     # The page a kind's new pages go below. A kind the site has already may
     # have its page at the top of the site.
     def kind_page(i)
+      return public_top if direct?(i)
+
       at_top = page_at("/#{slug(word(i))}/") if heading(i)
       public_top&.children&.find_by(slug: slug(word(i))) || (at_top unless at_top&.restricted?)
     end

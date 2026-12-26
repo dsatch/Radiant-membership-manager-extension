@@ -44,11 +44,10 @@ export default class extends Controller {
     return holder.firstElementChild
   }
 
-  // What a new member would pay: the first level, and anything extra. Those
-  // the site has already aren't on this page, so their lines stay as they are.
+  // What a new member would pay: the first level, and anything extra.
   price() {
     if (!this.hasExampleTarget) return
-    const first = this.hasRowsTarget && !this.element.querySelector("#guide_levels_there") && this.rowsTarget.firstElementChild
+    const first = this.hasRowsTarget && this.rowsTarget.firstElementChild
     if (first && first.querySelector("[data-field=price]")) this.line("level", first.querySelector("[data-field=name]").value, first.querySelector("[data-field=price]").value)
     this.thereTargets.forEach(box => this.line(box.dataset.which, box.dataset.name, box.value))
     if (this.hasExtraPriceTarget) this.line("extra", this.extraNameTarget.value, this.element.querySelector("#guide_extra_yes").checked ? this.extraPriceTarget.value : "")
@@ -77,12 +76,14 @@ export default class extends Controller {
     row.cells[1].textContent = amount.toFixed(2)
   }
 
+  // The names of groups the site has stay, and the pasted ones follow them.
   paste() {
-    const names = [...new Set(this.pasteTarget.value.split("\n").map(name => name.trim()).filter(Boolean))].slice(0, Number(this.countTarget.max))
+    const there = this.rowsTarget.querySelectorAll("input[type=hidden]").length
+    const names = [...new Set(this.pasteTarget.value.split("\n").map(name => name.trim()).filter(Boolean))].slice(0, Number(this.countTarget.max) - there)
     if (!names.length) return
-    this.countTarget.value = names.length
+    this.countTarget.value = there + names.length
     this.count()
-    this.rowsTarget.querySelectorAll("[data-field=name]").forEach((box, i) => { box.value = names[i] })
+    ;[...this.rowsTarget.querySelectorAll("[data-field=name]")].slice(there).forEach((box, i) => { box.value = names[i] })
     this.pasteTarget.value = ""
   }
 

@@ -19,7 +19,7 @@ module RadiantMembershipManager
       # Every button keeps what was typed. Only Next needs it to be right.
       def update
         @guide.save(@question, params) unless @question == "check"
-        to = params[:go].to_s
+        to = change_kinds(params[:go].to_s)
         if to == "back" then to = @guide.before(@question)
         elsif !SetupGuide.part(to)
           @problems = @guide.problems(@question)
@@ -59,6 +59,20 @@ module RadiantMembershipManager
       private
 
       def gt(key, **) = t("radiant_membership_manager.admin.setup_guide.#{key}", **)
+
+      # Adding another kind of group to the list, or leaving one out again.
+      def change_kinds(to)
+        return to unless @guide.groups.there?
+
+        if to == "add" && @guide.groups.room?
+          @guide.add_kind!
+          "word-#{@guide.groups.kinds.size - 1}"
+        elsif to.match?(/\Aleave-\d{1,2}\z/)
+          @guide.drop_kind!(to.split("-").last.to_i)
+          "groups"
+        else to
+        end
+      end
 
       def find_question
         @question = params[:id].to_s

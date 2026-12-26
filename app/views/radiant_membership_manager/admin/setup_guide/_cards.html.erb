@@ -3,16 +3,22 @@
 <% codes = levies && @guide.asks_codes? %>
 <% rows.each_with_index do |row, n| %>
   <% box = ->(field, **options) { label_tag("guide_rows_#{n}_#{field}", gt("groups.card.#{field}")) + text_field_tag("rows[#{n}][#{field}]", row[field], id: "guide_rows_#{n}_#{field}", data: { field:, **options.delete(:data).to_h }, **options) } %>
-  <% menu = ->(field, values, now) { label_tag("guide_rows_#{n}_#{field}", gt("groups.card.#{field}")) + select_tag("rows[#{n}][#{field}]", options_for_select(values.map { [gt("groups.card.#{field}_#{_1}"), _1] }, now), id: "guide_rows_#{n}_#{field}", data: { field: }) } %>
+  <% menu = ->(field, choices, now) { label_tag("guide_rows_#{n}_#{field}", gt("groups.card.#{field}")) + select_tag("rows[#{n}][#{field}]", options_for_select(choices, now), id: "guide_rows_#{n}_#{field}", data: { field: }) } %>
+  <% others = @guide.groups.others_than(row) %>
+  <% homes = ["none", "make", "use", *("same" if others.any?)].map { [gt("groups.card.home_#{_1}"), _1] } %>
+  <% levied = levies && @guide.groups.levied?(row) %>
   <fieldset class="group_card">
     <legend><%= row["name"] %></legend>
+    <%= hidden_field_tag "rows[#{n}][id]", row["id"], id: nil if row["id"] %>
     <div class="row"><div><%= box["name"] %></div><div class="description"><%= box["description"] %></div></div>
     <div class="row">
-      <div><%= menu["home", %w[none make use], row["home"].presence || "none"] %></div>
+      <div><%= menu["home", homes, row["home"].presence || "none"] %></div>
       <div class="when_use description"><%= box["path", list: "guide_pages_#{n}", autocomplete: "off", placeholder: gt("groups.card.path_hint"), data: { action: "input->setup-guide#findPages" }] %><datalist id="guide_pages_<%= n %>"></datalist></div>
-      <% if levies %><div class="price"><%= box["levy", inputmode: "decimal", placeholder: "0", data: { action: "input->setup-guide#price", setup_guide_target: ("levy" if n.zero?), line: gt("groups.levy_line", name: "NAME") }] %></div><% end %>
-      <% if codes %><div class="code"><%= box["code"] %></div><% end %>
+      <% if others.any? %><div class="when_same description"><%= menu["same", [[gt("groups.card.same_choose"), ""], *others], row["same"]] %></div><% end %>
+      <% if levied %><div class="price"><%= box["levy", inputmode: "decimal", placeholder: "0", data: { action: "input->setup-guide#price", setup_guide_target: ("levy" if n.zero?), line: gt("groups.levy_line", name: "NAME") }] %></div><% end %>
+      <% if codes && levied %><div class="code"><%= box["code"] %></div><% end %>
     </div>
+    <p class="note when_same"><%= gt "groups.card.same_note" %></p>
   </fieldset>
 <% end %>
 <p class="note"><%= gt "groups.card.note", word: @guide.groups.word(i) %></p>

@@ -1,1 +1,1 @@
-<div class="name_row"><%= text_field_tag "rows[#{n}][name]", row["name"], id: "guide_rows_#{n}_name", "aria-label": gt("levels.name"), data: { field: "name" } %></div>
+<div class="name_row"><%= hidden_field_tag "rows[#{n}][id]", row["id"], id: nil if row["id"] %><%= text_field_tag "rows[#{n}][name]", row["name"], id: "guide_rows_#{n}_name", "aria-label": gt("levels.name"), data: { field: "name" } %></div>

@@ -2,6 +2,7 @@
 <% columns = ["name", "description", *("price" if @guide.paid?), *("code" if @guide.paid? && @guide.asks_codes?)] %>
 <fieldset class="row">
   <legend class="hidden_legend"><%= gt "levels.level" %></legend>
+  <%= hidden_field_tag "rows[#{i}][key]", row["key"], id: nil if row["key"] %>
   <% columns.each do |field| %>
     <div class="<%= field %>">
       <%= label_tag "guide_rows_#{i}_#{field}", gt("levels.#{field}") %>

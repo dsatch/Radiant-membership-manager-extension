@@ -1,1 +1,18 @@
-<%= guide_choices "has_groups", %w[yes no] %>
+<% groups = @guide.groups %>
+<% if groups.there? %>
+  <ul class="kinds" id="guide_kinds">
+    <% groups.kinds.each_index do |i| %>
+      <% there = groups.there_already?(i) %>
+      <% word = groups.word(i).presence || gt("groups.unnamed") %>
+      <li>
+        <div><strong><%= word %></strong><%= " (#{gt "groups.new"})" unless there %>
+          <small><%= groups.rows(i).filter_map { _1["name"].presence }.to_sentence.presence || gt("groups.none") %></small></div>
+        <% unless there %><button type="submit" name="go" value="leave-<%= i %>" class="plain" aria-label="<%= gt "groups.leave_what", what: word %>"><%= gt "groups.leave" %></button><% end %>
+        <button type="submit" name="go" value="<%= there ? "names" : "word" %>-<%= i %>" class="plain" aria-label="<%= gt "check.change_what", what: word %>"><%= gt "check.change" %></button>
+      </li>
+    <% end %>
+  </ul>
+  <% if groups.room? %><p><button type="submit" name="go" value="add" class="plain"><%= gt "groups.add_kind" %></button></p><% end %>
+<% else %>
+  <%= guide_choices "has_groups", %w[yes no] %>
+<% end %>

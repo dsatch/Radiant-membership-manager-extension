@@ -3,10 +3,11 @@ module RadiantMembershipManager
   # at a time, where each answer decides what's asked next. Nothing is made
   # or changed until the list at the end is agreed to (create!).
   #
-  # The answers start from what the site has, so one that's already set up
-  # can add to it. It never renames or removes what's there, or changes any
-  # price but those of the charges added to every membership, and an answer
-  # that's left as it was changes nothing.
+  # The answers start from what the site has, its levels and groups
+  # included, so one that's already set up can change them or add to them
+  # (Dean, 27 December 2026). It never removes any, and an answer that's left
+  # as it was changes nothing. For what's there, only what's been changed is
+  # kept, so a change made elsewhere in the meantime isn't undone.
   #
   # Two of its parts are built: the organisation, joining and levels, and
   # then groups (SetupGuideGroups). The steps (SetupWizard) do the rest.
@@ -44,6 +45,8 @@ module RadiantMembershipManager
 
     # Keeps what was typed for a question, whether or not it will do.
     def save(question, posted)
+      return if question == "groups" && groups.there?
+
       given = if SetupGuideGroups.split(question) then { "group_kinds" => groups.merge(question, posted) }
               else
                 FIELDS.fetch(question).to_h do |key|
@@ -61,11 +64,14 @@ module RadiantMembershipManager
 
     def forget! = SetupAnswers.destroy_all
 
+    # Another kind of group, and one that isn't wanted after all.
+    def add_kind! = keep_kinds(groups.with_another)
+    def drop_kind!(i) = keep_kinds(groups.without(i))
+
     # The questions the answers so far call for.
     def questions
       asked = QUESTIONS.keys.select do |question|
         case question
-        when "levels" then several? || offered.empty?
         when "extra" then paid?
         when "pages" then groups.pages_to_make.any?
         else true
@@ -79,8 +85,21 @@ module RadiantMembershipManager
     # The first question still to be answered, or the check.
     def next_to_do = questions.find { problems(_1).any? } || "check"
     def reached?(question) = questions.include?(question) && questions.index(question) <= questions.index(next_to_do)
-    def after(question) = questions[questions.index(question) + 1]
-    def before(question) = questions[questions.index(question) - 1]
+
+    # Where the site has groups, the list of them is where each kind's
+    # questions start and end.
+    def after(question)
+      return questions[questions.index(question) + 1] unless groups.there?
+      return groups.questions.find { problems(_1).any? } || after_groups if question == "groups"
+
+      groups.ends?(question) ? "groups" : questions[questions.index(question) + 1]
+    end
+
+    def before(question)
+      return "groups" if groups.there? && (groups.starts?(question) || question == after_groups)
+
+      questions[questions.index(question) - 1]
+    end
 
     def paid? = !self["charge"].blank? && self["charge"] != "free"
     def several? = self["kinds"] == "several"
@@ -103,16 +122,28 @@ module RadiantMembershipManager
       charged.map { [_1, price(charge_price(_1))] }.select { |charge, amount| amount && amount != charge.annual_price }
     end
 
-    # The new levels: as many boxes as they need, at least.
+    # The levels, as rows: those on offer, with any changes, then new ones, with
+    # as many boxes as they need at least.
     def rows
-      return [] if !several? && offered.any?
-
-      typed = Array(self["rows"])
-      typed = typed.first(1) unless several?
-      typed + Array.new([fewest - typed.size, 0].max) { {} }
+      there = offered.map { |level| level_row(level).merge(typed_level(level.key) || {}) }
+      typed = Array(self["rows"]).reject { _1["key"].present? }
+      typed = typed.first([1 - there.size, 0].max) unless several?
+      there + typed + Array.new([(several? ? 2 : 1) - there.size - typed.size, 0].max) { {} }
     end
 
-    def fewest = [(several? ? 2 : 1) - offered.size, 0].max
+    def new_rows = rows.reject { _1["key"].present? }
+    def fewest = [several? ? 2 : 1, offered.size].max
+
+    # The levels that would change, as [level, its new attributes].
+    def changed_levels
+      offered.zip(rows).filter_map do |level, row|
+        new = { name: row["name"], description: row["description"].presence }
+        new[:annual_price] = price(row["price"]) if paid? && price(row["price"])
+        new[:current_account_code] = row["code"] if paid? && asks_codes? && row["code"].present?
+        new = new.reject { |field, value| value == level[field].presence }
+        [level, new] if new.any?
+      end
+    end
 
     # The settings that would change, as key => value.
     def settings
@@ -129,27 +160,27 @@ module RadiantMembershipManager
     def new_levels
       @taken = LevelRecord.pluck(:key)
       position = LevelRecord.maximum(:position).to_i
-      made = rows.map { |row| level(row, position += 1) }
+      made = new_rows.map { |row| level(row, position += 1) }
       made << level({ "name" => self["extra_name"], "price" => self["extra_price"], "code" => self["extra_code"] }, position + 1, kind: "add_on", required: true) if extra?
       made
     end
 
     # What someone joining would pay for a full year, as [name, amount, which]:
-    # the first level, and what's added to every membership. Which are the new
-    # ones ("level" and "extra") lets the page follow them as they're typed.
+    # the first level, and what's added to every membership. Which each is
+    # ("level" and "extra") lets the page follow it as it's typed.
     def example
       return [] unless paid?
 
-      first = offered.first&.then { [_1.name, _1.annual_price] } || rows.first&.then { [_1["name"], price(_1["price"]), "level"] }
+      first = rows.first&.then { [_1["name"], price(_1["price"]), "level"] }
       extras = charged.map { [_1.name, price(charge_price(_1)), "there-#{_1.id}"] }
       extras << [self["extra_name"], price(self["extra_price"]), "extra"] if extra?
       [first, *extras, groups.example_levy].compact.select { |name, amount| name.present? && amount }
     end
 
     # They've said people pay, but what's there now is free, and stays so.
-    def still_free? = paid? && changed?("charge") && offered.any? && offered.all? { _1.annual_price.to_d.zero? }
+    def still_free? = paid? && changed?("charge") && offered.any? && rows.all? { price(_1["price"]).to_d.zero? }
 
-    def nothing_to_do? = settings.empty? && new_levels.empty? && new_charge_prices.empty? && groups.special_rows.empty? && groups.kinds.empty?
+    def nothing_to_do? = settings.empty? && new_levels.empty? && new_charge_prices.empty? && changed_levels.empty? && groups.nothing_to_do?
 
     # Makes it all, or none of it. Gives what went wrong, as sentences, and
     # made says what was made.
@@ -162,16 +193,19 @@ module RadiantMembershipManager
         # The groups come first, as settings name them.
         levels = new_levels
         repriced = new_charge_prices
+        relevelled = changed_levels
         changes = settings.keys
         groups_made = groups.create!(publish: self["publish"] == "yes")
         settings.slice(*changes).each { |key, value| failed.concat(store(key, value)) }
         SetupWizard.fill_in_from_organisation
         levels.each(&:save!)
         repriced.each { |charge, amount| charge.update!(annual_price: amount) }
+        relevelled.each { |level, new| level.update!(new) }
         failed.concat(Levels.errors(LevelRecord.ordered.map(&:to_rule), multiple_levels: several?).map { _1.join(" ") }) if failed.empty?
         raise ActiveRecord::Rollback if failed.any?
 
-        @made = { levels: levels.size, groups: groups_made.groups, pages: groups_made.pages }
+        @made = { levels: levels.size, groups: groups_made.groups, pages: groups_made.pages,
+                  changed: groups_made.changed + repriced.size + relevelled.size }
         forget!
       end
       failed
@@ -214,7 +248,7 @@ module RadiantMembershipManager
         SETTINGS.transform_values { ::Radiant::Config[_1].to_s.gsub("\r\n", "\n") }.merge(
           "charge" => charge, "approval" => (organisation.approval? ? "yes" : "no" if there),
           "kinds" => (organisation.levels? ? "several" : "one" if there), "rows" => [], "extra" => ("no" if there), "publish" => "no", "members_home" => "public",
-          "has_groups" => ("no" if groups_there?), "group_kinds" => []
+          "has_groups" => (groups.there? ? "yes" : "no" if groups_there?), "group_kinds" => []
         )
       end
     end
@@ -225,17 +259,42 @@ module RadiantMembershipManager
       SetupGuideGroups.split(question) ? groups.problems(question) : send(:"#{question}_problems")
     end
 
-    def groups_problems = %w[yes no].include?(self["has_groups"]) ? [] : [gt("problems.choose")]
+    def groups_problems = groups.there? || %w[yes no].include?(self["has_groups"]) ? [] : [gt("problems.choose")]
     def pages_problems = %w[yes no].include?(self["publish"]) ? [] : [gt("problems.choose")]
+
+    def keep_kinds(kinds)
+      @saved.update!(answers: @saved.answers.merge("group_kinds" => kinds))
+      @answers = @problems = @groups = nil
+    end
+
+    # The first question that isn't about groups.
+    def after_groups = questions[questions.index(groups.questions.last) + 1]
 
     def changed?(answer) = self[answer] != site[answer]
 
     def groups_there? = RadiantReader::Group.exists?(id: ::Radiant::Config["membership.members_group_id"].presence)
 
+    # A level that's there keeps only what's changed.
     def rows_from(posted)
       posted = posted.respond_to?(:values) ? posted.values : Array(posted)
-      posted.first(MOST).map { |row| ROW.to_h { |field| [field, row[field].to_s.strip] } }
+      posted.first(MOST + offered.size).filter_map do |row|
+        given = ROW.select { row.key?(_1) }.to_h { |field| [field, row[field].to_s.strip] }
+        next ROW.to_h { [_1, ""] }.merge(given) if row["key"].blank?
+
+        level = offered.find { _1.key == row["key"].to_s } or next
+        there = level_row(level)
+        changed = (typed_level(level.key) || {}).merge(given).reject { |field, value| same_value?(field, value, there[field]) }
+        changed.merge("key" => level.key)
+      end
     end
+
+    def level_row(level)
+      { "key" => level.key, "name" => level.name.to_s, "description" => level.description.to_s,
+        "price" => format("%.2f", level.annual_price), "code" => level.current_account_code.to_s }
+    end
+
+    def typed_level(key) = Array(self["rows"]).find { _1["key"] == key }
+    def same_value?(field, value, there) = value == there || (field == "price" && price(value) && price(value) == price(there))
 
     def organisation_problems = self["name"].blank? ? [gt("problems.name")] : []
 
@@ -283,7 +342,7 @@ module RadiantMembershipManager
       names = rows.map { _1["name"].to_s }
       return [gt("problems.level_names")] if names.any?(&:blank?)
 
-      there = LevelRecord.pluck(:name).map(&:downcase)
+      there = LevelRecord.where.not(id: offered.map(&:id)).pluck(:name).map(&:downcase)
       found = names.uniq(&:downcase).filter_map do |name|
         if there.include?(name.downcase) then gt("problems.level_there", name:)
         elsif names.many? { _1.casecmp?(name) } then gt("problems.level_twice", name:)
@@ -303,7 +362,7 @@ module RadiantMembershipManager
       found << gt("problems.extra_name") if self["extra_name"].blank?
       name = self["extra_name"].to_s
       if charged.any? { _1.name.casecmp?(name) } then found << gt("problems.charge_there", name:)
-      elsif LevelRecord.pluck(:name).any? { _1.casecmp?(name) } then found << gt("problems.level_there", name:)
+      elsif LevelRecord.where.not(id: offered.map(&:id)).pluck(:name).any? { _1.casecmp?(name) } then found << gt("problems.level_there", name:)
       elsif name.present? && rows.any? { _1["name"].to_s.casecmp?(name) } then found << gt("problems.level_twice", name:)
       end
       found << gt("problems.extra_price") unless price(self["extra_price"])&.positive?

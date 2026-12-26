@@ -1,18 +1,16 @@
 <%# The groups as they will be, beside the questions about them. %>
 <% groups = @guide.groups %>
 <% kinds = groups.kinds.each_index.reject { groups.word(_1).blank? } %>
-<% there = groups.headings.reject { |heading, _| kinds.any? { |i| groups.heading(i)&.first == heading } } %>
-<% new_names = ->(i) { groups.rows(i).filter_map { _1["name"].presence } } %>
 <div class="so_far" id="guide_tree">
   <h2><%= gt "groups.tree" %></h2>
   <ul>
     <li><%= gt "groups.members" %>
-      <% if kinds.any? || there.any? %>
+      <% if kinds.any? %>
         <ul>
-          <% there.each do |heading, below| %><li><%= heading.name %><%= " (#{below.size})" if below.any? %></li><% end %>
           <% kinds.each do |i| %>
-            <li><%= groups.word(i) %><%= " (#{groups.heading(i).last.size})" if groups.heading(i) %>
-              <% if new_names[i].any? %><ul><% new_names[i].each do |name| %><li><%= name %></li><% end %></ul><% end %></li>
+            <% names = groups.rows(i).filter_map { _1["name"].presence } %>
+            <li><%= groups.word(i) %>
+              <% if names.size > 12 %>(<%= names.size %>)<% elsif names.any? %><ul><% names.each do |name| %><li><%= name %></li><% end %></ul><% end %></li>
           <% end %>
         </ul>
       <% end %>

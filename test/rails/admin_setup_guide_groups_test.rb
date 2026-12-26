@@ -201,42 +201,181 @@ module RadiantMembershipManager
       assert_equal [0], SubscriptionGroupRecord.pluck(:annual_levy).map(&:to_i)
     end
 
-    test "a site with groups adds to them, and what's there stays as it is" do
-      members = RadiantReader::Group.create!(name: "Members")
-      branches = RadiantReader::Group.create!(name: "Branches", parent: members)
-      north = RadiantReader::Group.create!(name: "North", parent: branches, homepage: @home)
-      SubscriptionGroupRecord.create!(group_id: north.id, annual_levy: 9, current_account_code: "210", advance_account_code: "830")
+    # A site that has Teams (Seniors, with a home page and levy, and Juniors)
+    # and Coaches (one, with neither).
+    def a_site_with_groups
+      @members = RadiantReader::Group.create!(name: "Members")
+      @teams = RadiantReader::Group.create!(name: "Teams", parent: @members)
+      @page = Page.create!(title: "Seniors", slug: "seniors", breadcrumb: "S", status_id: 100, parent: @home)
+      @seniors = RadiantReader::Group.create!(name: "Seniors", parent: @teams, homepage: @page)
+      @juniors = RadiantReader::Group.create!(name: "Juniors", parent: @teams)
+      @coaches = RadiantReader::Group.create!(name: "Coaches", parent: @members)
+      @coach = RadiantReader::Group.create!(name: "Seniors coach", parent: @coaches)
+      RadiantReader::Group.create!(name: "Seniors Friends", parent: @seniors, friends: true)
+      SubscriptionGroupRecord.create!(group_id: @seniors.id, annual_levy: 9, current_account_code: "210", advance_account_code: "830")
       secretaries = RadiantReader::Group.create!(name: "Secs")
-      { "members_group_id" => members.id, "secretary_group_id" => secretaries.id, "group_roles" => "treasurer = 5\nsecretary = #{secretaries.id}" }.each { |key, value| Radiant::Config["membership.#{key}"] = value.to_s }
-      before = [members, branches, north, secretaries].map { _1.reload.attributes }
+      { "members_group_id" => @members.id, "secretary_group_id" => secretaries.id, "group_roles" => "treasurer = 5\nsecretary = #{secretaries.id}" }.each { |key, value| Radiant::Config["membership.#{key}"] = value.to_s }
+    end
 
-      get "#{PATH}/organisation"
+    def as_it_is(group, **more)
+      levy = SubscriptionGroupRecord.find_by(group_id: group.id)
+      { id: group.id, name: group.name, description: group.description.to_s, home: group.homepage ? "use" : "none", path: group.homepage&.path.to_s, levy: levy ? format("%.2f", levy.annual_levy) : "", **more }
+    end
+
+    def everything = [RadiantReader::Group, Page, SubscriptionGroupRecord, LevelRecord].map { |kind| kind.order(:id).map { _1.attributes.except("updated_at", "lock_version") } }
+
+    def setup_a_site_with_groups
+      a_site_with_groups
+      begin_with
+    end
+
+    test "a site's groups come back, and going through them without a change changes nothing" do
+      setup_a_site_with_groups
+      get "#{PATH}/check"
+      post "#{PATH}/create"
+      before = everything
+      get "#{PATH}/groups"
+      assert_select "h1", "Your groups"
+      assert_equal ["Teams Seniors and Juniors", "Coaches Seniors coach"], css_select("#guide_kinds li div").map { _1.text.squish }
+      assert_select "#guide_kinds button", 2
+      assert_select "#guide_tree li", /Juniors/
+      answer "groups", go: "names-0"
+      assert_redirected_to "#{PATH}/names-0"
+      follow_redirect!
+      assert_select "h1", "Your teams"
+      assert_select "#guide_count[min='2'][value='2']"
+      answer "names-0", rows: rows({ id: @seniors.id, name: "Seniors" }, { id: @juniors.id, name: "Juniors" })
+      assert_redirected_to "#{PATH}/cards-0"
+      follow_redirect!
+      assert_select "#guide_rows_0_levy[value='9.00']"
+      assert_select "#guide_rows_0_path[value='/seniors/']"
+      assert_select "#guide_rows_0_home option[selected]", "Use a page I have"
+      answer "cards-0", rows: rows(as_it_is(@seniors), as_it_is(@juniors))
+      assert_redirected_to "#{PATH}/about-0"
+      follow_redirect!
+      assert_select "#guide_roles_there", /Treasurer and Secretary/
+      assert_select "#guide_role_secretary", 0
+      answer "about-0", main: "no", friends: "no", officers: "yes"
+      assert_redirected_to "#{PATH}/groups"
+      get "#{PATH}/check"
+      assert_select "#guide_nothing"
+      answer "groups"
+      assert_redirected_to "#{PATH}/check"
+      assert_equal before, everything
+    end
+
+    test "groups can be renamed, described, priced and given friends, and more can be added beside them" do
+      setup_a_site_with_groups
+      get "#{PATH}/check"
+      post "#{PATH}/create"
+      answer "names-0", rows: rows({ id: @seniors.id, name: "Seniors" }, { id: @juniors.id, name: "Seniors coach" })
+      assert_select "#guide_problems p", /More than one group is called Seniors coach/
+      answer "names-0", rows: rows({ id: @seniors.id, name: "Premiers" }, { id: @juniors.id, name: "Juniors" }, { name: "Masters" })
+      answer "cards-0", rows: rows(as_it_is(@seniors, name: "Premiers", description: "The top team", levy: "12"), as_it_is(@juniors), { name: "Masters", home: "none", levy: "5" })
+      answer "about-0", main: "no", friends: "yes", officers: "yes", roles: %w[president]
+      get "#{PATH}/check"
+      assert_equal ["New: Masters, NZD 5.00 levy, no home page yet",
+                    "Seniors: name Premiers (now: Seniors), description The top team (now: blank), yearly levy NZD 12.00 (now: NZD 9.00)"],
+                   css_select("#guide_check_cards-0 li").map { _1.text.squish }
+      assert_select "#guide_check_cards-1", 0
+      assert_select "#guide_without_pages", /Masters/
+      assert_equal "Seniors", @seniors.reload.name, "not until it's agreed to"
+      create!
+      assert_match(/1 group and 1 change made/, flash[:notice])
+      assert_equal ["Premiers", "The top team", @page], @seniors.reload.then { [_1.name, _1.description, _1.homepage] }
+      assert_equal ["Juniors Friends", "Masters Friends", "Premiers Friends"], RadiantReader::Group.where(friends: true).pluck(:name).sort
+      assert_equal [[12, "210"], [5, "210"]], [@seniors, group("Masters")].map { SubscriptionGroupRecord.find_by!(group_id: _1.id).then { |l| [l.annual_levy.to_i, l.current_account_code] } }
+      assert_equal @teams, group("Masters").parent
+      assert_not SubscriptionGroupRecord.exists?(group_id: @juniors.id), "a blank levy that was blank stays so"
+      assert_match(/\npresident\z/, setting("group_roles"))
+    end
+
+    test "a group's home page can be the same as another's, whether or not that one is made yet" do
+      setup_a_site_with_groups
+      get "#{PATH}/cards-1"
+      assert_equal ["Choose a group", "Seniors", "Juniors"], css_select("#guide_rows_0_same option").map(&:text)
+      answer "cards-1", rows: rows(as_it_is(@coach, home: "same", same: ""))
+      assert_select "#guide_problems p", /Seniors coach: choose which group's home page/
+      answer "cards-1", rows: rows(as_it_is(@coach, home: "same", same: "id:#{@juniors.id}"))
+      assert_select "#guide_problems p", /needs a home page of its own/
+      answer "cards-1", rows: rows(as_it_is(@coach, home: "same", same: "id:#{@seniors.id}"))
+      answer "groups", go: "add"
+      assert_redirected_to "#{PATH}/word-2"
+      kind 2, "Interest groups", { name: "Umpires", home: "make" }, { name: "Scorers", home: "same", same: "name:Umpires" }
+      answer "about-2", main: "no", friends: "no", officers: "no", home_page: "private"
+      assert_redirected_to "#{PATH}/groups"
+      # The name stands for it until it's made, so it's followed.
+      answer "names-2", rows: names("Referees", "Scorers")
+      answer "pages", publish: "yes"
+      get "#{PATH}/check"
+      assert_select "#guide_check_cards-1 li", "Seniors coach: home page the same as Seniors (now: no home page yet)"
+      assert_select "#guide_check_cards-2 li", "Scorers, the same home page as Referees"
+      assert_select ".guide_sharing", 2
+      create!
+      assert_equal @page, @coach.reload.homepage
+      assert_equal group("Referees").homepage, group("Scorers").homepage
+      assert_equal %w[Referees Scorers], group("Referees").homepage.groups.map(&:name).sort, "its private page opens for both"
+      get "#{PATH}/cards-1"
+      assert_select "#guide_rows_0_path[value='/seniors/']"
+    end
+
+    test "two groups can't each have the other's home page, and one that's left out is forgotten" do
+      setup_a_site_with_groups
+      answer "cards-0", rows: rows(as_it_is(@seniors, home: "same", same: "id:#{@juniors.id}"), as_it_is(@juniors, home: "same", same: "id:#{@seniors.id}"))
+      assert_response :unprocessable_entity
+      assert_select "#guide_problems p", 2
+      answer "cards-0", rows: rows(as_it_is(@seniors), as_it_is(@juniors, home: "use", path: "/seniors/"))
+      get "#{PATH}/groups"
+      answer "groups", go: "add"
+      answer "word-2", word: "other", own: "teams"
+      assert_select "#guide_problems p", /You have teams already/
+      get "#{PATH}/groups"
+      assert_select "#guide_kinds li", 3
+      answer "groups", go: "leave-2"
+      assert_redirected_to "#{PATH}/groups"
+      follow_redirect!
+      assert_select "#guide_kinds li", 2
+      get "#{PATH}/check"
+      assert_select ".guide_sharing", "Juniors will share its home page with Seniors, so they share officers and group admins too."
+      create!
+      assert_equal @page, @juniors.reload.homepage
+    end
+
+    test "a changed home page keeps the old page, and says who can't open the new one" do
+      setup_a_site_with_groups
+      shut = Page.create!(title: "Committee", slug: "committee", breadcrumb: "C", status_id: 100, parent: @home)
+      shut.groups << @coaches
+      answer "cards-0", rows: rows(as_it_is(@seniors, home: "use", path: "/committee/"), as_it_is(@juniors))
+      get "#{PATH}/check"
+      assert_select "#guide_moving_0", /Seniors/
+      assert_select ".guide_shut_out", /Seniors: its members can't all open "Committee"/
+      create!
+      assert_equal shut, @seniors.reload.homepage
+      assert Page.exists?(@page.id)
+      answer "cards-0", rows: rows(as_it_is(@seniors, home: "none"), as_it_is(@juniors))
+      get "#{PATH}/check"
+      assert_select "#guide_check_cards-0 li", "Seniors: home page no home page yet (now: /committee/)"
+      create!
+      assert_nil @seniors.reload.homepage
+      assert Page.exists?(shut.id)
+    end
+
+    test "groups directly below the members group can be changed too" do
+      members = RadiantReader::Group.create!(name: "Members")
+      north = RadiantReader::Group.create!(name: "North", parent: members)
+      SubscriptionGroupRecord.create!(group_id: north.id, annual_levy: 0, current_account_code: "210")
+      Radiant::Config["membership.members_group_id"] = members.id.to_s
       begin_with
       get "#{PATH}/groups"
-      assert_select "h1", "Do you want to add any groups?"
-      get "#{PATH}/word-0"
-      assert_select "label small", "You have this already, with 1 group"
-      answer "word-0", word: "Branches"
-      follow_redirect!
-      assert_select "h1", "How many branches do you want to add?"
-      assert_select "#guide_groups_there", /North/
-      answer "names-0", rows: names("north")
-      assert_select "#guide_problems p", /a group called north already/
-      answer "names-0", rows: names("South")
-      answer "cards-0", rows: rows({ name: "South", home: "use", path: "/", levy: "4" })
-      assert_select "#guide_problems p", /home page of North already/
-      answer "cards-0", rows: rows({ name: "South", home: "none", levy: "4" })
-      answer "about-0", main: "no", friends: "no", officers: "yes", roles: %w[secretary president]
-      answer "another-0", another: "no"
-      get "#{PATH}/check"
-      assert_select "#guide_check_special", 0
-      assert_select "#guide_without_pages", /South/
+      assert_select "#guide_kinds li", 1
+      answer "names-0", rows: rows({ id: north.id, name: "North" }, { name: "South" })
+      answer "cards-0", rows: rows(as_it_is(north, levy: "3"), { name: "South", home: "make", levy: "" })
+      answer "about-0", main: "no", friends: "no", officers: "no"
+      answer "pages", publish: "yes"
       create!
-      assert_equal %w[North South], branches.children.pluck(:name)
-      assert_equal "treasurer = 5\nsecretary = #{secretaries.id}\npresident", setting("group_roles")
-      assert_equal before, [members, branches, north, secretaries].map { _1.reload.attributes }
-      assert_equal ["210", "830"], SubscriptionGroupRecord.find_by!(group_id: group("South").id).then { [_1.current_account_code, _1.advance_account_code] }
-      assert_equal 5, RadiantReader::Group.count
+      assert_equal %w[North South], members.children.pluck(:name).sort
+      assert_equal "/members/south/", group("South").homepage.path
+      assert_equal 3, SubscriptionGroupRecord.find_by!(group_id: north.id).annual_levy
     end
 
     test "groups that can't be made say why" do
@@ -258,7 +397,7 @@ module RadiantMembershipManager
       end
       answer "names-0", rows: names("North", "South")
       { [{ home: "make" }, { home: "none" }] => /a page at \/members\/branches\/north\/ already/, [{ home: "use" }, {}] => /choose which page/,
-        [{ home: "use", path: "/nowhere" }, {}] => /no page at \/nowhere/, [{ home: "use", path: "/members/branches/" }, { home: "use", path: "/members/branches" }] => /Two groups have/,
+        [{ home: "use", path: "/nowhere" }, {}] => /no page at \/nowhere/, [{ home: "same", same: "name:North" }, {}] => /choose which group's/,
         [{ levy: "lots" }, {}] => /type its levy as a number/, [{ home: "what" }, {}] => /choose whether/ }.each do |cards, message|
         answer "cards-0", rows: rows({ name: "North", **cards[0] }, { name: "South", **cards[1] })
         assert_response :unprocessable_entity
@@ -276,7 +415,7 @@ module RadiantMembershipManager
       assert_select "#guide_own_roles", /Trustee/
       get "#{PATH}/word-1"
       assert_redirected_to "#{PATH}/about-0"
-      get "#{PATH}/word-99"
+      get "#{PATH}/word-999"
       assert_response :not_found
       assert_equal 1, RadiantReader::Group.count
     end
@@ -297,10 +436,10 @@ module RadiantMembershipManager
       assert_equal %w[Blues Reds], page("/members/teams/").children.map(&:title).sort
 
       # Adding to them later goes to the same place.
-      answer "groups", has_groups: "yes"
-      kind 0, "Teams", { name: "Greens", home: "make" }
+      now = [group("Reds"), group("Blues")].map { as_it_is(_1) }
+      answer "names-0", rows: rows(*now.map { _1.slice(:id, :name) }, { name: "Greens" })
+      answer "cards-0", rows: rows(*now, { name: "Greens", home: "make" })
       answer "about-0", main: "no", friends: "no", officers: "no"
-      answer "another-0", another: "no"
       answer "pages", publish: "yes"
       get "#{PATH}/check"
       assert_select "#guide_check_pages li", 1

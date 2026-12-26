@@ -5,10 +5,13 @@
 <% if @guide.groups.asks_home?(i) %>
   <div class="more"><%= guide_choices "home_page", %w[public private], now: kind["home_page"].presence || "public", legend: gt("groups.home_page", **guide_words) %></div>
 <% end %>
-<%= guide_yes_no "officers", kind["officers"], gt("groups.officers", **guide_words) %>
-<fieldset class="choices more when_officers">
-  <legend><%= gt "groups.which_roles" %></legend>
-  <% (RadiantMembershipManager::SetupGuideGroups::ROLES).each do |role| %>
+<%# Officers are for every group, so where there are some they're only added to. %>
+<% there = @guide.groups.there_already?(i) ? @guide.groups.officers_there : [] %>
+<% if there.any? %><%= hidden_field_tag "officers", "yes", id: nil %><% else %><%= guide_yes_no "officers", kind["officers"], gt("groups.officers", **guide_words) %><% end %>
+<fieldset class="choices more<%= " when_officers" if there.empty? %>">
+  <legend><%= gt(there.any? ? "groups.more_roles" : "groups.which_roles") %></legend>
+  <% if there.any? %><p class="note" id="guide_roles_there"><%= gt "groups.roles_there", roles: there.map(&:humanize).to_sentence %></p><% end %>
+  <% (RadiantMembershipManager::SetupGuideGroups::ROLES - there).each do |role| %>
     <label class="choice"><%= check_box_tag "roles[]", role, Array(kind["roles"]).include?(role), id: "guide_role_#{role}" %><span><%= gt "groups.roles.#{role}" %><% if role == "secretary" %><small><%= gt "groups.secretary_note" %></small><% end %></span></label>
   <% end %>
   <label class="choice"><%= check_box_tag "roles[]", "other", Array(kind["roles"]).include?("other"), id: "guide_role_other" %><span><%= gt "groups.own" %></span></label>
