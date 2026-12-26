@@ -9,8 +9,9 @@ module RadiantMembershipManager
   # setting, where Specialty Timbers' said "Membership ID" and NZFFA's
   # "Nzffa Membership".
   module MembershipPages
-    # The fields listed, after the member number, in order.
-    DETAIL_FIELDS = %w[email phone mobile fax organisation notes description post_line1 post_line2 region postcode
+    # The fields listed, after the member number, in order. Not the reader's
+    # notes, which are the office's own (Dean, 26 December 2026).
+    DETAIL_FIELDS = %w[email phone mobile fax organisation description post_line1 post_line2 region postcode
                        post_organisation post_city post_province post_country].freeze
 
     Details = Data.define(:member_id_label, :member_id, :rows, :subscription)
