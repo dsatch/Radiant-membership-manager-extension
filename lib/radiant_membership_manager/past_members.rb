@@ -15,7 +15,7 @@ module RadiantMembershipManager
   # had 36 group ids in its code, NZFFA's members group (232) among them.
   # The engine offers the report only when that setting is set.
   class PastMembers
-    COLUMNS = %w[id membership_id name email expired_on group_ids].freeze
+    COLUMNS = %w[name email expired_on group_ids].freeze
 
     attr_reader :organisation, :groups
 
@@ -35,7 +35,7 @@ module RadiantMembershipManager
     def rows(members)
       ids = member_only_group_ids
       listed = members.select { |m| m.active_subscription.nil? && m.reader.group_ids.intersect?(ids) }
-      [COLUMNS, *listed.map { |m| row(m, ids) }]
+      [[*Reports.id_columns(organisation), *COLUMNS], *listed.map { |m| row(m, ids) }]
     end
 
     def csv(members) = Reports.csv(rows(members))
@@ -56,7 +56,7 @@ module RadiantMembershipManager
       r = member.reader
       name = "#{r.forename} #{r.surname}".squeeze(" ") if present?(r.forename) && present?(r.surname)
       last = member.subscriptions.max_by(&:id)
-      [r.id, r.membership_id, name, r.email, last&.expires_on&.iso8601, (r.group_ids & ids).join(" ")]
+      [*Reports.ids(r, organisation), name, r.email, last&.expires_on&.iso8601, (r.group_ids & ids).join(" ")]
     end
 
     def present?(text) = !text.to_s.strip.empty?

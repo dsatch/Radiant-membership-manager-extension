@@ -19,14 +19,14 @@ module RadiantMembershipManager
         assert_redirected_to %r{/account/login}, path
       end
       sign_in "bo@example.nz"
-      (PAGES + ["/edit/#{@bo.membership_id}"]).each do |path|
+      (PAGES + ["/edit/#{@bo.id}"]).each do |path|
         get at(path)
         refute_match(/ann@example.nz|cy@example.nz/, response.body, path)
         refute_equal "application/vnd.ms-excel", response.media_type
       end
       get at
       refused
-      post at("/update/#{@ann.membership_id}"), params: { reader: { surname: "Taken" } }
+      post at("/update/#{@ann.id}"), params: { reader: { surname: "Taken" } }
       assert_equal "Smith", @ann.reload.surname
     end
 
@@ -95,7 +95,7 @@ module RadiantMembershipManager
       sign_in
       get at(".csv")
       rows = CSV.parse(response.body)
-      assert_equal %w[nzffa_membership_id name email phone postal_address], rows.first
+      assert_equal %w[nzffa_membership name email phone postal_address], rows.first
       assert_equal [@ann.membership_id.to_s, "Ann Smith", "ann@example.nz", "07 123 4567", "1 Tree Road\nRotorua 3010"], rows.last
       assert_match(/filename="waikato_index_.*\.csv"/, response.headers["Content-Disposition"])
       get at("/last_year_members.xls")
@@ -106,9 +106,9 @@ module RadiantMembershipManager
 
     test "a member's details can be changed, only those on the form" do
       sign_in
-      get at("/edit/#{@cy.membership_id}")
+      get at("/edit/#{@cy.id}")
       assert_select "input[name='reader[surname]'][value=Grower]"
-      post at("/update/#{@cy.membership_id}"),
+      post at("/update/#{@cy.id}"),
            params: { reader: { surname: "Tane", notes: "Rang", email: "evil@example.nz", special_cases: "107", membership_id: "1", group_ids: [@secretaries.id],
                                password: "Changed99", password_confirmation: "Changed99" } }
       assert_redirected_to at
@@ -122,39 +122,39 @@ module RadiantMembershipManager
     test "a mistake is shown, but not one that was there already" do
       @bo.update_columns(postcode: nil)
       sign_in
-      post at("/update/#{@bo.membership_id}"), params: { reader: { surname: "", mobile: "021 1" } }
+      post at("/update/#{@bo.id}"), params: { reader: { surname: "", mobile: "021 1" } }
       assert_response :unprocessable_entity
       assert_select "#errorExplanation li", 1
       assert_select "input[name='reader[mobile]'][value='021 1']"
       assert_nil @bo.reload.mobile
-      post at("/update/#{@bo.membership_id}"), params: { reader: { mobile: "021 1" } }
+      post at("/update/#{@bo.id}"), params: { reader: { mobile: "021 1" } }
       assert_redirected_to at
       assert_equal "021 1", @bo.reload.mobile
     end
 
     test "someone who isn't on the group's lists can't be opened or changed" do
       sign_in
-      get at("/edit/#{@eve.membership_id}")
+      get at("/edit/#{@eve.id}")
       refused
-      post at("/update/#{@eve.membership_id}"), params: { reader: { surname: "Taken" } }
+      post at("/update/#{@eve.id}"), params: { reader: { surname: "Taken" } }
       assert_equal "Grower", @eve.reload.surname
     end
 
     test "a member's email address is shown, not changed" do
       sign_in
-      get at("/edit/#{@bo.membership_id}")
+      get at("/edit/#{@bo.id}")
       assert_select "#email", /bo@example.nz\s+Members change their own/
       assert_select "input[name='reader[email]']", 0
     end
 
     test "the newsletter box" do
       sign_in
-      get at("/edit/#{@bo.membership_id}")
+      get at("/edit/#{@bo.id}")
       assert_select "#newsletter_box_newsletter:not([checked])"
       assert_select "#newsletter_box_non_members", 0
-      post at("/update/#{@bo.membership_id}"), params: { reader: {}, newsletter_boxes: ["newsletter"] }
+      post at("/update/#{@bo.id}"), params: { reader: {}, newsletter_boxes: ["newsletter"] }
       assert_equal [@waikato.id, @newsletter.id].sort, @bo.reload.group_ids.sort
-      post at("/update/#{@bo.membership_id}"), params: { reader: { mobile: "" } }
+      post at("/update/#{@bo.id}"), params: { reader: { mobile: "" } }
       assert_equal [@waikato.id], @bo.reload.group_ids
     end
 
@@ -165,22 +165,22 @@ module RadiantMembershipManager
       set_field(@south_page, "president_reader_id", @cy.id)
       @cy.update!(group_ids: [presidents.id])
       sign_in
-      get at("/edit/#{@ann.membership_id}")
+      get at("/edit/#{@ann.id}")
       assert_select "#role_secretary[checked][disabled]"
-      get at("/edit/#{@bo.membership_id}")
+      get at("/edit/#{@bo.id}")
       assert_select "#role_president:not([checked])"
 
-      post at("/update/#{@bo.membership_id}"), params: { reader: {}, roles: ["president"] }
+      post at("/update/#{@bo.id}"), params: { reader: {}, roles: ["president"] }
       assert_equal @bo.id.to_s, field(@home_page, "president_reader_id")
       assert_includes @bo.reload.group_ids, presidents.id
       assert_includes @cy.reload.group_ids, presidents.id, "still Northland's president"
 
       set_field(@south_page, "president_reader_id", "")
-      post at("/update/#{@bo.membership_id}"), params: { reader: { mobile: "1" } }
+      post at("/update/#{@bo.id}"), params: { reader: { mobile: "1" } }
       assert field(@home_page, "president_reader_id").blank?
       refute_includes @bo.reload.group_ids, presidents.id
 
-      post at("/update/#{@bo.membership_id}"), params: { reader: {}, roles: ["secretary"] }
+      post at("/update/#{@bo.id}"), params: { reader: {}, roles: ["secretary"] }
       assert_equal @bo.id.to_s, field(@home_page, "secretary_reader_id")
       assert_redirected_to @home_page.path
       follow_redirect!
@@ -193,43 +193,43 @@ module RadiantMembershipManager
       settings("membership.group_roles" => "secretary = #{@secretaries.id}")
       sign_in
       set_field(@home_page, "group_admin_access_reader_ids", @ann.id)
-      post at("/update/#{@bo.membership_id}"), params: { reader: {}, roles: ["secretary"] }
+      post at("/update/#{@bo.id}"), params: { reader: {}, roles: ["secretary"] }
       assert_redirected_to at, "still a group admin"
 
       set_field(@home_page, "secretary_reader_id", @ann.id)
       set_field(@home_page, "group_admin_access_reader_ids", "")
       @home_page.update!(status_id: Status[:draft].id)
-      post at("/update/#{@bo.membership_id}"), params: { reader: {}, roles: ["secretary"] }
+      post at("/update/#{@bo.id}"), params: { reader: {}, roles: ["secretary"] }
       assert_redirected_to "/account", "the home page is a draft"
     end
 
     test "the secretary names the other group admins, who can't" do
       settings("membership.group_roles" => "secretary = #{@secretaries.id}\npresident")
       sign_in
-      get at("/edit/#{@bo.membership_id}")
+      get at("/edit/#{@bo.id}")
       assert_select "#role_group_admin:not([checked]):not([disabled])"
-      post at("/update/#{@bo.membership_id}"), params: { reader: {}, roles: ["group_admin"] }
+      post at("/update/#{@bo.id}"), params: { reader: {}, roles: ["group_admin"] }
       assert_equal @bo.id.to_s, field(@home_page, "group_admin_access_reader_ids")
-      post at("/update/#{@cy.membership_id}"), params: { reader: {}, roles: ["group_admin"] }
+      post at("/update/#{@cy.id}"), params: { reader: {}, roles: ["group_admin"] }
       assert_equal @bo.id.to_s, field(@home_page, "group_admin_access_reader_ids"), "not a past member"
 
       reset!
       sign_in "bo@example.nz"
-      get at("/edit/#{@bo.membership_id}")
+      get at("/edit/#{@bo.id}")
       assert_select "#role_group_admin[checked][disabled]"
       assert_select "#role_secretary[disabled]:not([checked])"
       assert_select "#role_president:not([disabled])"
-      post at("/update/#{@bo.membership_id}"), params: { reader: {}, roles: %w[secretary president] }
-      post at("/update/#{@noemail.membership_id}"), params: { reader: {}, roles: ["group_admin"] }
+      post at("/update/#{@bo.id}"), params: { reader: {}, roles: %w[secretary president] }
+      post at("/update/#{@noemail.id}"), params: { reader: {}, roles: ["group_admin"] }
       assert_equal @ann.id.to_s, field(@home_page, "secretary_reader_id")
       assert_equal @bo.id.to_s, field(@home_page, "president_reader_id")
       assert_equal @bo.id.to_s, field(@home_page, "group_admin_access_reader_ids")
 
       reset!
       sign_in
-      get at("/edit/#{@ann.membership_id}")
+      get at("/edit/#{@ann.id}")
       assert_select "p", /tick this to stay one after handing on/
-      post at("/update/#{@bo.membership_id}"), params: { reader: {}, roles: ["president"] }
+      post at("/update/#{@bo.id}"), params: { reader: {}, roles: ["president"] }
       assert field(@home_page, "group_admin_access_reader_ids").blank?
       reset!
       sign_in "bo@example.nz"
@@ -240,19 +240,19 @@ module RadiantMembershipManager
     test "only current members are given roles" do
       settings("membership.group_roles" => "secretary = #{@secretaries.id}\npresident")
       sign_in
-      get at("/edit/#{@cy.membership_id}")
+      get at("/edit/#{@cy.id}")
       assert_response :success
       assert_select "input[name='roles[]']", 0
-      post at("/update/#{@cy.membership_id}"), params: { reader: { mobile: "1" }, roles: %w[secretary president] }
+      post at("/update/#{@cy.id}"), params: { reader: { mobile: "1" }, roles: %w[secretary president] }
       assert_equal "1", @cy.reload.mobile
       assert_equal @ann.id.to_s, field(@home_page, "secretary_reader_id")
       assert_nil field(@home_page, "president_reader_id")
       refute_includes @cy.group_ids, @secretaries.id
 
       set_field(@home_page, "president_reader_id", @cy.id)
-      get at("/edit/#{@cy.membership_id}")
+      get at("/edit/#{@cy.id}")
       assert_select "input[name='roles[]']", 1
-      post at("/update/#{@cy.membership_id}"), params: { reader: { mobile: "1" } }
+      post at("/update/#{@cy.id}"), params: { reader: { mobile: "1" } }
       assert field(@home_page, "president_reader_id").blank?
     end
 

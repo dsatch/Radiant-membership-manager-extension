@@ -53,6 +53,11 @@ module RadiantMembershipManager
     # old reports printed them.
     def self.group_values(subscriber, group_columns) = group_columns.values.map { |id| subscriber.group_ids.include?(id).to_s }
 
+    # The reader's id, and their member number where that's a number of its
+    # own (membership.own_member_numbers?).
+    def self.id_columns(organisation) = ["id", *(organisation.member_number_column if organisation.own_member_numbers?)]
+    def self.ids(reader, organisation) = [reader.id, *([reader.membership_id] if organisation.own_member_numbers?)]
+
     def self.csv(rows) = CSV.generate { |out| rows.each { |r| out << r } }
   end
 end

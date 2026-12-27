@@ -9,7 +9,8 @@ class GroupAdminTest < Minitest::Test
   LEGACY = File.expand_path("../legacy", __dir__)
   Subscriber = Reports::Subscriber
   Member = Members::Member
-  ORG = { "membership.name" => "NZFFA", "membership.website" => "https://www.nzffa.org.nz",
+  ORG = { "membership.own_member_numbers?" => "true", "membership.member_id_label" => "Membership ID",
+          "membership.name" => "NZFFA", "membership.website" => "https://www.nzffa.org.nz",
           "membership.sender_email" => "noreply@nzffa.org.nz", "membership.secretary_group_id" => "219",
           "membership.placeholder_email_domain" => "nzffa.org.nz" }.freeze
   GROUP = Groups::Group.new(id: 12, name: "Heritage Trees")
@@ -188,14 +189,14 @@ class GroupAdminTest < Minitest::Test
   def test_the_downloads_match_the_old_ones
     GroupAdmin::LISTS.each do |list|
       old, new = old_page(list, format: "csv"), admin.csv(list, admin.readers(list, members))
-      assert_equal old["csv"], new[:rows].map { |row| row.map { _1.nil? ? nil : _1.to_s } }, list
+      assert_equal old["csv"].tap { _1.first[0] = "membership_id" }, new[:rows].map { |row| row.map { _1.nil? ? nil : _1.to_s } }, list
       old_name = old["filename"][/filename="(.*)"/, 1]
       assert_equal old_name.sub(/_[^_]*\z/, ""), new[:filename].sub(/_[^_]*\z/, ""), "the same name, apart from the time"
       assert new[:filename].end_with?(".csv")
       refute old_name.end_with?(".csv"), "the old name had no .csv"
 
       old, new = old_page(list, format: "xls"), admin.xls(admin.readers(list, members))
-      assert_equal old["rows"], new[:rows].map { |row| row.map { _1.nil? ? nil : _1.to_s } }, list
+      assert_equal old["rows"].tap { _1[1][0] = "Membership_id" }, new[:rows].map { |row| row.map { _1.nil? ? nil : _1.to_s } }, list
       assert_equal old["filename"], new[:filename]
     end
     assert_equal ["N41", "Ann Smith", "ann@example.com", "07 123", "1 Main St\nHamilton 3200\nWaikato"], admin.csv("index", members.map(&:reader).first(1))[:rows][1]

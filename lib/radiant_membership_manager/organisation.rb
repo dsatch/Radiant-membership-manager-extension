@@ -47,6 +47,9 @@ module RadiantMembershipManager
       Setting.new("membership.charity_statement", :multiline, nil, false, "Printed on donation receipts, if the organisation is a registered charity"),
       Setting.new("membership.logo_url", :url, nil, false, "The logo for printed forms and emails"),
       Setting.new("membership.currency", :currency, "NZD", true, "The three-letter currency code for prices and invoices"),
+      Setting.new("membership.own_member_numbers?", :boolean, "false", true,
+                  "For an organisation that numbers its members itself. Each reader has a member number as well as their " \
+                  "ID: the next one, or the one typed on their page in Readers. Off: their ID is their member number"),
       Setting.new("membership.member_id_label", :text, "Member ID", true, "What members' numbers are called"),
       Setting.new("membership.secretary_group_id", :group_id, nil, false,
                   "The reader group of the organisation's secretaries, such as 219. Blank if groups have no secretaries"),
@@ -328,6 +331,10 @@ module RadiantMembershipManager
     def logo_url = self[:logo_url]
     def currency = self[:currency]
     def member_id_label = self[:member_id_label]
+    # Whether members have numbers of their own, or go by their reader id.
+    def own_member_numbers? = self[:own_member_numbers?] == "true"
+    # The member number's heading in downloads, such as "member_id".
+    def member_number_column = member_id_label.downcase.gsub(/[^a-z0-9]+/, "_").gsub(/\A_+|_+\z/, "").then { _1.empty? ? "member_id" : _1 }
     def placeholder_email_domain = self[:placeholder_email_domain]
     def after_signup_path = self[:after_signup_path]
     def help_path = self[:help_path]

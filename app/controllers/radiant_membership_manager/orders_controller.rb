@@ -98,7 +98,7 @@ module RadiantMembershipManager
       kind = OrderPayment.online_notice(paid_orders: Order.joins(:subscription).where(subscriptions: { reader_id: reader.id })
                                                          .where.not(paid_on: nil).count)
       notice = PaymentNotice.new(organisation: pricing.organisation, kind:, name: reader.name,
-                                 membership_id: reader.membership_id, address: reader.postal_address.to_s)
+                                 membership_id: reader.member_number, address: reader.postal_address.to_s)
       MembershipMailer.notice(notice).deliver_now
     end
 

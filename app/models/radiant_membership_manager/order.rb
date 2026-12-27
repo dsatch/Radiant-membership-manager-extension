@@ -52,7 +52,7 @@ module RadiantMembershipManager
 
     def paid? = paid_on.present?
     def deletable? = OrderPayment.deletable?(paid_on:, payment_method:)
-    def membership_id = reader&.membership_id
+    def membership_id = reader&.member_number
 
     def calculate_amount
       total = order_lines.reject(&:marked_for_destruction?).sum { |line| line.amount.to_d }
@@ -111,7 +111,7 @@ module RadiantMembershipManager
     end
 
     def products_notice(organisation)
-      ProductsNotice.new(organisation:, order_id: id, name: reader.name, membership_id: reader.membership_id,
+      ProductsNotice.new(organisation:, order_id: id, name: reader.name, membership_id: reader.member_number,
                          address: reader.postal_address.to_s, products: order_lines.map(&:to_rule))
     end
 

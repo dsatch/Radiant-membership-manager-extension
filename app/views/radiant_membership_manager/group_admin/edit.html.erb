@@ -1,6 +1,6 @@
 <%= render "radiant_membership_manager/group_admin/parts" %>
 <h2><%= mt "group_admin.edit_heading" %></h2>
-<%= form_for :reader, url: group_admin_update_path(@group, @member.membership_id) do |f| %>
+<%= form_for :reader, url: group_admin_update_path(@group, @member.id) do |f| %>
   <%= error_messages_for :reader, object: @member %>
   <% field = lambda do |name, kind = :text_field| %>
     <p>
@@ -56,5 +56,5 @@
 <% if @friend %>
   <h3><%= mt "friends.remove_heading", group: @group.name %></h3>
   <p><%= mt "friends.remove_about" %></p>
-  <%= button_to mt("friends.remove"), group_admin_friendship_path(@group, @member.membership_id), method: :delete, id: "remove_friend" %>
+  <%= button_to mt("friends.remove"), group_admin_friendship_path(@group, @member.id), method: :delete, id: "remove_friend" %>
 <% end %>

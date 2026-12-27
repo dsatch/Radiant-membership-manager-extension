@@ -8,7 +8,7 @@
   <table class="index" id="orders" style=" background-color: white; color: black" summary="Orders">
     <thead>
       <tr>
-        <th><%= membership_id_heading("membership_id_group_column") %></th>
+        <th><%= own_member_numbers? ? membership_id_heading("membership_id_group_column") : t("radiant_membership_manager.admin.readers.id") %></th>
         <% %w[name email phone address groups].each do |key| %>
           <th><%= t "radiant_membership_manager.admin.groups.members.#{key}" %></th>
         <% end %>
@@ -17,7 +17,7 @@
     <tbody>
       <% @group.readers.each do |reader| %>
         <tr>
-          <td class="nzffa_id"><%= reader.membership_id %></td>
+          <td class="nzffa_id"><%= reader.member_number %></td>
           <td class="name"><%= link_to reader.name, edit_admin_reader_path(reader) %></td>
           <td><%= reader.email %></td>
           <td><%= safe_join([reader.phone, reader.mobile].select(&:present?), tag.br) %></td>

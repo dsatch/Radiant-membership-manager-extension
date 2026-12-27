@@ -6,7 +6,7 @@ module RadiantMembershipManager
   # Admin::ReportsController#deliveries (bf0b6f3). The engine's admin
   # reports page offers it when the magazine is switched on.
   class MagazineDeliveries
-    COLUMNS = %w[id membership_id forename surname postal_address post_line1 post_line2 post_city post_province
+    COLUMNS = %w[forename surname postal_address post_line1 post_line2 post_city post_province
                  post_country postcode num_copies].freeze
 
     attr_reader :organisation, :group_columns
@@ -21,7 +21,7 @@ module RadiantMembershipManager
     # As before: an active subscription that includes the magazine.
     def self.due?(subscription, on:) = subscription.magazine && subscription.active?(on:)
 
-    def headers = COLUMNS + group_columns.keys
+    def headers = Reports.id_columns(organisation) + COLUMNS + group_columns.keys
 
     # The report's rows, headings first, for the subscriptions due on the
     # day, in the order given. As before, a subscription whose reader no
@@ -46,7 +46,7 @@ module RadiantMembershipManager
 
     def row(subscription)
       r = subscription.subscriber
-      [r.id, r.membership_id, r.forename, r.surname, r.postal_address, r.post_line1, r.post_line2, r.post_city,
+      [*Reports.ids(r, organisation), r.forename, r.surname, r.postal_address, r.post_line1, r.post_line2, r.post_city,
        r.post_province, r.post_country, r.postcode, subscription.copies, *Reports.group_values(r, group_columns)]
     end
   end

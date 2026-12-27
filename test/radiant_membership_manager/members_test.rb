@@ -16,7 +16,8 @@ class MembersTest < Minitest::Test
   # members group (NZFFA's 232) holding the branches, action groups,
   # marketplace and magazine groups, and the status groups, as NZFFA would
   # arrange them, with main groups.
-  ORG = { "membership.name" => "New Zealand Farm Forestry Association Inc.", "membership.short_name" => "NZFFA",
+  ORG = { "membership.own_member_numbers?" => "true", "membership.member_id_label" => "Membership ID",
+          "membership.name" => "New Zealand Farm Forestry Association Inc.", "membership.short_name" => "NZFFA",
           "membership.website" => "https://www.nzffa.org.nz", "membership.sender_email" => "noreply@nzffa.org.nz",
           "membership.secretary_group_id" => "219", "membership.roles_group_id" => "500",
           "membership.newsletter_group_id" => "211", "membership.past_members_group_id" => "237",

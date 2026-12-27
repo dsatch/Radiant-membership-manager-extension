@@ -11,7 +11,7 @@ module RadiantMembershipManager
   # report only when both are set. (The old one wasn't linked from the
   # reports page.)
   class NewsletterSelection
-    COLUMNS = %w[id membership_id forename surname email].freeze
+    COLUMNS = %w[forename surname email].freeze
 
     attr_reader :organisation, :group_id, :target_group_ids
 
@@ -28,7 +28,10 @@ module RadiantMembershipManager
     # whatever their subscription, activation or email address.
     def selected?(reader) = reader.group_ids.include?(group_id) && reader.group_ids.intersect?(target_group_ids)
 
-    def rows(readers) = [COLUMNS, *readers.select { |r| selected?(r) }.map { |r| [r.id, r.membership_id, r.forename, r.surname, r.email] }]
+    def rows(readers)
+      [[*Reports.id_columns(organisation), *COLUMNS],
+       *readers.select { |r| selected?(r) }.map { |r| [*Reports.ids(r, organisation), r.forename, r.surname, r.email] }]
+    end
 
     def csv(readers) = Reports.csv(rows(readers))
 

@@ -139,6 +139,21 @@ Someone who registers with an address that already has an account gets links to 
 
 Administrators can do the same for any reader from the reader's edit page or **Readers → Subscriptions**.
 
+### Member numbers
+
+Everyone in **Readers** has an ID, which never changes. That's their member number too: it's on their account page, invoices and payment references, and in the reports.
+
+If your organisation numbers its members itself, turn on **Members have their own numbers** in **Readers → Settings**, or answer Yes in the guided setup. Then:
+
+- each person has a member number as well as their ID, and the member number is the one they see;
+- an administrator can type someone's number on their page in **Readers**. Left blank, it's the next number;
+- new people get the next number, and a number that's been used isn't given to anyone else;
+- people who were there before you turned it on get theirs when their details are next saved, or with their next subscription.
+
+Officers' and group admins' page fields always use the ID, not the member number.
+
+**Member number label** is what your members' numbers are called, such as "Member ID".
+
 ### Two settings that decide how people join
 
 They're under **Registering, joining and paying** in Readers → Settings:
@@ -368,7 +383,7 @@ The secretary's box can't simply be unticked, so a group isn't left without one.
 Only administrators can add, change or remove `secretary_reader_id` and `group_admin_access_reader_ids` on a page. Anyone else who can edit the page can change the rest of it; these two are left as they were. To set up a group's first secretary, an administrator:
 
 1. chooses the group's home page, on the group's edit page;
-2. adds the field `secretary_reader_id` to that page, holding the secretary's reader id (the ID column in **Readers**, not the member number).
+2. adds the field `secretary_reader_id` to that page, holding the secretary's reader id (the ID column in **Readers**).
 
 ## 10. Newsletters and messages
 
@@ -436,7 +451,7 @@ Open **Readers → Setup**, first in the menu. The guided setup asks what your o
 Press **Start the guided setup**. It asks one question at a time:
 
 - **About you**: your organisation's name, and how people reach you
-- **How people join**: whether membership is free, paid for on the website or paid by an invoice you send, whether someone approves each person, and your page of rules
+- **How people join**: whether membership is free, paid for on the website or paid by an invoice you send, whether someone approves each person, your page of rules, and whether your members already have numbers
 - **Membership levels**: one kind or several, their names and prices, and anything extra that's added to every membership each year
 - **Groups**: what you call them (branches, regions, teams, interest groups or your own word), how many, their names, and each one's home page. You can have more than one kind
 - **Keeping in touch**: email newsletters, the emails people get when they register, and your magazine
@@ -566,7 +581,7 @@ The reminder goes to members whose paid subscription ends this year, except thos
 
 **Someone can't be given a role.** They must be in the group now. Past members have no role boxes.
 
-**A group admin can't open their pages.** Check the group has a home page, and that their reader id, not their member number, is in one of its two fields.
+**A group admin can't open their pages.** Check the group has a home page, and that their reader id (the ID column in **Readers**) is in one of its two fields.
 
 **An officer tag shows an error.** Add the role to the Group roles setting.
 

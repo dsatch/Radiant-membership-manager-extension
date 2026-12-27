@@ -18,7 +18,7 @@ module RadiantMembershipManager
     FRIENDS = "friends".freeze
 
     # The downloads' columns, as before.
-    COLUMNS = %w[nzffa_membership_id name email phone postal_address].freeze
+    COLUMNS = %w[name email phone postal_address].freeze
 
     # The reader's details a secretary can change on the edit page: the
     # old form's fields, by name, as decided. Not the email address, which
@@ -99,13 +99,13 @@ module RadiantMembershipManager
     # The CSV download, as rows and a file name. The old name had no
     # .csv; it now ends in one, as the conference's group download does.
     def csv(list, readers, now: DateTime.now)
-      { rows: [COLUMNS, *readers.map { |r| row(r) }], filename: "#{slugify(group.name)}_#{list}_#{now}.csv" }
+      { rows: [[organisation.member_number_column, *COLUMNS], *readers.map { |r| row(r) }], filename: "#{slugify(group.name)}_#{list}_#{now}.csv" }
     end
 
     # The Excel download, as rows (a title, the headings, then a row each)
     # and a file name, for the engine to write.
     def xls(readers, now: Time.now)
-      headings = %w[Nzffa_membership_id Name Email Phone Postal_address_string]
+      headings = [organisation.member_number_column.capitalize, *%w[Name Email Phone Postal_address_string]]
       { rows: [["#{group.name} downloaded #{now.strftime('%Y-%m-%d')}"], headings, *readers.map { |r| row(r) }],
         filename: "#{slugify(group.name)}-#{now.strftime('%Y-%m-%d')}.xls" }
     end

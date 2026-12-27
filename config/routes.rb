@@ -58,9 +58,9 @@ RadiantMembershipManager::Engine.routes.draw do
     # The group's friends, when it has a friends group.
     get "friends", to: "group_admin#friends", as: :group_admin_friends
     get "email_friends", to: "group_admin#email_friends", as: :group_admin_email_friends
-    resources :friends, only: %i[new create destroy], controller: "group_admin_friends", as: :group_admin_friendships, param: :membership_id
-    get "edit/:membership_id", to: "group_admin#edit", as: :group_admin_edit
-    match "update/:membership_id", to: "group_admin#update", as: :group_admin_update, via: %i[post put patch]
+    resources :friends, only: %i[new create destroy], controller: "group_admin_friends", as: :group_admin_friendships, param: :reader_id
+    get "edit/:reader_id", to: "group_admin#edit", as: :group_admin_edit
+    match "update/:reader_id", to: "group_admin#update", as: :group_admin_update, via: %i[post put patch]
     resources :messages, controller: "group_admin_messages", as: :group_admin_messages do
       member do
         get :preview

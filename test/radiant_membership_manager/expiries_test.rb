@@ -11,7 +11,8 @@ class ExpiriesTest < Minitest::Test
   Subscriber = Reports::Subscriber
   Sub = Reports::Subscription
 
-  ORG = { "membership.name" => "New Zealand Farm Forestry Association Inc.", "membership.short_name" => "NZFFA",
+  ORG = { "membership.own_member_numbers?" => "true", "membership.member_id_label" => "Membership ID",
+          "membership.name" => "New Zealand Farm Forestry Association Inc.", "membership.short_name" => "NZFFA",
           "membership.website" => "https://www.nzffa.org.nz", "membership.sender_email" => "noreply@nzffa.org.nz", "membership.secretary_group_id" => "219",
           "membership.features.magazine?" => "true", "membership.magazine.member_price" => "58",
           "membership.magazine.member_account_code" => "4-1700",
@@ -173,7 +174,7 @@ class ExpiriesTest < Minitest::Test
 
   def test_no_copies_column_without_the_magazine
     r = report(ORG.merge("membership.features.magazine?" => "false", "membership.reports.group_columns" => nil))
-    assert_equal Expiries::COLUMNS, r.headers
-    assert_equal Expiries::COLUMNS.size, r.rows(subscriptions, on: today).last.size
+    assert_equal ["id", "membership_id", *Expiries::COLUMNS], r.headers
+    assert_equal r.headers.size, r.rows(subscriptions, on: today).last.size
   end
 end

@@ -26,7 +26,7 @@ module RadiantMembershipManager
 
     # The old report's columns, less its second subscription_begins_on
     # (a duplicate of the first).
-    COLUMNS = %w[membership_id subscription_id order_id order_line_id kind particular amount
+    COLUMNS = %w[subscription_id order_id order_line_id kind particular amount
                  paid_on payment_method subscription_begins_on subscription_expires_on].freeze
 
     attr_reader :organisation
@@ -39,7 +39,7 @@ module RadiantMembershipManager
     # amount, orders by id and each order's lines by id.
     def rows(orders)
       paid = orders.reject { |o| o.paid_on.nil? }.sort_by(&:id)
-      [COLUMNS, *paid.flat_map { |o| o.lines.sort_by(&:id).map { |l| row(o, l) } }]
+      [[organisation.member_number_column, *COLUMNS], *paid.flat_map { |o| o.lines.sort_by(&:id).map { |l| row(o, l) } }]
     end
 
     def csv(orders) = Reports.csv(rows(orders))

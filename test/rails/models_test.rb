@@ -167,6 +167,7 @@ module RadiantMembershipManager
       bare.valid?
       assert_equal 1, bare.errors.where(:email, :blank).size
 
+      Radiant::Config["membership.own_member_numbers?"] = "true"
       first = reader
       second = reader
       assert_equal first.membership_id + 1, second.membership_id

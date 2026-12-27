@@ -29,7 +29,7 @@ module RadiantMembershipManager
 
     # Takes them out of the group's friends. Their account stays.
     def destroy
-      friend = RadiantReader::Reader.in_any_group([friends_group]).find_by!(membership_id: params[:membership_id])
+      friend = RadiantReader::Reader.in_any_group([friends_group]).find(params[:reader_id])
       RadiantReader::Membership.where(reader_id: friend.id, group_id: friends_group.id).destroy_all
       flash[:notice] = mt("friends.removed", name: friend.name, group: @group.name)
       redirect_to group_admin_friends_path(@group), status: :see_other

@@ -31,7 +31,7 @@ module RadiantMembershipManager
       assert_select "form input[name='reader[special_cases]'][value=free]"
       assert_select "label[for=reader_disallow_renewal_mails]", "Disallow subscription renewal emails"
       assert_select "label[for=reader_membership_id]", "EG membership ID"
-      assert_select "input#reader_membership_id[disabled][value='#{@ann.membership_id}']"
+      assert_select "input#reader_membership_id[value='#{@ann.membership_id}']"
       assert_select "form h1", "Subscriptions"
       assert_select "form table#subscriptions a[href='/admin/subscriptions/#{@sub.id}']"
       assert_select "form table#orders a[href='/admin/orders/#{@sub.order.id}']"

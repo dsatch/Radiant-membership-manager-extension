@@ -42,7 +42,8 @@ module RadiantMembershipManager
     # branches_group_ids. Added, as Dean decided: the membership status, a
     # yes/no column for each special case and each newsletter.
     def columns
-      [*%w[id membership_id forename surname email phone mobile fax post_line1 post_line2 post_city post_province
+      [*Reports.id_columns(organisation),
+       *%w[forename surname email phone mobile fax post_line1 post_line2 post_city post_province
            post_country postcode],
        *subscription_group_columns.keys,
        "status", "special_cases", *special_case_columns.keys, "identifiers", "bank_account_number",
@@ -109,7 +110,7 @@ module RadiantMembershipManager
     def row(member, status)
       r = member.reader
       cases = r.special_cases.to_s.split(" ")
-      [r.id, r.membership_id, r.forename, r.surname, r.email, r.phone, r.mobile, r.fax, r.post_line1, r.post_line2,
+      [*Reports.ids(r, organisation), r.forename, r.surname, r.email, r.phone, r.mobile, r.fax, r.post_line1, r.post_line2,
        r.post_city, r.post_province, r.post_country, r.postcode,
        *subscription_group_values(member),
        status, r.special_cases, *special_case_columns.values.map { |code| cases.include?(code).to_s },

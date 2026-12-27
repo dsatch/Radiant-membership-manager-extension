@@ -1,5 +1,5 @@
 <%# Once they've become a member (Dean, 26 December 2026). %>
-<% if current_reader.membership_id && RadiantMembershipManager::Joining.new(current_reader).been_member? %>
+<% if current_reader.member_number && RadiantMembershipManager::Joining.new(current_reader).been_member? %>
   <dt><%= organisation.member_id_label %></dt>
-  <dd><%= current_reader.membership_id %></dd>
+  <dd><%= current_reader.member_number %></dd>
 <% end %>

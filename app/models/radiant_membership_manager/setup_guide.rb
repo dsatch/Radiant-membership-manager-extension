@@ -16,13 +16,13 @@ module RadiantMembershipManager
   class SetupGuide
     # Each question, in order, and the part it's in.
     QUESTIONS = { "organisation" => "about", "contact" => "about", "charge" => "joining", "approval" => "joining",
-                  "kinds" => "levels", "levels" => "levels", "extra" => "levels", "groups" => "groups", "pages" => "groups", **SetupGuideDetails::QUESTIONS, "check" => "check" }.freeze
+                  "numbers" => "joining", "kinds" => "levels", "levels" => "levels", "extra" => "levels", "groups" => "groups", "pages" => "groups", **SetupGuideDetails::QUESTIONS, "check" => "check" }.freeze
     PARTS = QUESTIONS.values.uniq.freeze
 
     # The answers each question's form gives.
     FIELDS = { "organisation" => %w[name short_name],
                "contact" => %w[website contact_email sender_email reply_to_email back_office_emails postal_address phone logo_url],
-               "charge" => %w[charge], "approval" => %w[approval rules_path], "kinds" => %w[kinds], "levels" => %w[rows],
+               "charge" => %w[charge], "approval" => %w[approval rules_path], "numbers" => %w[numbers], "kinds" => %w[kinds], "levels" => %w[rows],
                "extra" => %w[extra extra_name extra_price extra_code extra_there], "groups" => %w[has_groups], "pages" => %w[publish members_home], "check" => [] }.freeze
     ROW = %w[name description price code].freeze
     MOST = 30
@@ -165,6 +165,7 @@ module RadiantMembershipManager
       new["membership.back_office_emails"] = self["contact_email"] if self["back_office_emails"].blank? && site["contact_email"].blank?
       new["membership.take_payments?"] = (self["charge"] == "website").to_s if changed?("charge")
       new["membership.new_members_need_approval?"] = (self["approval"] == "yes").to_s if changed?("approval")
+      new["membership.own_member_numbers?"] = (self["numbers"] == "yes").to_s if changed?("numbers")
       new["membership.features.levels?"] = several?.to_s if changed?("kinds")
       new.merge(groups.settings, details.settings).reject { |key, value| value == ::Radiant::Config[key].to_s }
     end
@@ -263,6 +264,7 @@ module RadiantMembershipManager
                  end
         SETTINGS.transform_values { ::Radiant::Config[_1].to_s.gsub("\r\n", "\n") }.merge(
           "charge" => charge, "approval" => (organisation.approval? ? "yes" : "no" if there),
+          "numbers" => (organisation.own_member_numbers? ? "yes" : "no" if there),
           "kinds" => (organisation.levels? ? "several" : "one" if there), "rows" => [], "extra" => ("no" if there), "publish" => "no", "members_home" => "public",
           "has_groups" => (groups.there? ? "yes" : "no" if groups_there?), "group_kinds" => [], **details.site
         )
@@ -278,6 +280,7 @@ module RadiantMembershipManager
     end
 
     def groups_problems = groups.there? || %w[yes no].include?(self["has_groups"]) ? [] : [gt("problems.choose")]
+    def numbers_problems = %w[yes no].include?(self["numbers"]) ? [] : [gt("problems.choose")]
     def pages_problems = %w[yes no].include?(self["publish"]) ? [] : [gt("problems.choose")]
 
     def keep_kinds(kinds)

@@ -6,7 +6,7 @@ module RadiantMembershipManager
   # chasing renewals. Ported from NZFFA's
   # Admin::ReportsController#expiries (bf0b6f3).
   class Expiries
-    COLUMNS = %w[id membership_id expired_on forename surname postal_address post_line1 post_line2 post_city
+    COLUMNS = %w[expired_on forename surname postal_address post_line1 post_line2 post_city
                  post_province post_country postcode phone mobile].freeze
 
     attr_reader :organisation, :group_columns
@@ -25,7 +25,7 @@ module RadiantMembershipManager
     # The number of copies is a column only when the magazine is on. (The
     # old report always had it, filled with the subscription's copies
     # whether or not it included the magazine.)
-    def headers = COLUMNS + (magazine? ? ["num_copies"] : []) + group_columns.keys
+    def headers = Reports.id_columns(organisation) + COLUMNS + (magazine? ? ["num_copies"] : []) + group_columns.keys
 
     # The report's rows, headings first, in the order given. As before, a
     # subscription is listed if it expired in the past year, its reader
@@ -55,7 +55,7 @@ module RadiantMembershipManager
 
     def row(subscription)
       r = subscription.subscriber
-      [r.id, r.membership_id, subscription.expires_on.iso8601, r.forename, r.surname, r.postal_address, r.post_line1,
+      [*Reports.ids(r, organisation), subscription.expires_on.iso8601, r.forename, r.surname, r.postal_address, r.post_line1,
        r.post_line2, r.post_city, r.post_province, r.post_country, r.postcode, r.phone, r.mobile,
        *(magazine? ? [subscription.copies] : []), *Reports.group_values(r, group_columns)]
     end

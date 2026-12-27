@@ -30,7 +30,7 @@
         <h2><%= simple_format [reader.name, reader.postal_address.to_s].flatten.join("\n") %></h2>
       </td>
       <td class="member-details">
-        <%= organisation.member_id_label %>: <%= reader.membership_id %>
+        <%= organisation.member_id_label %>: <%= reader.member_number %>
         <br>
         <%= mt "print.telephone" %>
         <%= reader.phone %>

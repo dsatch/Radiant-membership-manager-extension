@@ -79,11 +79,13 @@ module RadiantMembershipManager
                "membership.help_path" => nil, "membership.subscription_form_path" => nil }.freeze
 
     STNZ = { "membership.name" => "Specialty Timbers NZ", "membership.short_name" => "STNZ",
+             "membership.own_member_numbers?" => "true",
              "membership.member_id_label" => "Membership ID", "membership.features.subscription_on_details?" => "false",
              "membership.features.levels?" => "true", "membership.features.main_group?" => "false",
              "membership.features.magazine?" => "false", "membership.features.donations?" => "false" }.freeze
 
     NZFFA = { "membership.name" => "New Zealand Farm Forestry Association", "membership.short_name" => "NZFFA",
+              "membership.own_member_numbers?" => "true",
               "membership.member_id_label" => "Nzffa Membership", "membership.features.subscription_on_details?" => "true",
               "membership.features.levels?" => "true", "membership.features.main_group?" => "true",
               "membership.main_group_label" => "main branch", "membership.features.magazine?" => "true",

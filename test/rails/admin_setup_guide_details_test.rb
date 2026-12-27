@@ -35,6 +35,7 @@ module RadiantMembershipManager
       answer "contact", website: "https://club.example.org", contact_email: "office@club.example.org"
       answer "charge", charge: charge
       answer "approval", approval: "no"
+      answer "numbers", numbers: "no"
       answer "kinds", kinds: "one"
       answer "levels", rows: { "0" => { name: "Member", price: "20", code: "200" } }
       answer "extra", extra: "no" unless charge == "free"

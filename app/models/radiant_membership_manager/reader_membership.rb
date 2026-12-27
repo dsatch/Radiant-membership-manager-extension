@@ -3,17 +3,19 @@ module RadiantMembershipManager
   # (Specialty Timbers' production branch; NZFFA's at bf0b6f3 differs in its
   # group shortcuts). The engine includes it in RadiantReader::Reader.
   #
-  # Kept as before: a reader has subscriptions and their orders; every
-  # reader is given the next member number when saved without one, and
-  # member numbers are unique; the reader's name is "forename surname",
+  # Kept as before: a reader has subscriptions and their orders; the
+  # reader's name is "forename surname",
   # with no double spaces (Xero refuses them), or nil without both.
   #
   # Changed for any organisation:
   # - Only members, and people joining, need a first line of address, a
   #   city and a postcode, and only where there's a magazine to post (Dean,
   #   24 and 26 December 2026). Every reader used to.
-  # - The member number is membership_id (NZFFA's sites called it
-  #   nzffa_membership_id).
+  # - A reader's id is their member number, unless the organisation has
+  #   its own (membership.own_member_numbers?). Then it's membership_id
+  #   (the old sites' nzffa_membership_id), and a reader saved without one
+  #   is given the next (MemberNumbers), as every reader used to be. Pages
+  #   and reports use member_number, which is one or the other.
   # - Forename, surname and email aren't required twice: the reader gem
   #   already requires them, and the old site showed both messages.
   # - The special cases' meanings (life member and the like) and
@@ -40,12 +42,33 @@ module RadiantMembershipManager
       has_many :orders, through: :subscriptions, class_name: "RadiantMembershipManager::Order"
 
       validates :post_line1, :post_city, :postcode, presence: true, if: :address_required?
-      before_validation :assign_membership_id
-      validates :membership_id, uniqueness: true
+      validates :membership_id, uniqueness: true, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true, if: :membership_id_changed?
+      before_save :assign_membership_id
+      before_destroy { MemberNumbers.keep(membership_id) }
     end
 
     def name
       "#{forename} #{surname}".squeeze(" ") if forename.present? && surname.present?
+    end
+
+    # The number members, invoices and reports use: the organisation's own,
+    # or their reader id (membership.own_member_numbers?; Dean, 27 December
+    # 2026).
+    def member_number = MemberNumbers.own? ? membership_id : id
+
+    # Someone from before the organisation had its own numbers gets one
+    # with their next subscription, as it's printed on the invoice.
+    def number_member!
+      update_columns(membership_id: MemberNumbers.next) if MemberNumbers.own? && membership_id.blank?
+    end
+
+    class_methods do
+      # The reader with a number someone has typed, or nil.
+      def find_by_member_number(number)
+        return unless number.to_s.strip.match?(/\A\d+\z/)
+
+        find_by((MemberNumbers.own? ? :membership_id : :id) => number.to_s.strip.to_i)
+      end
     end
 
     # The reader's forms mark the address as needed too.
@@ -93,10 +116,7 @@ module RadiantMembershipManager
     end
 
     def assign_membership_id
-      return if membership_id.present?
-
-      last = self.class.unscoped.where.not(membership_id: nil).maximum(:membership_id)
-      self.membership_id = last ? last + 1 : 1
+      self.membership_id ||= MemberNumbers.next if MemberNumbers.own?
     end
   end
 end

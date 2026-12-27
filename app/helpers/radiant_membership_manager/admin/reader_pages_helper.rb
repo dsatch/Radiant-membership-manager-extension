@@ -7,6 +7,8 @@ module RadiantMembershipManager
     module ReaderPagesHelper
       def pricing = @membership_pricing ||= Pricing.new
 
+      def own_member_numbers? = pricing.organisation.own_member_numbers?
+
       def membership_id_heading(key)
         t("radiant_membership_manager.admin.readers.#{key}", organisation: pricing.organisation.short_name)
       end

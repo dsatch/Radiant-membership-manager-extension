@@ -26,6 +26,7 @@ module RadiantMembershipManager
     validates :begins_on, :expires_on, :reader, presence: true
 
     after_initialize :default_term, if: :new_record?
+    after_create { reader.number_member! }
 
     scope :paid, -> { joins(:order).where(cancelled_on: nil).where(orders: { paid_on: (PAID_AFTER + 1).. }) }
     scope :active, ->(on = Date.current) { paid.where(begins_on: ..on, expires_on: on..) }

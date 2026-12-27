@@ -84,7 +84,7 @@ module RadiantMembershipManager
 
     # Only someone on one of the group's lists.
     def find_member
-      @member = RadiantReader::Reader.find_by!(membership_id: params[:membership_id])
+      @member = RadiantReader::Reader.find(params[:reader_id])
       return if rules.editable?(@member.id, members, on: Date.current)
 
       raise RadiantReader::ReaderError::AccessDenied, mt("group_admin.not_a_member")

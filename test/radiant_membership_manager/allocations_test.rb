@@ -10,7 +10,8 @@ class AllocationsTest < Minitest::Test
   Order = Allocations::Order
   Line = Allocations::Line
 
-  ORG = { "membership.name" => "New Zealand Farm Forestry Association Inc.", "membership.short_name" => "NZFFA",
+  ORG = { "membership.own_member_numbers?" => "true", "membership.member_id_label" => "Membership ID",
+          "membership.name" => "New Zealand Farm Forestry Association Inc.", "membership.short_name" => "NZFFA",
           "membership.website" => "https://www.nzffa.org.nz", "membership.sender_email" => "noreply@nzffa.org.nz", "membership.secretary_group_id" => "219" }.freeze
 
   # Orders: id, subscription id, paid on (nil: unpaid), payment method,

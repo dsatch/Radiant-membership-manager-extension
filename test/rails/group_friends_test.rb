@@ -196,22 +196,22 @@ module RadiantMembershipManager
     test "only the group's group admins register or remove friends" do
       sign_in("bo@example.nz")
       assert_no_difference(-> { Reader.count }) { register }
-      delete at("/friends/#{@fay.membership_id}")
+      delete at("/friends/#{@fay.id}")
       assert_includes groups(@fay), @friends.id
     end
 
     test "editing and removing a friend" do
       sign_in
-      get at("/edit/#{@fay.membership_id}")
+      get at("/edit/#{@fay.id}")
       assert_response :ok
       assert_select "input[name='roles[]']", count: 0
-      assert_select "form[action='#{at("/friends/#{@fay.membership_id}")}'] button", "Remove from friends"
-      delete at("/friends/#{@fay.membership_id}")
+      assert_select "form[action='#{at("/friends/#{@fay.id}")}'] button", "Remove from friends"
+      delete at("/friends/#{@fay.id}")
       assert_redirected_to at("/friends")
       assert_equal [@newsletter.id], groups(@fay)
-      delete at("/friends/#{@bo.membership_id}")
+      delete at("/friends/#{@bo.id}")
       assert_response :not_found
-      get at("/edit/#{@bo.membership_id}")
+      get at("/edit/#{@bo.id}")
       assert_select "#remove_friend, form[action*='/friends/']", count: 0
     end
 

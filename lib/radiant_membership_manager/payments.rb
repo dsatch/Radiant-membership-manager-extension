@@ -15,7 +15,7 @@ module RadiantMembershipManager
       end
     end
 
-    COLUMNS = %w[membership_id subscription_id order_id amount paid_on payment_method].freeze
+    COLUMNS = %w[subscription_id order_id amount paid_on payment_method].freeze
 
     attr_reader :organisation
 
@@ -27,7 +27,7 @@ module RadiantMembershipManager
     # (refunds and no-charge orders included), by order id.
     def rows(orders)
       paid = orders.reject { |o| o.paid_on.nil? }.sort_by(&:id)
-      [COLUMNS, *paid.map { |o| row(o) }]
+      [[organisation.member_number_column, *COLUMNS], *paid.map { |o| row(o) }]
     end
 
     def csv(orders) = Reports.csv(rows(orders))

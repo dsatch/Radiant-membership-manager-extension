@@ -1,2 +1,2 @@
 <td><%= reader.id %></td>
-<td><%= reader.membership_id %></td>
+<% if own_member_numbers? %><td><%= reader.membership_id %></td><% end %>

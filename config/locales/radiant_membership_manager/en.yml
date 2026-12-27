@@ -15,6 +15,7 @@ en:
       "phone": "Phone"
       "fax": "Fax"
       "logo_url": "Logo address"
+      "own_member_numbers?": "Members have their own numbers"
       "member_id_label": "Member number label"
       "placeholder_email_domain": "Placeholder email domain"
       "after_signup_path": "Page after registering"
@@ -212,6 +213,7 @@ en:
       readers:
         disallow_renewal_mails: "Disallow subscription renewal emails"
         membership_id_label: "%{organisation} membership ID"
+        membership_id_note: "Leave it blank for the next number."
         membership_id_column: "%{organisation} ID"
         membership_id_group_column: "%{organisation}_id"
         id: "ID"
@@ -352,6 +354,7 @@ en:
           contact: "How do people reach you?"
           charge: "Is membership free, or do people pay?"
           approval: "Can anyone join?"
+          numbers: "Do your members already have numbers?"
           kinds: "Is there one kind of membership, or several levels?"
           levels: "How many levels?"
           levels_one: "What's your membership called?"
@@ -536,6 +539,13 @@ en:
             "yes":
               label: "No, someone approves each person"
               note: "They send an application, and an administrator says yes or no"
+          numbers:
+            "no":
+              label: "No"
+              note: "Each person is numbered when they register"
+            "yes":
+              label: "Yes, and they'll keep them"
+              note: "You type each person's number on their page in Readers. New people get the next one"
           kinds:
             one:
               label: "One kind"
@@ -711,6 +721,7 @@ en:
           contact: "How people reach you"
           charge: "Paying"
           approval: "Joining"
+          numbers: "Member numbers"
           kinds: "Kinds of membership"
           levels: "Membership levels"
           extra: "Added to every membership"

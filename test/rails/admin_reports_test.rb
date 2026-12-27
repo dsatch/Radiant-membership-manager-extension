@@ -62,7 +62,7 @@ module RadiantMembershipManager
     test "payments and allocations list paid orders" do
       name, rows = download("/admin/reports/payments")
       assert_equal "eg_payments_2026-06-15.csv", name
-      assert_equal Payments::COLUMNS, rows.first
+      assert_equal ["nzffa_membership", *Payments::COLUMNS], rows.first
       assert_equal [[@ann.membership_id.to_s, @sub.id.to_s, @order.id.to_s], [@bo.membership_id.to_s, @lapsed.id.to_s, @lapsed.order.id.to_s]],
                    rows.drop(1).map { _1[0, 3] }
       name, rows = download("/admin/reports/allocations")

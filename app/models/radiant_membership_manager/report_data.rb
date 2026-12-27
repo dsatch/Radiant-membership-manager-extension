@@ -6,7 +6,7 @@ module RadiantMembershipManager
 
     def subscriber(reader)
       Reports::Subscriber.new(
-        id: reader.id, membership_id: reader.membership_id, forename: reader.forename, surname: reader.surname,
+        id: reader.id, membership_id: reader.member_number, forename: reader.forename, surname: reader.surname,
         postal_address: reader.postal_address, post_line1: reader.post_line1, post_line2: reader.post_line2,
         post_city: reader.post_city, post_province: reader.post_province, post_country: reader.post_country,
         postcode: reader.postcode, phone: reader.phone, mobile: reader.mobile, email: reader.email,
@@ -59,14 +59,14 @@ module RadiantMembershipManager
 
     def payment(order)
       Payments::Order.new(id: order.id, subscription_id: order.subscription_id, amount: order.amount, paid_on: order.paid_on,
-                          payment_method: order.payment_method, membership_id: order.reader&.membership_id)
+                          payment_method: order.payment_method, membership_id: order.reader&.member_number)
     end
 
     def allocation(order)
       sub = order.subscription
       Allocations::Order.new(
         id: order.id, subscription_id: order.subscription_id, paid_on: order.paid_on, payment_method: order.payment_method,
-        membership_id: order.reader&.membership_id, subscription_begins_on: sub&.begins_on,
+        membership_id: order.reader&.member_number, subscription_begins_on: sub&.begins_on,
         subscription_expires_on: sub&.expires_on,
         lines: order.order_lines.map { |l| Allocations::Line.new(id: l.id, kind: l.kind, particular: l.particular, amount: l.amount) }
       )

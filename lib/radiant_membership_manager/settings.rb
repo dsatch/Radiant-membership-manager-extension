@@ -58,7 +58,8 @@ module RadiantMembershipManager
     SECTIONS = {
       organisation: %w[membership.name membership.short_name membership.website membership.contact_email membership.sender_email
                        membership.reply_to_email membership.back_office_emails membership.postal_address membership.phone
-                       membership.fax membership.logo_url membership.member_id_label membership.placeholder_email_domain],
+                       membership.fax membership.logo_url membership.own_member_numbers? membership.member_id_label
+                       membership.placeholder_email_domain],
       features: %w[membership.features.levels? membership.features.main_group? membership.features.magazine?
                    membership.features.donations? membership.features.subscription_on_details?
                    membership.features.group_friends?],

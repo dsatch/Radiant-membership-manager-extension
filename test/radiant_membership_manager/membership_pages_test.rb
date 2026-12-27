@@ -26,14 +26,14 @@ class MembershipPagesTest < Minitest::Test
   end
 
   def test_the_details_page
-    reader = { "membership_id" => 4321, "email" => "sam@example.nz", "post_line1" => "2 Rimu Street", "region" => "Bay of Plenty" }
-    details = P.details(reader, organisation: organisation("membership.member_id_label" => "Member number"))
+    reader = { "email" => "sam@example.nz", "post_line1" => "2 Rimu Street", "region" => "Bay of Plenty" }
+    details = P.details(reader, member_id: 4321, organisation: organisation("membership.member_id_label" => "Member number"))
     assert_equal ["Member number", 4321, true], [details.member_id_label, details.member_id, details.subscription]
     # The old page's labels: each field titleized.
     assert_equal ["Email", "Phone", "Mobile", "Fax", "Organisation", "Description", "Post Line1", "Post Line2", "Region",
                   "Postcode", "Post Organisation", "Post City", "Post Province", "Post Country"], details.rows.map(&:first)
     assert_equal ["sam@example.nz", nil, "2 Rimu Street", "Bay of Plenty"], details.rows.to_h.values_at("Email", "Phone", "Post Line1", "Region")
-    refute P.details(reader, organisation: organisation("membership.features.subscription_on_details?" => "false")).subscription,
+    refute P.details(reader, member_id: 4321, organisation: organisation("membership.features.subscription_on_details?" => "false")).subscription,
            "Specialty Timbers' page, without the subscription"
   end
 end

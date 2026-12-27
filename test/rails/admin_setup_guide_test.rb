@@ -37,6 +37,7 @@ module RadiantMembershipManager
       answer "contact", website: "https://growers.example.org", contact_email: "office@growers.example.org"
       answer "charge", charge: charge
       answer "approval", approval: approval
+      answer "numbers", numbers: "no"
       answer "kinds", kinds: kinds
       the_rest
     end
@@ -61,6 +62,7 @@ module RadiantMembershipManager
       answer "charge", charge: "website"
       assert_redirected_to "#{PATH}/approval"
       answer "approval", approval: "yes"
+      answer "numbers", numbers: "no"
       assert_redirected_to "#{PATH}/kinds"
       answer "kinds", kinds: "several"
       assert_redirected_to "#{PATH}/levels"
@@ -139,6 +141,7 @@ module RadiantMembershipManager
       assert_select "#guide_problems p", "Choose one to go on."
       answer "charge", charge: "invoice"
       answer "approval", approval: "no"
+      answer "numbers", numbers: "no"
       answer "kinds", kinds: "several"
 
       { [row("Student", "20"), row("", "5")] => /Give every level a name/, [row("Student", "20"), row("student", "5")] => /called student|called Student/,
@@ -262,6 +265,7 @@ module RadiantMembershipManager
       answer "contact", website: "https://growers.example.org", contact_email: "office@growers.example.org"
       answer "charge", charge: "website"
       answer "approval", approval: "no"
+      answer "numbers", numbers: "no"
       answer "kinds", kinds: "one"
       get "#{PATH}/extra"
       assert_select "h1", "What's added to every membership?"
@@ -350,6 +354,7 @@ module RadiantMembershipManager
       assert_equal "4-100", level("member").current_account_code
 
       answer "approval", approval: "yes"
+      answer "numbers", numbers: "no"
       answer "charge", charge: "invoice"
       get "#{PATH}/check"
       assert_select "#guide_check_approval li", "New members need approval: on (now: off)"
@@ -388,7 +393,7 @@ module RadiantMembershipManager
       answer "cards-0", rows: { "0" => { name: "North", home: "none" }, "1" => { name: "South", home: "make", levy: "5" } }
       answer "about-0", main: "yes", friends: "yes", officers: "yes", roles: %w[secretary]
       answer "another-0", another: "no"
-      assert_equal 22, SetupGuide.new.questions.size
+      assert_equal 23, SetupGuide.new.questions.size
       SetupGuide.new.questions.each do |question|
         get "#{PATH}/#{question}"
         assert_response :ok, question

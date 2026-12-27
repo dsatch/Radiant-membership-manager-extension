@@ -11,7 +11,8 @@ class MagazineDeliveriesTest < Minitest::Test
   Subscriber = Reports::Subscriber
   Sub = Reports::Subscription
 
-  ORG = { "membership.name" => "New Zealand Farm Forestry Association Inc.", "membership.short_name" => "NZFFA",
+  ORG = { "membership.own_member_numbers?" => "true", "membership.member_id_label" => "Membership ID",
+          "membership.name" => "New Zealand Farm Forestry Association Inc.", "membership.short_name" => "NZFFA",
           "membership.website" => "https://www.nzffa.org.nz", "membership.sender_email" => "noreply@nzffa.org.nz", "membership.secretary_group_id" => "219",
           "membership.features.magazine?" => "true", "membership.magazine.name" => "Tree Grower Magazine",
           "membership.magazine.member_price" => "58", "membership.magazine.member_account_code" => "4-1700",
@@ -148,7 +149,7 @@ class MagazineDeliveriesTest < Minitest::Test
     org = Organisation.from_settings(ORG.merge("membership.short_name" => "Example Trust", "membership.magazine.name" => "The Grove",
                                                "membership.reports.group_columns" => nil))
     r = MagazineDeliveries.new(organisation: org)
-    assert_equal MagazineDeliveries::COLUMNS, r.headers, "no extra columns unless set"
+    assert_equal ["id", "membership_id", *MagazineDeliveries::COLUMNS], r.headers, "no extra columns unless set"
     assert_equal "example_trust_the_grove_deliveries_2026-12-13.csv", r.filename(on: today)
     two = MagazineDeliveries.new(organisation: org, group_columns: { "board" => 1, "school" => 2 })
     assert_equal %w[true false], two.rows([subscriptions.first.with(subscriber: subscribers[11].with(group_ids: [1]))], on: today).last.last(2)

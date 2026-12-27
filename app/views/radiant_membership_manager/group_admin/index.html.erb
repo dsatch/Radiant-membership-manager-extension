@@ -48,7 +48,7 @@
         <td><%= reader.email %></td>
         <td><%= safe_join([reader.phone, reader.mobile].select(&:present?), tag.br) %></td>
         <td><%= safe_join(rules.address_lines(reader), tag.br) %></td>
-        <td><%= link_to mt("group_admin.columns.edit"), group_admin_edit_path(@group, reader.membership_id) if reader.membership_id %></td>
+        <td><%= link_to mt("group_admin.columns.edit"), group_admin_edit_path(@group, reader.id) %></td>
       </tr>
     <% end %>
   </tbody>
