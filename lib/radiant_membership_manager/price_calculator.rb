@@ -31,9 +31,9 @@ module RadiantMembershipManager
     # contribution: an amount for the organisation's fund, when it takes
     # them, or nil. main_group: the id of the member's main group, when the
     # organisation has main groups; groups: the ids of their other
-    # subscription groups. main_group_levy_waived and group_levies_waived:
-    # what their special cases mean for those levies (Organisation#pricing_for).
-    def quote(term:, level: nil, add_ons: [], life_member: false, products: {},
+    # subscription groups. base_subscription_free, main_group_levy_waived and
+    # group_levies_waived: what their special cases make free (SpecialCase.pricing).
+    def quote(term:, level: nil, add_ons: [], base_subscription_free: false, products: {},
               magazine: nil, magazine_only: false, complimentary_magazine: false,
               main_group: nil, groups: [], main_group_levy_waived: false, group_levies_waived: false, contribution: nil)
       years = proration.years(term.begins_on, term.expires_on)
@@ -42,15 +42,15 @@ module RadiantMembershipManager
         raise InvalidChoice, "the magazine isn't offered on its own" unless self.magazine&.without_membership?
         raise InvalidChoice, "a magazine-only subscription has no level or add-ons" if level || add_ons.any?
       else
-        draft.add(fee_line(find_level(level || default_level), years, life_member))
+        draft.add(fee_line(find_level(level || default_level), years, base_subscription_free))
         (required_add_ons + find_add_ons(add_ons)).each do |fee|
-          line = fee_line(fee, years, life_member)
+          line = fee_line(fee, years, base_subscription_free)
           line = subscription_groups.admin_levy_line(line, main_group) if subscription_groups && fee.key == subscription_groups.admin_levy
           draft.add(line)
         end
       end
       if subscription_groups && !magazine_only
-        subscription_groups.lines(years:, main: main_group, groups:, life_member:, main_group_levy_waived:, group_levies_waived:)
+        subscription_groups.lines(years:, main: main_group, groups:, main_group_levy_waived:, group_levies_waived:)
                            .each { |line| draft.add(line) }
       elsif main_group || groups.any?
         raise InvalidChoice, "there are no subscription groups"
@@ -62,7 +62,7 @@ module RadiantMembershipManager
         raise InvalidChoice, "contributions aren't taken"
       end
       if self.magazine
-        self.magazine.lines(years:, member: !magazine_only, choice: magazine, life_member:,
+        self.magazine.lines(years:, member: !magazine_only, choice: magazine,
                             complimentary: complimentary_magazine).each { |line| draft.add(line) }
       elsif magazine || magazine_only
         raise InvalidChoice, "there's no magazine"
@@ -78,8 +78,8 @@ module RadiantMembershipManager
 
     private
 
-    def fee_line(fee, years, life_member)
-      amount = life_member && fee.waived_for_life_members ? 0 : fee.annual_price * years
+    def fee_line(fee, years, base_subscription_free)
+      amount = base_subscription_free && fee.waived_for_life_members ? 0 : fee.annual_price * years
       Line.new(kind: fee.kind, key: fee.key, description: fee.name, unit_amount: amount,
                account_codes: fee.account_codes, refundable: true)
     end

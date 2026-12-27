@@ -164,9 +164,14 @@ module RadiantMembershipManager
       nzffa_pricing
       settings("membership.postal_address" => "PO Box 10349\nWellington 6140", "membership.phone" => "+64 4 472 0432",
                "membership.tax_label" => "GST#", "membership.tax_number" => "13-843-503",
-               "membership.bank_account" => "06 0501 0145507 00",
-               "membership.print_notes" => "107 = As you are a Life Member of NZFFA, your base subscription is paid by the association.")
-      @ann.update!(special_cases: "107", membership_id: 4321)
+               "membership.bank_account" => "06 0501 0145507 00")
+      @ann.update!(membership_id: 4321)
+      { "Life member" => { note: "As you are a Life Member of NZFFA, your base subscription is paid by the association." },
+        "Order number" => { detail_label: "Your order", print_detail: true }, "Private" => { detail_label: "Hidden" },
+        "Ended" => { note: "Not any more" } }.each do |name, attributes|
+        ReaderSpecialCase.create!(reader: @ann, special_case: SpecialCase.create!(name:, **attributes), detail: "PO-77 #{name}",
+                                  ends_on: (Date.new(2025, 12, 31) if name == "Ended"))
+      end
       paid_subscription(begins_on: Date.new(2026, 1, 1), expires_on: Date.new(2026, 12, 31), paid_on: Date.new(2026, 1, 5),
                         level: "0-10", main_group: @waikato.id, groups: [@fft.id],
                         magazine: Magazine::Choice.new(tier: "australia", copies: 1))
@@ -177,6 +182,8 @@ module RadiantMembershipManager
       assert_select "td.org-contact-details", /13-843-503/
       assert_select "b", /06 0501 0145507 00 .* 4321 Ann Smith/
       assert_select "p", /As you are a Life Member/
+      assert_select "p", "Your order: PO-77 Order number"
+      assert_no_match(/Hidden|PO-77 Private|Not any more/, response.body)
       assert_select "h3.gst-total", /\ATotal/, "overseas magazine: no GST"
       assert_select "#page", 0, "without the layout"
     end

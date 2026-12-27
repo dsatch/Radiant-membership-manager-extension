@@ -109,7 +109,7 @@ class LevelsTest < Minitest::Test
     calc = Levels.new(stnz_levels(settings), multiple_levels: true, subscription_groups: stnz_groups(settings)).calculator
     CASES.map do |size, market, life, advance, (begins, expires)|
       term = Term.new(begins_on: d(begins), expires_on: d(expires))
-      draft = calc.quote(term:, level: size, groups: market ? [229] : [], life_member: life)
+      draft = calc.quote(term:, level: size, groups: market ? [229] : [], base_subscription_free: life)
       draft.lines.to_h { |l| [l.key, [l.description, l.account_code(advance:), format("%.2f", l.amount)]] }
     end
   end

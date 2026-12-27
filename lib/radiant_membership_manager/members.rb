@@ -23,15 +23,16 @@ module RadiantMembershipManager
 
     STATUSES = ["member", "non-renewed member", "past member"].freeze
 
-    attr_reader :organisation, :magazine_group_ids, :groups
+    attr_reader :organisation, :magazine_group_ids, :groups, :special_cases
 
     # magazine_group_ids: the magazine tiers' groups. groups: the reader
     # groups (Groups), for the subscription groups and member roles below
-    # their parent groups.
-    def initialize(organisation:, magazine_group_ids: [], groups: Groups.new)
+    # their parent groups. special_cases: the organisation's, as name => id.
+    def initialize(organisation:, magazine_group_ids: [], groups: Groups.new, special_cases: {})
       @organisation = organisation
       @magazine_group_ids = magazine_group_ids.to_a.freeze
       @groups = groups
+      @special_cases = special_cases
     end
 
     # The columns: NZFFA's, with the member number's heading as in the
@@ -100,8 +101,8 @@ module RadiantMembershipManager
 
     private
 
-    # heading => code, from the special cases setting.
-    def special_case_columns = organisation.special_cases.to_h { |name, code| [Reports.slug(name), code] }
+    # heading => special case id.
+    def special_case_columns = special_cases.to_h { |name, id| [Reports.slug(name), id] }
 
     # The newsletter column, when the newsletter group is set: whether
     # the reader has opted in.
@@ -109,11 +110,10 @@ module RadiantMembershipManager
 
     def row(member, status)
       r = member.reader
-      cases = r.special_cases.to_s.split(" ")
       [*Reports.ids(r, organisation), r.forename, r.surname, r.email, r.phone, r.mobile, r.fax, r.post_line1, r.post_line2,
        r.post_city, r.post_province, r.post_country, r.postcode,
        *subscription_group_values(member),
-       status, r.special_cases, *special_case_columns.values.map { |code| cases.include?(code).to_s },
+       status, r.special_cases, *special_case_columns.values.map { |id| r.special_case_ids.include?(id).to_s },
        ids_in(r.group_ids, role_group_ids), r.bank_account_number,
        *(ids_in(r.group_ids, magazine_group_ids) if organisation.magazine?),
        *newsletter_columns.values.map { |id| r.group_ids.include?(id).to_s },

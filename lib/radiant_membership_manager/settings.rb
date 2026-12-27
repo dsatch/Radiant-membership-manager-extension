@@ -65,20 +65,17 @@ module RadiantMembershipManager
                    membership.features.group_friends?],
       joining: %w[membership.take_payments? membership.new_members_need_approval? membership.after_signup_path membership.rules_path
                   membership.help_path membership.subscription_form_path],
-      prices: %w[membership.currency membership.financial_year_end membership.tax_name membership.tax_label membership.tax_number
-                 membership.special_cases membership.pricing.life_member_codes membership.pricing.main_group_levy_waived_codes
-                 membership.pricing.group_levies_waived_codes],
+      prices: %w[membership.currency membership.financial_year_end membership.tax_name membership.tax_label membership.tax_number],
       groups: %w[membership.secretary_group_id membership.roles_group_id membership.members_group_id membership.newsletter_group_id
                  membership.non_members_group_id membership.past_members_group_id membership.non_renewed_members_group_id
                  membership.resigned_group_id membership.group_roles membership.group_lists membership.main_group_label],
       magazine: %w[membership.magazine.name membership.magazine.member_pricing membership.magazine.member_price
                    membership.magazine.member_account_code membership.magazine.member_advance_account_code
-                   membership.magazine.free_for_life_members? membership.pricing.complimentary_magazine_codes
                    membership.magazine.without_membership?],
       donations: %w[membership.donations.fund_name membership.donations.account_code membership.donations.signatory
                     membership.donations.signature_url membership.charity_statement],
       payments_and_printing: %w[membership.payment_provider membership.surcharge_percent membership.surcharge_account_code
-                                membership.bank_account membership.direct_credit_note membership.print_notes],
+                                membership.bank_account membership.direct_credit_note],
       accounts: %w[membership.subscription_groups.tracking_category],
       reports: %w[membership.reports.group_columns membership.reports.newsletter_group_id
                   membership.reports.newsletter_target_group_ids]
@@ -93,7 +90,7 @@ module RadiantMembershipManager
     MARKETPLACE_KEYS = %w[membership.marketplace_listing_path].freeze
 
     # Settings edited in a box of several lines, one item per line.
-    MULTILINE = %i[multiline special_cases code_notes group_columns group_roles group_lists].freeze
+    MULTILINE = %i[multiline group_columns group_roles group_lists].freeze
 
     # Other gems' settings the organisation reads by name, without
     # depending on those gems (Organisation#marketplace_group_ids).

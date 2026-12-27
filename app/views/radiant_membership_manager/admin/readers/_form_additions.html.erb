@@ -1,8 +1,5 @@
 <% rt = ->(key) { t("radiant_membership_manager.admin.readers.#{key}") } %>
-<p>
-  <%= f.label :special_cases %>
-  <%= f.text_field :special_cases %>
-</p>
+<%= render "radiant_membership_manager/admin/readers/special_cases", ticks: f.object.special_case_ticks || RadiantMembershipManager::SpecialCaseTicks.new(f.object) %>
 <p>
   <%= f.check_box :disallow_renewal_mails %>
   <%= f.label :disallow_renewal_mails, rt["disallow_renewal_mails"], class: "checkbox" %>

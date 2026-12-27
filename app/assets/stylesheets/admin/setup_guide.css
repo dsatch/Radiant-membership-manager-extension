@@ -129,3 +129,24 @@
   #setup_guide .question { padding: 18px 16px; }
   #setup_guide .row { flex-direction: column; padding-bottom: 14px; border-bottom: 1px solid #d8d5cc; }
 }
+
+/* The special cases' list and wizard, and their boxes on a reader's page. */
+#setup_page.special_cases { max-width: 75em; }
+#setup_page.special_cases section { overflow-x: auto; }
+#setup_page.special_cases > .go { margin-bottom: 1.4em; }
+#special_cases { width: 100%; border-collapse: collapse; }
+#special_cases :is(th, td) { padding: 10px 12px 10px 0; border-bottom: 1px solid #d8d5cc; text-align: left; vertical-align: top; }
+#special_cases tbody tr:last-child td { border-bottom: 0; }
+#special_cases td:nth-child(4) { min-width: 5em; }
+#special_cases button { white-space: nowrap; }
+#special_cases summary { cursor: pointer; }
+.special_cases .note.block { display: block; }
+#setup_guide.special_cases { display: block; max-width: 48em; }
+#setup_guide .answers { width: 100%; margin-bottom: 8px; border-collapse: collapse; }
+#setup_guide .answers :is(th, td) { padding: 5px 12px 5px 0; text-align: left; vertical-align: top; }
+#setup_guide .answers th { width: 9em; color: #666; font-weight: normal; }
+#setup_guide .answers td:last-child { width: 4em; padding-right: 0; text-align: right; }
+#setup_guide .part :is(.answers, h2) button { padding: 0; border: 0; background: none; color: #a91d14; font-size: 13px; text-decoration: underline; }
+#setup_guide .effect { margin-bottom: 10px; padding: 8px 12px; border-left: 4px solid #d8d5cc; background: #f8f6ef; }
+#guide_form:not(:has(#case_free_subscription:checked)) .when_base,
+#guide_form:not(:has(#case_detail_yes:checked)) .when_detail { display: none; }

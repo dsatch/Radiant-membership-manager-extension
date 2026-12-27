@@ -1,0 +1,7 @@
+<div class="field"><%= label_tag "case_name", sct("fields.name") %><%= text_field_tag "answers[name]", answers["name"], id: "case_name", maxlength: 100 %></div>
+<div class="field"><%= label_tag "case_description", sct("fields.description") %>
+  <span class="note"><%= sct "fields.description_note" %></span><%= text_field_tag "answers[description]", answers["description"], id: "case_description", maxlength: 255 %></div>
+<% if answers["code"].present? || RadiantMembershipManager::OldSpecialCases.unmatched.any? %>
+  <div class="field"><%= label_tag "case_code", sct("fields.code") %>
+    <span class="note"><%= sct "fields.code_note" %></span><%= text_field_tag "answers[code]", answers["code"], id: "case_code", maxlength: 50 %></div>
+<% end %>

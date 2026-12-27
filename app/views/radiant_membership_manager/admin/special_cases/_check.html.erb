@@ -1,0 +1,16 @@
+<% w.cases.each_with_index do |answers, i| %>
+  <% change = ->(question) { button_tag sct("change"), type: "submit", name: "go", value: "change-#{i}-#{question}", "aria-label": sct("change_answer", what: sct("rows.#{question}"), name: answers["name"]) } %>
+  <div class="part">
+    <h2><span><%= answers["name"].presence || sct("unnamed_new") %></span><% if w.cases.size > 1 %><button type="submit" name="go" value="leave-<%= i %>"><%= sct "leave_out" %></button><% end %></h2>
+    <table class="answers">
+      <tr><th scope="row"><%= sct "rows.name" %></th><td><%= answers["name"] %><% if answers["description"].present? %><span class="note block"><%= answers["description"] %></span><% end %>
+        <% if answers["code"].present? %><span class="note block"><%= sct "old_code_is", code: answers["code"] %></span><% end %></td><td><%= change["name"] %></td></tr>
+      <tr><th scope="row"><%= sct "rows.free" %></th><td><%= special_case_free(answers["free"]).upcase_first %>
+        <% if answers["free"].include?("free_subscription") %><span class="note block"><%= w.covered.any? ? sct("covers", charges: special_case_charges(w.covered)) : sct("no_charges_yet") %></span><% end %></td><td><%= change["free"] %></td></tr>
+      <tr><th scope="row"><%= sct "rows.note" %></th><td><%= simple_format(h(answers["note"].presence || sct("no_note")), {}, wrapper_tag: "span") %></td><td><%= change["note"] %></td></tr>
+      <tr><th scope="row"><%= sct "rows.detail" %></th><td><%= answers["detail"] == "yes" ? sct(answers["print_detail"] ? "detail_printed" : "detail_not_printed", label: answers["detail_label"]) : sct("detail_none") %></td><td><%= change["detail"] %></td></tr>
+    </table>
+    <% if (count = w.readers_count(answers)).positive? %><p class="effect"><%= sct "effect", count: %></p><% end %>
+    <% if (count = w.readers_with_code(answers)).positive? %><p class="effect"><%= sct "code_effect", count:, code: answers["code"] %></p><% end %>
+  </div>
+<% end %>

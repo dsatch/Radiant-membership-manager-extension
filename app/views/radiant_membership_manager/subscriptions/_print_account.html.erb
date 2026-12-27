@@ -46,7 +46,7 @@
       <td class="price"><%= number_to_currency(@order.amount) %></td>
     </tr>
   <% end %>
-  <% if (notes = print_notes(reader)).any? %>
+  <% if (notes = print_notes(reader, @subscription)).any? %>
     <tr>
       <td colspan="3">
         <% notes.each do |note| %>

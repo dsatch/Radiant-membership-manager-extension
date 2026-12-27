@@ -137,7 +137,7 @@ class SubscriptionGroupsTest < Minitest::Test
     calc = levels.calculator
     CASES.map do |main, chosen, action, size, life, branch_life, paid, advance, (begins, expires)|
       draft = calc.quote(term: Term.new(begins_on: d(begins), expires_on: d(expires)), level: %w[small medium large][SIZES.keys.index(size)],
-                         life_member: life || branch_life, main_group_levy_waived: paid,
+                         base_subscription_free: life || branch_life, main_group_levy_waived: paid || life || branch_life,
                          main_group: id(main), groups: (chosen + action).map { id(_1) })
       { "amounts" => draft.lines.map { |l| [l.description, format("%.2f", l.amount)] }.sort,
         "invoice" => draft.lines.map { |l| [l.description, l.account_code(advance:), format("%.2f", l.amount), l.tracking.map(&:to_a)] }.sort }
@@ -195,7 +195,7 @@ class SubscriptionGroupsTest < Minitest::Test
   def test_only_the_main_groups_levy_is_free_whatever_the_group
     calc = levels.calculator
     assert_equal({ "Action groups: Heritage" => 0, "Branches: Waikato" => 20, "Farm Forestry Timbers" => 40 },
-                 levies(calc.quote(term: Term.year(2027), level: "small", life_member: true, main_group: 32, groups: [21, 229])))
+                 levies(calc.quote(term: Term.year(2027), level: "small", main_group_levy_waived: true, main_group: 32, groups: [21, 229])))
     assert_equal({ "Farm Forestry Timbers" => 0, "Branches: Waikato" => 20 },
                  levies(calc.quote(term: Term.year(2027), level: "small", main_group_levy_waived: true, main_group: 229, groups: [21])))
     assert_equal({ "Branches: Waikato" => 20 }, levies(calc.quote(term: Term.year(2027), level: "small", group_levies_waived: true, main_group: 21)),
@@ -205,7 +205,7 @@ class SubscriptionGroupsTest < Minitest::Test
   def test_without_main_groups
     calc = levels(main_group: false).calculator
     assert_equal({ "Branches: Waikato" => 20, "Action groups: Heritage" => 10 },
-                 levies(calc.quote(term: Term.year(2027), level: "small", life_member: true, main_group_levy_waived: true, groups: [21, 32])),
+                 levies(calc.quote(term: Term.year(2027), level: "small", base_subscription_free: true, main_group_levy_waived: true, groups: [21, 32])),
                  "no main group, so life members pay group levies")
     assert_equal({ "Branches: Waikato" => 0, "Action groups: Heritage" => 0 },
                  levies(calc.quote(term: Term.year(2027), level: "small", group_levies_waived: true, groups: [21, 32])))

@@ -1,0 +1,10 @@
+<fieldset class="choices">
+  <legend class="hidden_legend"><%= sct "titles.start" %></legend>
+  <% org = RadiantMembershipManager.organisation %>
+  <% w.usual.each do |key| %>
+    <label class="choice"><%= check_box_tag "choose[]", key, false, id: "choose_#{key}" %>
+      <span><%= sct "usual.#{key}.name", group: org.main_group_label %><small><%= sct "usual.#{key}.description", group: org.main_group_label %></small></span></label>
+  <% end %>
+  <label class="choice"><%= check_box_tag "choose[]", "own", false, id: "choose_own" %>
+    <span><%= sct "own.name" %><small><%= sct "own.description" %></small></span></label>
+</fieldset>

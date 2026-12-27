@@ -17,7 +17,7 @@ module RadiantMembershipManager
       admin_sign_in
       @sub = paid_subscription(begins_on: Date.new(2026, 1, 1), expires_on: Date.new(2026, 12, 31), paid_on: Date.new(2026, 2, 1),
                                level: "medium", groups: [@fft.id])
-      @ann.update_columns(special_cases: "free", phone: "07 123", mobile: "021 456", post_line2: "Box 5")
+      @ann.update_columns(phone: "07 123", mobile: "021 456", post_line2: "Box 5")
       @ann.update!(group_ids: [@members.id, @fft.id])
     end
 
@@ -28,7 +28,7 @@ module RadiantMembershipManager
       other = Order.create!(subscription: theirs, order_lines_attributes: [{ kind: "level", particular: "Medium", amount: 50 }])
       get "/admin/readers/#{@ann.id}/edit"
       assert_response :ok
-      assert_select "form input[name='reader[special_cases]'][value=free]"
+      assert_select "#reader_special_cases", 0, "there are none to tick"
       assert_select "label[for=reader_disallow_renewal_mails]", "Disallow subscription renewal emails"
       assert_select "label[for=reader_membership_id]", "EG membership ID"
       assert_select "input#reader_membership_id[value='#{@ann.membership_id}']"
@@ -43,15 +43,15 @@ module RadiantMembershipManager
 
     test "saving the membership fields, without the member number" do
       number = @ann.membership_id
-      put "/admin/readers/#{@ann.id}", params: { reader: { special_cases: "honorary", disallow_renewal_mails: "1" } }
+      put "/admin/readers/#{@ann.id}", params: { reader: { disallow_renewal_mails: "1" } }
       @ann.reload
-      assert_equal ["honorary", true, number], [@ann.special_cases, @ann.disallow_renewal_mails, @ann.membership_id]
+      assert_equal [true, number], [@ann.disallow_renewal_mails, @ann.membership_id]
     end
 
     test "a new reader's page has no subscriptions or orders" do
       get "/admin/readers/new"
       assert_response :ok
-      assert_select "input#reader_special_cases"
+      assert_select "#reader_disallow_renewal_mails"
       assert_select "table#subscriptions", count: 0
     end
 

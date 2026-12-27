@@ -102,15 +102,15 @@ module RadiantMembershipManager
 
     # The levy lines: the main group first, then the others in tree order.
     # main: the main group's id, when the organisation has main groups.
-    # groups: the ids of the others chosen. life_member and
-    # main_group_levy_waived make the main group's levy free;
+    # groups: the ids of the others chosen. main_group_levy_waived makes
+    # the main group's levy free;
     # group_levies_waived, without main groups, makes them all free.
-    def lines(years:, main: nil, groups: [], life_member: false, main_group_levy_waived: false, group_levies_waived: false)
+    def lines(years:, main: nil, groups: [], main_group_levy_waived: false, group_levies_waived: false)
       raise PriceCalculator::InvalidChoice, "members don't choose a main group" if main && !main_group
       chosen = ([main].compact + groups.map { Integer(_1) }).uniq.map { |id| find_offered(id) }
       chosen = [chosen.first, *chosen.drop(1).sort_by { |r| @records.index(r) }] if main
       chosen.map do |r|
-        free = main_group ? r.group_id == main && (life_member || main_group_levy_waived) : group_levies_waived
+        free = main_group ? r.group_id == main && main_group_levy_waived : group_levies_waived
         group = tree.find(r.group_id)
         Line.new(kind: :add_on, key: "group-#{r.group_id}", description: description(group),
                  unit_amount: free ? 0 : RadiantMembershipManager.amount(r.annual_levy) * years,

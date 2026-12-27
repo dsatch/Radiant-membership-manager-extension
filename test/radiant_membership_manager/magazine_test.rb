@@ -64,9 +64,8 @@ class MagazineTest < Minitest::Test
     assert_equal [["magazine-new_zealand", "Tree Grower - New Zealand", 3, BigDecimal(60)]], magazine_lines(draft)
   end
 
-  def test_life_members_and_complimentary_readers
-    assert_equal BigDecimal(0), magazine_lines(calc(magazine).quote(term: year, life_member: true))[0][3]
-    assert_equal BigDecimal(30), magazine_lines(calc(magazine(free_for_life_members: false)).quote(term: year, life_member: true))[0][3]
+  def test_complimentary_readers
+    assert_equal BigDecimal(30), magazine_lines(calc(magazine).quote(term: year, base_subscription_free: true))[0][3], "only the base subscription"
     assert_equal BigDecimal(0), magazine_lines(calc(magazine).quote(term: year, complimentary_magazine: true))[0][3]
   end
 

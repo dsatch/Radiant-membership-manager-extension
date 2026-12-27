@@ -1,0 +1,11 @@
+<fieldset class="choices">
+  <legend class="hidden_legend"><%= sct "titles.detail", name: answers["name"] %></legend>
+  <% %w[yes no].each do |value| %>
+    <label class="choice"><%= radio_button_tag "answers[detail]", value, answers["detail"] == value, id: "case_detail_#{value}" %><span><%= sct "detail.#{value}" %></span></label>
+  <% end %>
+</fieldset>
+<div class="more when_detail">
+  <div class="field"><%= label_tag "case_detail_label", sct("fields.detail_label") %>
+    <span class="note"><%= sct "fields.detail_label_note" %></span><%= text_field_tag "answers[detail_label]", answers["detail_label"], id: "case_detail_label", maxlength: 255 %></div>
+  <label class="choice"><%= check_box_tag "answers[print_detail]", "1", answers["print_detail"], id: "case_print_detail" %><span><%= sct "fields.print_detail" %></span></label>
+</div>

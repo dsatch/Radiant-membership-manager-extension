@@ -22,11 +22,13 @@ class MembersTest < Minitest::Test
           "membership.secretary_group_id" => "219", "membership.roles_group_id" => "500",
           "membership.newsletter_group_id" => "211", "membership.past_members_group_id" => "237",
           "membership.non_renewed_members_group_id" => "238", "membership.members_group_id" => "232",
-          "membership.special_cases" => "Life member = 107\nBranch life member = 101\nPaid branch life member = 111\n" \
-                                        "Complimentary magazine = 102\nDirect debit = 204\nOlsens = 110\nOptions only = 900",
           "membership.features.main_group?" => "true", "membership.features.magazine?" => "true",
           "membership.magazine.member_price" => "50", "membership.magazine.member_account_code" => "200",
           "marketplace.member_group_ids" => "229, 900" }.freeze
+
+  # Each special case's id is its old code here.
+  SPECIAL_CASES = { "Life member" => "107", "Branch life member" => "101", "Paid branch life member" => "111",
+                    "Complimentary magazine" => "102", "Direct debit" => "204", "Olsens" => "110", "Options only" => "900" }.freeze
 
   TREE = Groups.new([
     { id: 500, name: "Member roles" }, { id: 501, name: "Council", ancestry: "500", position: 1 },
@@ -182,7 +184,7 @@ class MembersTest < Minitest::Test
     readers.map do |id, num, fore, sur, email, phone, mobile, fax, l1, l2, city, prov, country, code, special, bank, optout, groups, active|
       reader = Subscriber.new(id:, membership_id: num, forename: fore, surname: sur, email:, phone:, mobile:, fax:,
                               post_line1: l1, post_line2: l2, post_city: city, post_province: prov, post_country: country,
-                              postcode: code, special_cases: special, bank_account_number: bank,
+                              postcode: code, special_cases: special, special_case_ids: special.to_s.split, bank_account_number: bank,
                               disallow_renewal_mails: optout, group_ids: groups)
       Member.new(reader:, active_subscription: active && Active.new(main_group_id: active[0], group_ids: active[1]),
                  subscriptions: subs(SUBSCRIPTIONS.fetch(id, [])))
@@ -190,7 +192,7 @@ class MembersTest < Minitest::Test
   end
 
   def report(settings = ORG, kind: Members) = kind.new(organisation: Organisation.from_settings(settings),
-                                                       magazine_group_ids: [80, 81, 82], groups: TREE)
+                                                       magazine_group_ids: [80, 81, 82], groups: TREE, special_cases: SPECIAL_CASES)
 
   RENAMED = { "nzffa_membership_id" => "membership_id", "tree_grower_group_ids" => "magazine_group_ids",
               "main_branch_group_id" => "main_group_id", "associated_branch_group_ids_string" => "branches_group_ids",
@@ -305,11 +307,10 @@ class MembersTest < Minitest::Test
   end
 
   def test_another_organisations_roles_special_cases_and_newsletters
-    o = ORG.merge("membership.secretary_group_id" => "5", "membership.roles_group_id" => "6", "membership.newsletter_group_id" => "9",
-                  "membership.special_cases" => "Honorary = H")
+    o = ORG.merge("membership.secretary_group_id" => "5", "membership.roles_group_id" => "6", "membership.newsletter_group_id" => "9")
     tree = Groups.new([{ id: 6, name: "Officers" }, { id: 7, name: "Chair", ancestry: "6" }, { id: 8, name: "News" },
                        { id: 9, name: "Monthly bulletin", ancestry: "8" }].map { Groups::Group.new(**_1) })
-    r = Members.new(organisation: Organisation.from_settings(o), groups: tree)
+    r = Members.new(organisation: Organisation.from_settings(o), groups: tree, special_cases: { "Honorary" => "H" })
     m = members([READERS.first.dup.tap { _1[14] = "H"; _1[-2] = [7, 9, 5, 219] }])
     rows = r.rows(m, on: ON)
     assert_equal ["7 5", "true", "true"], cells(rows, 31, "identifiers", "honorary", "newsletter")

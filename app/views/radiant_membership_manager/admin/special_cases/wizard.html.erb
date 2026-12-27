@@ -1,0 +1,35 @@
+<% include_stylesheet "admin/setup_guide" %>
+<%# Radiant shows a form that's refused in its dark editing colours. %>
+<% body_classes.delete("reversed") %>
+<% w = @wizard %>
+<% heading = sct("titles.#{w.question}", name: w.current&.fetch("name").presence || sct("this_case")) %>
+<% @page_title = "#{heading} - #{default_page_title}" %>
+<% steps = RadiantMembershipManager::SpecialCaseWizard::QUESTIONS %>
+<div id="setup_guide" class="special_cases">
+  <div class="question">
+    <% if w.problems.any? %>
+      <div class="problems" id="guide_problems" role="alert"><% w.problems.each do |message| %><p><%= message %></p><% end %></div>
+    <% end %>
+    <h1><%= heading %></h1>
+    <% help = sct("help.#{w.question}", default: "") %>
+    <% if help.present? %><p class="help"><%= help %></p><% end %>
+    <%= form_tag answer_admin_special_cases_path, id: "guide_form", data: { turbo: false } do %>
+      <%= hidden_field_tag :carried, w.carried, id: nil %>
+      <%# Return in a box presses the form's first button. %>
+      <% unless w.question == "check" %><button type="submit" name="go" value="next" class="default" tabindex="-1" aria-hidden="true"></button><% end %>
+      <%= render w.question, w:, answers: w.current %>
+      <p class="go">
+        <% if w.question == "check" %>
+          <button type="submit" name="go" value="save" class="next"><%= sct "save" %></button>
+          <% unless w.changing? %><button type="submit" name="go" value="add"><%= sct "add_another" %></button><% end %>
+        <% else %>
+          <button type="submit" name="go" value="next" class="next"><%= sct "next" %></button>
+          <% if w.listed? && w.question != "start" && w.question != steps.last %><button type="submit" name="go" value="check"><%= sct "to_check" %></button><% end %>
+          <% if w.question != "start" ? !(w.changing? && w.question == steps.first) : w.cases.any? %><button type="submit" name="go" value="back"><%= sct "back" %></button><% end %>
+          <% if steps.include?(w.question) %><span class="note"><%= sct "progress", number: steps.index(w.question) + 1, count: steps.size %></span><% end %>
+        <% end %>
+      </p>
+    <% end %>
+    <p class="note"><%= sct "nothing_saved" %> <%= link_to sct("leave"), admin_special_cases_path %></p>
+  </div>
+</div>

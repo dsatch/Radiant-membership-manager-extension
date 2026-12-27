@@ -44,5 +44,6 @@
     <%= render "officers" if @officers.used? %>
     <%= render "open", problems:, open: %>
   <% end %>
+  <% if @checks.begun? && @guide.paid? %><p id="setup_special_cases"><%= st "special_cases" %> <%= link_to st("special_cases_link"), admin_special_cases_path %></p><% end %>
   <p><%= link_to st("all_settings"), admin_reader_settings_path %></p>
 </div>

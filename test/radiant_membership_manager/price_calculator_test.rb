@@ -27,7 +27,7 @@ class PriceCalculatorTest < Minitest::Test
   end
 
   def test_life_members_pay_no_waived_fees
-    draft = calculator.quote(term: Term.year(2026), level: "small", add_ons: ["directory"], life_member: true)
+    draft = calculator.quote(term: Term.year(2026), level: "small", add_ons: ["directory"], base_subscription_free: true)
     assert_equal({ "small" => 50, "admin" => 0, "directory" => 60 }, amounts(draft))
   end
 

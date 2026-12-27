@@ -51,6 +51,12 @@ module RadiantMembershipManager
             map.post :secretaries
           end
         end
+        # Special cases, such as life members (Dean, 28 December 2026).
+        map.resources :special_cases, only: %i[index destroy], path: "readers/special_cases" do
+          map.get :wizard, on: :collection
+          map.post :answer, path: "wizard", on: :collection
+          map.post :offer, on: :member
+        end
         map.resources :readers, only: [] do
           map.resources :subscriptions, only: %i[new create] do
             map.post :quote_new, on: :collection

@@ -44,7 +44,8 @@ module RadiantMembershipManager
       { name: o.name, address: o.postal_address_lines, contact: }
     end
 
-    # The special-case notes printed for a reader (membership.print_notes).
-    def print_notes(reader) = organisation.print_notes_for(reader.special_cases)
+    # The notes printed on a reader's invoice for their special cases, those
+    # that count on the day the subscription begins.
+    def print_notes(reader, subscription) = reader.special_case_ticks_on(subscription.begins_on).flat_map(&:notes)
   end
 end

@@ -1,0 +1,52 @@
+<% include_stylesheet "admin/setup_guide" %>
+<% @page_title = "#{sct "heading"} - #{default_page_title}" %>
+<div id="setup_page" class="special_cases">
+  <h1><%= sct "heading" %></h1>
+  <p><%= sct "about" %></p>
+  <div class="go"><%= button_to sct("add"), wizard_admin_special_cases_path, method: :get, class: "main" %></div>
+
+  <% if @cases.any? %>
+    <section>
+      <table id="special_cases">
+        <thead><tr><th><%= sct "columns.name" %></th><th><%= sct "columns.free" %></th><th><%= sct "columns.note" %></th><th><%= sct "columns.readers" %></th><th></th></tr></thead>
+        <tbody>
+          <% @cases.each do |special_case| %>
+            <% ticks = special_case.reader_special_cases.select(&:reader).sort_by { _1.reader.name.to_s.downcase } %>
+            <tr id="special_case_<%= special_case.id %>">
+              <td><strong><%= special_case.name %></strong>
+                <% unless special_case.active %><span class="note">(<%= sct "not_offered" %>)</span><% end %>
+                <% if special_case.description %><span class="note block"><%= special_case.description %></span><% end %>
+                <% if special_case.detail_label %><span class="note block"><%= sct "asks_for", label: special_case.detail_label %></span><% end %></td>
+              <td><%= special_case_free(special_case.free).upcase_first %></td>
+              <td><%= special_case.note || sct("no_note") %></td>
+              <td><% if ticks.any? %><details><summary><%= ticks.size %></summary>
+                <ul><% ticks.each do |tick| %><li><%= link_to tick.reader.name, edit_admin_reader_path(tick.reader) %><% if tick.ends_on %> <span class="note"><%= sct(tick.on?(Date.current) ? "until" : "ended", date: l(tick.ends_on, format: :long)) %></span><% end %></li><% end %></ul></details>
+                <% else %>0<% end %></td>
+              <td><div class="go">
+                <%= button_to sct("change"), wizard_admin_special_cases_path, method: :get, params: { id: special_case.id } %>
+                <%= button_to sct(special_case.active ? "stop" : "offer_again"), offer_admin_special_case_path(special_case), params: { active: special_case.active ? "0" : "1" } %>
+                <% if ticks.empty? %><%= button_to sct("delete"), admin_special_case_path(special_case), method: :delete, form: { data: { turbo_confirm: sct("really_delete", name: special_case.name) } } %><% end %>
+              </div></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </section>
+    <p id="base_charges"><%= @base_charges.any? ? sct("covers", charges: special_case_charges(@base_charges)) : sct("covers_nothing") %>
+      <%= link_to sct("change_charges"), edit_admin_reader_settings_path %></p>
+  <% else %>
+    <p id="no_special_cases"><%= sct "none" %></p>
+  <% end %>
+
+  <% if @unmatched.any? %>
+    <section id="old_codes">
+      <h2><%= sct "old_codes.heading" %></h2>
+      <p><%= sct "old_codes.about" %></p>
+      <ul>
+        <% @unmatched.each do |code, count| %>
+          <li><strong><%= code %></strong>: <%= sct "old_codes.readers", count: %> <%= link_to sct("old_codes.add"), wizard_admin_special_cases_path(code:) %></li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+</div>

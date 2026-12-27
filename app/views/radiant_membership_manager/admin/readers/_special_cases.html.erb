@@ -1,0 +1,23 @@
+<% if ticks.rows.any? || ticks.old_codes.any? %>
+  <% include_stylesheet "admin/special_cases" %>
+  <fieldset id="reader_special_cases">
+    <legend><%= sct "reader.heading" %></legend>
+    <% ticks.errors.each do |message| %><p class="error"><%= message %></p><% end %>
+    <% ticks.rows.each do |row| %>
+      <% special_case = row.special_case %>
+      <% name, id = "special_cases[#{special_case.id}]", "special_case_#{special_case.id}" %>
+      <div class="special_case">
+        <%= hidden_field_tag "#{name}[held]", "0", id: nil %>
+        <label class="checkbox" for="<%= id %>"><%= check_box_tag "#{name}[held]", "1", row.held, id: %> <%= special_case.name %></label>
+        <span class="note"><%= safe_join([special_case.description, (sct("reader.free", things: special_case_free(special_case.free)) if special_case.free.any?)].compact, ". ") %></span>
+        <div class="more">
+          <% if special_case.detail_label %>
+            <p><%= label_tag "#{id}_detail", special_case.detail_label %> <%= text_field_tag "#{name}[detail]", row.detail, id: "#{id}_detail", maxlength: 255 %></p>
+          <% end %>
+          <p><%= label_tag "#{id}_ends_on", sct("reader.until") %> <%= date_field_tag "#{name}[ends_on]", row.ends_on, id: "#{id}_ends_on" %></p>
+        </div>
+      </div>
+    <% end %>
+    <% if ticks.old_codes.any? %><p class="note" id="reader_old_codes"><%= sct "reader.old_codes", codes: ticks.old_codes.join(", ") %></p><% end %>
+  </fieldset>
+<% end %>

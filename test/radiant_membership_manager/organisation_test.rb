@@ -125,26 +125,12 @@ class OrganisationTest < Minitest::Test
     assert_equal ["Region", false], [groups.tracking_category, groups.main_group]
   end
 
-  def test_pricing_codes
-    o = org("membership.special_cases" => "Life member = 107\nBranch life member = 101\nPaid branch life member = 111\nNo group levies = 120",
-            "membership.pricing.life_member_codes" => "107 101", "membership.pricing.main_group_levy_waived_codes" => "111",
-            "membership.pricing.group_levies_waived_codes" => "120", "membership.pricing.complimentary_magazine_codes" => "102")
-    assert_equal({ life_member: true, main_group_levy_waived: false, group_levies_waived: false, complimentary_magazine: false }, o.pricing_for("204 101"))
-    assert_equal({ life_member: false, main_group_levy_waived: true, group_levies_waived: true, complimentary_magazine: false }, o.pricing_for("111 120"))
-    assert_equal({ life_member: false, main_group_levy_waived: false, group_levies_waived: false, complimentary_magazine: false }, o.pricing_for("1107"), "whole codes")
-    assert o.pricing_for("102")[:complimentary_magazine]
-    assert_equal({ life_member: false, main_group_levy_waived: false, group_levies_waived: false, complimentary_magazine: false }, org.pricing_for("107"), "no codes set")
-    errors = Organisation.errors(SETTINGS.merge("membership.special_cases" => "Life member = 107",
-                                                "membership.pricing.life_member_codes" => "107 101")).to_h
-    assert_equal "has codes that aren't special cases: 101", errors["membership.pricing.life_member_codes"]
-  end
-
   def test_magazine_settings
     o = org("membership.features.magazine?" => "true", "membership.magazine.name" => "Tree Grower",
             "membership.magazine.member_price" => "30", "membership.magazine.member_account_code" => "4-1500")
     settings = o.magazine_settings
     assert_equal({ name: "Tree Grower", member_pricing: :flat, member_price: "30", member_account_codes: { current: "4-1500" },
-                   free_for_life_members: true, without_membership: false }, settings)
+                   without_membership: false }, settings)
     magazine = RadiantMembershipManager::Magazine.new(**settings)
     assert_equal ["New Zealand", "Australia", "Rest of world"], magazine.tiers.map(&:name)
   end
@@ -189,12 +175,6 @@ class OrganisationTest < Minitest::Test
     assert_nil org.resigned_group_id
   end
 
-  def test_special_cases
-    o = org("membership.special_cases" => "Life member = 107\n\n Complimentary magazine=102 \nDirect debit = 204")
-    assert_equal({ "Life member" => "107", "Complimentary magazine" => "102", "Direct debit" => "204" }, o.special_cases)
-    assert_empty org.special_cases
-  end
-
   def test_marketplace_groups_come_from_the_marketplace_setting
     assert_empty org.marketplace_group_ids
     assert_equal [229, 12], org("marketplace.member_group_ids" => " 229, 12 ").marketplace_group_ids
@@ -211,14 +191,13 @@ class OrganisationTest < Minitest::Test
       "membership.features.magazine?" => "yes",
       "membership.logo_url" => "/images/logo.png",
       "membership.secretary_group_id" => "Secretary",
-      "membership.roles_group_id" => "Treasurers",
-      "membership.special_cases" => "Life member = 107\nDirect debit"
+      "membership.roles_group_id" => "Treasurers"
     }
     errors = Organisation.errors(SETTINGS.merge(bad)).to_h
     assert_equal bad.keys.sort, errors.keys.sort
     assert_match "month-day", errors["membership.financial_year_end"]
     error = assert_raises(Organisation::Invalid) { org(bad) }
-    assert_equal 11, error.errors.size
+    assert_equal 10, error.errors.size
     assert_empty Organisation.errors(SETTINGS.merge("membership.financial_year_end" => "6-30", "membership.surcharge_percent" => "100"))
   end
 
@@ -266,6 +245,7 @@ class OrganisationTest < Minitest::Test
             %w[until on reason phone email] + # given by the joining pages and emails, and the office's notice
             %w[by groups] + # given by the group friends pages: who registered a friend, the groups they were ticked for
             %w[kind members number path step] + # given by Setup: a group's job, the members group, a step, a page's address
+            %w[label charges code codes date things] + # given by the special cases' pages
             %w[what now was other page pages one many things title word path_hint path slug names roles amount join log_in] # given by the guided setup's list: a part of it, a setting's new and present value
     RadiantMembershipManager::LOCALE_FILES.each do |file|
       File.read(file).scan(/%\{(\w+)\}/).flatten.each { |key| assert_includes known, key, file }

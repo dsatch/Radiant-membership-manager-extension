@@ -107,8 +107,7 @@ module RadiantMembershipManager
       assert_includes response.body, "/admin/readers/#{@ann.id}/subscriptions/quote_new"
 
       # Next year's, which has a price: Ann's, with her group levies waived.
-      @ann.update_column(:special_cases, "life")
-      Radiant::Config["membership.pricing.group_levies_waived_codes"] = "life"
+      ReaderSpecialCase.create!(reader: @ann, special_case: SpecialCase.create!(name: "No levies", free_levies: true))
       year = Term.year(@today.year + 1)
       post "/admin/readers/#{@ann.id}/subscriptions/quote_new",
            params: choices(begins_on: year.begins_on.to_s, expires_on: year.expires_on.to_s)

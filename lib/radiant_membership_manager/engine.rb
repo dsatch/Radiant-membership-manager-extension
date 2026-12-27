@@ -85,6 +85,7 @@ module RadiantMembershipManager
       # list of readers, which not only administrators can open.
       tab.define_singleton_method(:first) { |*count| count.empty? ? self["Readers"] || super() : super(*count) }
       tab.add_item "Applications", "/admin/readers/applications"
+      tab.add_item "Special cases", "/admin/readers/special_cases"
       tab.add_item "Subscriptions", "/admin/subscriptions"
       tab.add_item "Orders", "/admin/orders"
       tab.add_item "Products", "/admin/products"
@@ -185,6 +186,8 @@ module RadiantMembershipManager
       controller.prepend(RadiantMembershipManager::Admin::SetupTablesUpdate) unless controller < RadiantMembershipManager::Admin::SetupTablesUpdate
       readers = RadiantReader::Admin::ReadersController
       readers.prepend(RadiantMembershipManager::Admin::FriendTicks) unless readers < RadiantMembershipManager::Admin::FriendTicks
+      readers.prepend(RadiantMembershipManager::Admin::ReaderSpecialCases) unless readers < RadiantMembershipManager::Admin::ReaderSpecialCases
+      readers.helper(RadiantMembershipManager::Admin::SpecialCasesHelper)
       groups = RadiantReader::Admin::GroupsController
       groups.prepend(RadiantMembershipManager::Admin::GroupLevyUpdate) unless groups < RadiantMembershipManager::Admin::GroupLevyUpdate
     end

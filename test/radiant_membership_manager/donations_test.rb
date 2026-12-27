@@ -153,7 +153,7 @@ class DonationsTest < Minitest::Test
 
   def test_contributions_and_receipts_as_nzffa_did
     old_results.zip(CASES).each do |old, (contribute, amount, donation, life)|
-      draft = calc.quote(term: Term.year(2027), life_member: life, contribution: (BigDecimal(amount) if contribute))
+      draft = calc.quote(term: Term.year(2027), base_subscription_free: life, contribution: (BigDecimal(amount) if contribute))
       line = draft.lines.find { |l| l.key == "contribution" }
       if line
         assert_equal old["line"], [donation ? "donation" : "payment", format("%.2f", line.amount), line.refundable], "line #{amount}"

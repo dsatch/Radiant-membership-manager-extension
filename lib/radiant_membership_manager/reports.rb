@@ -13,10 +13,10 @@ module RadiantMembershipManager
     # name: what the site calls them, for those without both names.
     Subscriber = Data.define(:id, :membership_id, :forename, :surname, :postal_address, :post_line1, :post_line2,
                              :post_city, :post_province, :post_country, :postcode, :phone, :mobile, :email, :group_ids,
-                             :fax, :special_cases, :bank_account_number, :disallow_renewal_mails, :name) do
+                             :fax, :special_cases, :special_case_ids, :bank_account_number, :disallow_renewal_mails, :name) do
       def initialize(id:, membership_id: nil, forename: nil, surname: nil, postal_address: nil, post_line1: nil,
                      post_line2: nil, post_city: nil, post_province: nil, post_country: nil, postcode: nil,
-                     phone: nil, mobile: nil, email: nil, group_ids: [], fax: nil, special_cases: nil,
+                     phone: nil, mobile: nil, email: nil, group_ids: [], fax: nil, special_cases: nil, special_case_ids: [],
                      bank_account_number: nil, disallow_renewal_mails: nil, name: nil)
         super
       end

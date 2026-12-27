@@ -18,10 +18,9 @@ module RadiantMembershipManager
   #   and reports use member_number, which is one or the other.
   # - Forename, surname and email aren't required twice: the reader gem
   #   already requires them, and the old site showed both messages.
-  # - The special cases' meanings (life member and the like) and
-  #   placeholder addresses come from the organisation's settings
-  #   (Organisation#pricing_for and #placeholder_email?), not codes and a
-  #   domain written into the code.
+  # - The special cases (life member and the like) are records
+  #   (SpecialCase), not codes written into the code, and placeholder
+  #   addresses come from the settings (Organisation#placeholder_email?).
   # - The group shortcuts are secretary? and resigned?, from the settings.
   #   The old setters (is_secretary=1 from a form) aren't ported: the
   #   membership pages take only their own fields (17 Dec 2026), and roles
@@ -39,10 +38,20 @@ module RadiantMembershipManager
 
       has_many :membership_applications, class_name: "RadiantMembershipManager::MembershipApplication", foreign_key: :reader_id, dependent: :destroy
       has_many :subscriptions, class_name: "RadiantMembershipManager::Subscription", foreign_key: :reader_id
+      has_many :reader_special_cases, class_name: "RadiantMembershipManager::ReaderSpecialCase", foreign_key: :reader_id, dependent: :destroy
       has_many :orders, through: :subscriptions, class_name: "RadiantMembershipManager::Order"
 
       validates :post_line1, :post_city, :postcode, presence: true, if: :address_required?
       validates :membership_id, uniqueness: true, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true, if: :membership_id_changed?
+      # Set by the reader's admin page (Admin::ReaderSpecialCases).
+      attr_accessor :special_case_ticks
+
+      validate { special_case_ticks&.errors&.each { |message| errors.add(:base, message) } }
+      after_save do
+        # Once: a new reader is saved again as they're activated.
+        ticks, self.special_case_ticks = special_case_ticks, nil
+        ticks&.save!
+      end
       before_save :assign_membership_id
       before_destroy { MemberNumbers.keep(membership_id) }
     end
@@ -106,10 +115,9 @@ module RadiantMembershipManager
 
     def has_real_email_address? = !RadiantMembershipManager.organisation.placeholder_email?(email)
 
-    # What the reader's special cases mean for pricing:
-    # { life_member:, main_group_levy_waived:, group_levies_waived: }.
-    def pricing = RadiantMembershipManager.organisation.pricing_for(special_cases)
-    def life_member? = pricing[:life_member]
+    # The special cases that count on a day, by name.
+    def special_cases_on(date = Date.current) = special_case_ticks_on(date).map(&:special_case)
+    def special_case_ticks_on(date) = reader_special_cases.includes(:special_case).select { _1.on?(date) }.sort_by { _1.special_case.name.downcase }
 
     def secretary? = in_setting_group?("membership.secretary_group_id")
     def resigned? = in_setting_group?("membership.resigned_group_id")

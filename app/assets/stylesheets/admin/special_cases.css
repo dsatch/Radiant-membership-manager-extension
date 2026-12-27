@@ -1,0 +1,13 @@
+/* The special cases on a reader's admin page. */
+#reader_special_cases { margin: 1em 0; width: auto; float: none; padding: 10px 14px; border: 1px solid #d8d5cc; border-radius: 6px; }
+#reader_special_cases legend { padding: 0 6px; font-weight: bold; }
+#reader_special_cases .special_case { padding: 6px 0; }
+#reader_special_cases .special_case label.checkbox { display: inline; }
+#reader_special_cases p.error { margin: 0 0 6px; padding: 8px 12px; border-left: 4px solid #a91d14; background: #f6d5d1; color: #6b0f09; }
+/* Radiant's editing pages are white on dark grey. */
+#reader_special_cases .note { display: block; margin-left: 22px; color: #fff; font-size: 13px; line-height: 1.4; }
+#reader_special_cases p.note { margin: 6px 0 0; }
+#reader_special_cases .more { margin: 6px 0 4px 22px; }
+#reader_special_cases .more p { margin: 0 0 6px; }
+#reader_special_cases .more input { width: auto; }
+#reader_special_cases .special_case:not(:has(input[type=checkbox]:checked)) .more { display: none; }

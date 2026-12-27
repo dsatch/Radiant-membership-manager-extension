@@ -78,21 +78,6 @@ module RadiantMembershipManager
       Setting.new("membership.resigned_group_id", :group_id, nil, false,
                   "The reader group staff add a member to when they resign, outside the members group. Re-applying " \
                   "subscription groups leaves its readers alone"),
-      Setting.new("membership.special_cases", :special_cases, nil, false,
-                  "The special cases staff can enter on a reader, one per line as a name and its code, such as " \
-                  "Life member = 107 or Complimentary magazine = 102"),
-      Setting.new("membership.pricing.life_member_codes", :codes, nil, false,
-                  "The special cases (codes, separated by spaces) of life members: fees set as free for life members " \
-                  "are free, and so is the main group's levy. Such as 107 101"),
-      Setting.new("membership.pricing.main_group_levy_waived_codes", :codes, nil, false,
-                  "The special cases whose main group's levy alone is free, such as a paid branch life member (111)"),
-      Setting.new("membership.pricing.group_levies_waived_codes", :codes, nil, false,
-                  "Without main groups: the special cases whose subscription groups' levies are all free"),
-      Setting.new("membership.pricing.complimentary_magazine_codes", :codes, nil, false,
-                  "The special cases who get the magazine free, such as a complimentary copy (102)"),
-      Setting.new("membership.print_notes", :code_notes, nil, false,
-                  "Notes printed on the invoices and renewal forms of members with a special case, one per line as " \
-                  "the code and the note, such as 107 = As you are a Life Member, your base subscription is paid by the association."),
       Setting.new("membership.group_roles", :group_roles, nil, false,
                   "This lists which officer roles your groups can have, not who holds them: each group's home page names " \
                   "its own officers, in fields such as president_reader_id. Enter one role per line, as the field's name " \
@@ -141,7 +126,7 @@ module RadiantMembershipManager
       Setting.new("membership.features.levels?", :boolean, "false", true, "Membership levels, such as small, medium and large. Off: there's one level"),
       Setting.new("membership.features.main_group?", :boolean, "false", true,
                   "Each member chooses one of their subscription groups as their main group, such as a main branch or team: " \
-                  "its levy is free for life members, and the admin levy goes to its accounts"),
+                  "special cases such as life members can have its levy free, and the admin levy goes to its accounts"),
       Setting.new("membership.main_group_label", :text, "main group", true, "What a member's main group is called, such as main branch or main team"),
       Setting.new("membership.subscription_groups.tracking_category", :text, "Subscription group", true,
                   "The tracking category in your accounts for subscription group levies and the admin levy, named by group"),
@@ -153,7 +138,6 @@ module RadiantMembershipManager
       Setting.new("membership.magazine.member_price", :amount, nil, false, "The members' yearly price for one copy, when members pay a flat price"),
       Setting.new("membership.magazine.member_account_code", :text, nil, false, "The account code for the members' flat price"),
       Setting.new("membership.magazine.member_advance_account_code", :text, nil, false, "The account code for the members' flat price paid in advance. Blank uses the one above"),
-      Setting.new("membership.magazine.free_for_life_members?", :boolean, "true", true, "Whether life members get the magazine free"),
       Setting.new("membership.magazine.without_membership?", :boolean, "false", true,
                   "Whether people can subscribe to the magazine alone, without a membership level or the admin levy"),
 
@@ -199,13 +183,6 @@ module RadiantMembershipManager
       non_members = values["membership.non_members_group_id"].to_s.strip
       if !non_members.empty? && non_members == values["membership.members_group_id"].to_s.strip
         problems << ["membership.non_members_group_id", "can't be the members group"]
-      end
-      # Pricing codes must be special cases.
-      codes = values["membership.special_cases"].to_s.lines.filter_map { |line| line.split("=", 2)[1]&.strip }
-      %w[life_member main_group_levy_waived group_levies_waived].each do |rule|
-        key = "membership.pricing.#{rule}_codes"
-        unknown = values[key].to_s.split - codes
-        problems << [key, "has codes that aren't special cases: #{unknown.join(' ')}"] if unknown.any?
       end
       if values["membership.features.donations?"].to_s.strip == "true"
         problems.concat(Donations.errors(fund_name: values["membership.donations.fund_name"], account_code: values["membership.donations.account_code"]))
@@ -258,13 +235,6 @@ module RadiantMembershipManager
         if !names.include?("account") then "must include %{account}, where the bank account goes"
         elsif (unknown = names - DIRECT_CREDIT_NAMES).any? then "can only fill in #{DIRECT_CREDIT_NAMES.map { "%{#{_1}}" }.join(' and ')}, not %{#{unknown.first}}"
         end
-      when :code_notes
-        "must be one code and note per line, such as 107 = As you are a Life Member..." unless
-          value.lines.map(&:strip).reject(&:empty?).all? { |line| line.match?(/\A\d+\s*=\s*\S/) }
-      when :special_cases
-        "must be one name and code per line, such as Life member = 107" unless
-          value.lines.map(&:strip).reject(&:empty?).all? { |line| line.match?(/\A[^=]*[^=\s][^=]*=\s*\S+\z/) }
-      when :codes then "must be codes separated by spaces" if value.include?(",")
       when :choice then "must be one of #{MAGAZINE_PRICING.join(', ')}" unless MAGAZINE_PRICING.include?(value)
       when :amount then "must be an amount such as 50 or 49.50" unless value.match?(/\A\d+(\.\d{1,2})?\z/)
       when :month_day
@@ -315,15 +285,6 @@ module RadiantMembershipManager
       self[:direct_credit_note].gsub("%{account}", bank_account).gsub("%{member_id_label}", member_id_label)
     end
 
-    # The notes printed for a member's special cases (membership.print_notes),
-    # in the setting's order.
-    def print_notes_for(special_cases)
-      cases = special_cases.to_s.split
-      self[:print_notes].to_s.lines.map(&:strip).reject(&:empty?).filter_map do |line|
-        code, note = line.split("=", 2).map(&:strip)
-        note if cases.include?(code)
-      end
-    end
     def fax = self[:fax]
     def tax_label = self[:tax_label]
     def tax_number = self[:tax_number]
@@ -379,14 +340,6 @@ module RadiantMembershipManager
       { members_group_id:, main_group: main_group?, tracking_category: self[:"subscription_groups.tracking_category"] }
     end
 
-    # What a reader's special cases (as entered, codes separated by
-    # spaces) mean for pricing, for PriceCalculator#quote.
-    def pricing_for(special_cases)
-      cases = special_cases.to_s.split
-      %i[life_member main_group_levy_waived group_levies_waived complimentary_magazine].to_h do |rule|
-        [rule, self[:"pricing.#{rule}_codes"].to_s.split.intersect?(cases)]
-      end
-    end
     def magazine? = feature?(:magazine)
 
     # The reports' extra yes/no columns: heading => group id.
@@ -422,15 +375,6 @@ module RadiantMembershipManager
     def non_renewed_members_group_id = group_id(:non_renewed_members_group_id)
     def resigned_group_id = group_id(:resigned_group_id)
 
-    # The special cases staff enter on readers: name => code, such as
-    # "Life member" => "107".
-    def special_cases
-      self[:special_cases].to_s.lines.map(&:strip).reject(&:empty?).to_h do |line|
-        name, code = line.split("=", 2).map(&:strip)
-        [name, code]
-      end
-    end
-
     # The marketplace's member groups, from the marketplace gem's own
     # setting, marketplace.member_group_ids (group ids separated by
     # commas), read by name so this gem doesn't depend on that one. Empty
@@ -463,7 +407,6 @@ module RadiantMembershipManager
       { name: self[:"magazine.name"], member_pricing: self[:"magazine.member_pricing"].to_sym,
         member_price: self[:"magazine.member_price"],
         member_account_codes: { current: self[:"magazine.member_account_code"], advance: self[:"magazine.member_advance_account_code"] }.compact,
-        free_for_life_members: self[:"magazine.free_for_life_members?"] == "true",
         without_membership: self[:"magazine.without_membership?"] == "true" }
     end
 

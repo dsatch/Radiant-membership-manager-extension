@@ -52,7 +52,8 @@ module RadiantMembershipManager
       end
 
       def members_report(klass)
-        klass.new(organisation:, magazine_group_ids: pricing.magazine&.magazine_group_ids || [], groups: pricing.tree)
+        klass.new(organisation:, magazine_group_ids: pricing.magazine&.magazine_group_ids || [], groups: pricing.tree,
+                  special_cases: SpecialCase.ordered.pluck(:name, :id).to_h)
       end
 
       def download(report)

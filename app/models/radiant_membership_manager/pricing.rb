@@ -66,7 +66,7 @@ module RadiantMembershipManager
     # The price of a subscription form for a reader. products: { product => quantity }.
     def quote(reader, form, products: {})
       calculator.quote(term: Term.new(begins_on: form.begins_on, expires_on: form.expires_on),
-                       **form.choices.slice(*QUOTE_KEYS), **reader_pricing(reader), products:)
+                       **form.choices.slice(*QUOTE_KEYS), **reader_pricing(reader, form), products:)
     end
 
     # The price of changing the reader's running subscription to the form.
@@ -74,14 +74,13 @@ module RadiantMembershipManager
       upgrade.quote(current_lines: current.order.order_lines.map(&:to_rule), current_term: Term.new(begins_on: current.begins_on,
                                                                                                     expires_on: current.expires_on),
                     on:, term: Term.new(begins_on: form.begins_on, expires_on: form.expires_on),
-                    **form.choices.slice(*QUOTE_KEYS), **reader_pricing(reader), products:)
+                    **form.choices.slice(*QUOTE_KEYS), **reader_pricing(reader, form), products:)
     end
 
-    # What the reader's special cases mean for their price.
-    def reader_pricing(reader)
-      p = organisation.pricing_for(reader&.special_cases)
-      { life_member: p[:life_member], main_group_levy_waived: p[:main_group_levy_waived],
-        group_levies_waived: p[:group_levies_waived], complimentary_magazine: p[:complimentary_magazine] }
+    # What the reader's special cases make free: those that count on the
+    # day the subscription begins.
+    def reader_pricing(reader, form)
+      SpecialCase.pricing(reader ? reader.special_cases_on(form.begins_on) : [], magazine_only: form.choices[:magazine_only])
     end
   end
 end

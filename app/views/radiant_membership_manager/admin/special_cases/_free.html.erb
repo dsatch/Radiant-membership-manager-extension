@@ -1,0 +1,22 @@
+<fieldset class="choices">
+  <legend class="hidden_legend"><%= sct "titles.free", name: answers["name"] %></legend>
+  <% group = RadiantMembershipManager.organisation.main_group_label %>
+  <% w.can_be_free.each do |free| %>
+    <label class="choice"><%= check_box_tag "answers[free][]", free, answers["free"].include?(free), id: "case_#{free}" %>
+      <span><%= sct("free.#{free_key(free)}", group:).upcase_first %>
+        <% if free == "free_subscription" && w.base_charges.any? %><small><%= sct "covers", charges: special_case_charges(w.base_charges) %></small><% end %></span></label>
+  <% end %>
+</fieldset>
+<% if w.unmarked_charges.any? %>
+  <div class="more when_base">
+    <%= hidden_field_tag :charges_asked, 1, id: nil %>
+    <fieldset class="choices">
+      <legend><%= sct "which_charges" %></legend>
+      <% w.unmarked_charges.each do |charge| %>
+        <label class="choice"><%= check_box_tag "charges[]", charge.key, w.charges.empty? || w.charges.include?(charge.key), id: "charge_#{charge.id}" %>
+          <span><%= charge.name %></span></label>
+      <% end %>
+    </fieldset>
+  </div>
+<% end %>
+<p class="note more"><%= sct "free_nothing_help" %></p>

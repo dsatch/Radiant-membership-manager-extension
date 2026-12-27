@@ -21,8 +21,7 @@ module RadiantMembershipManager
   #   :flat      one copy at the members' yearly price, wherever they live
   #   :tier      they choose a delivery tier and a number of copies
   #   :optional  as :tier, but only if they want the magazine
-  # Life members get it free if free_for_life_members is set, and readers
-  # marked complimentary always do.
+  # Readers with a special case that makes it free pay nothing for it.
   #
   # With without_membership, people can also subscribe to the magazine
   # alone: no level, no add-ons such as the admin levy, priced by tier.
@@ -77,7 +76,7 @@ module RadiantMembershipManager
     private_class_method :price?
 
     def initialize(name:, tiers: self.class.default_tiers, member_pricing: :flat, member_price: nil, member_account_codes: {},
-                   free_for_life_members: true, without_membership: false)
+                   without_membership: false)
       member_pricing = member_pricing.to_sym
       problems = self.class.errors(name:, tiers:, member_pricing:, member_price:, member_account_codes:, without_membership:)
       raise Invalid, problems if problems.any?
@@ -86,12 +85,10 @@ module RadiantMembershipManager
       @member_pricing = member_pricing
       @member_price = member_price && RadiantMembershipManager.amount(member_price)
       @member_account_codes = member_account_codes.transform_keys(&:to_sym).freeze
-      @free_for_life_members = free_for_life_members
       @without_membership = without_membership
     end
 
     def without_membership? = @without_membership
-    def free_for_life_members? = @free_for_life_members
     def offered_tiers = tiers.select(&:active)
 
     # The reader groups the tiers' subscribers join, what the old code
@@ -100,12 +97,11 @@ module RadiantMembershipManager
 
     # The order lines for a subscription's magazine. member: whether it has
     # a membership level; choice: a Choice, or nil.
-    def lines(years:, member:, choice:, life_member: false, complimentary: false)
-      free = complimentary || (member && life_member && free_for_life_members?)
+    def lines(years:, member:, choice:, complimentary: false)
       if member && member_pricing == :flat
         raise PriceCalculator::InvalidChoice, "members get one copy of the #{name}" if choice && choice.copies != 1
         tier_check(choice) if choice
-        return [line("magazine", name, free ? 0 : member_price * years, 1, member_account_codes)]
+        return [line("magazine", name, complimentary ? 0 : member_price * years, 1, member_account_codes)]
       end
       if choice.nil?
         return [] if member && member_pricing == :optional
@@ -113,7 +109,7 @@ module RadiantMembershipManager
       end
       tier = tier_check(choice)
       raise PriceCalculator::InvalidChoice, "choose at least one copy" unless choice.copies.positive?
-      unit = free ? 0 : RadiantMembershipManager.amount(tier.price_per_copy) * years
+      unit = complimentary ? 0 : RadiantMembershipManager.amount(tier.price_per_copy) * years
       [line("magazine-#{tier.key}", "#{name} - #{tier.name}", unit, choice.copies, tier.account_codes)]
     end
 

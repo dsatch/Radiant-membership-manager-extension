@@ -396,7 +396,7 @@ module RadiantMembershipManager
       LevelRecord.new(key: key_for(row["name"]), name: row["name"], description: row["description"].presence,
                       annual_price: (paid? && price(row["price"])) || 0, current_account_code: code,
                       advance_account_code: (usual.advance_account_code if usual&.current_account_code == code),
-                      kind: "level", position:, active: true, **others)
+                      kind: "level", position:, active: true, waived_for_life_members: true, **others)
     end
 
     # The site's first level, whose accounts new ones share.

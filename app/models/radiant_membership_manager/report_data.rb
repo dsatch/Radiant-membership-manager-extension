@@ -5,12 +5,13 @@ module RadiantMembershipManager
     module_function
 
     def subscriber(reader)
+      cases = reader.reader_special_cases.select { _1.on?(Date.current) }.map(&:special_case)
       Reports::Subscriber.new(
         id: reader.id, membership_id: reader.member_number, forename: reader.forename, surname: reader.surname,
         postal_address: reader.postal_address, post_line1: reader.post_line1, post_line2: reader.post_line2,
         post_city: reader.post_city, post_province: reader.post_province, post_country: reader.post_country,
         postcode: reader.postcode, phone: reader.phone, mobile: reader.mobile, email: reader.email,
-        group_ids: reader.group_ids, fax: reader.fax, special_cases: reader.special_cases,
+        group_ids: reader.group_ids, fax: reader.fax, special_cases: cases.filter_map(&:code).join(" "), special_case_ids: cases.map(&:id),
         bank_account_number: reader.bank_account_number, disallow_renewal_mails: reader.disallow_renewal_mails, name: reader.name
       )
     end
@@ -26,7 +27,7 @@ module RadiantMembershipManager
     # Every subscription, by id, with its reader.
     def subscriptions
       readers = {}
-      Subscription.includes(:order, :group_subscriptions, reader: :memberships).order(:id).map do |sub|
+      Subscription.includes(:order, :group_subscriptions, reader: [:memberships, { reader_special_cases: :special_case }]).order(:id).map do |sub|
         subscription(sub, sub.reader && (readers[sub.reader_id] ||= subscriber(sub.reader)))
       end
     end
@@ -38,7 +39,7 @@ module RadiantMembershipManager
       subs = Subscription.includes(:order, :group_subscriptions).order(:id)
       subs = subs.where(reader_id: readers.unscope(:order).select(:id)) if readers
       subs = subs.group_by(&:reader_id)
-      (readers || RadiantReader::Reader).includes(:memberships).map do |reader|
+      (readers || RadiantReader::Reader).includes(:memberships, reader_special_cases: :special_case).map do |reader|
         theirs = subs.fetch(reader.id, [])
         active = theirs.find { |s| s.active?(on) }
         Members::Member.new(
@@ -50,7 +51,7 @@ module RadiantMembershipManager
       end
     end
 
-    def readers = RadiantReader::Reader.includes(:memberships).map { |r| subscriber(r) }
+    def readers = RadiantReader::Reader.includes(:memberships, reader_special_cases: :special_case).map { |r| subscriber(r) }
 
     # Every paid order, as the payments and allocations reports take it.
     def paid_orders

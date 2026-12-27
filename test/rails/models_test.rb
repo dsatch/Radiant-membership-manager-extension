@@ -11,8 +11,6 @@ module RadiantMembershipManager
       Radiant::Config["membership.secretary_group_id"] = nil
       Radiant::Config["membership.resigned_group_id"] = nil
       Radiant::Config["membership.placeholder_email_domain"] = nil
-      Radiant::Config["membership.special_cases"] = nil
-      Radiant::Config["membership.pricing.life_member_codes"] = nil
     end
 
     def reader(**attrs)
@@ -186,15 +184,11 @@ module RadiantMembershipManager
       assert_equal "Ann", RadiantReader::Reader.new(forename: "Ann").name
     end
 
-    test "placeholder addresses, special cases and role groups come from the settings" do
-      r = reader(email: "1234@nzffa.org.nz", special_cases: "107 204")
+    test "placeholder addresses and role groups come from the settings" do
+      r = reader(email: "1234@nzffa.org.nz")
       assert r.has_real_email_address?
       Radiant::Config["membership.placeholder_email_domain"] = "nzffa.org.nz"
       refute r.has_real_email_address?
-      refute r.life_member?
-      Radiant::Config["membership.special_cases"] = "Life member = 107\nDirect debit = 204"
-      Radiant::Config["membership.pricing.life_member_codes"] = "107"
-      assert r.life_member?
 
       secretaries = RadiantReader::Group.create!(name: "Secretaries")
       refute r.secretary?
