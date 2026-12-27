@@ -1,13 +1,13 @@
 GIT
   remote: https://github.com/dsatch/radiant-ck_editor_filter-extension.git
-  revision: bcc649fffd99c93db33143111112f62d29b99551
+  revision: 2515ea8bec14767249ed60c1ad0db93afd8236eb
   branch: rails8
   specs:
     radiant_ck_editor_filter (1.0.0.pre)
 
 GIT
   remote: https://github.com/dsatch/radiant-page_reader_group_permissions-extension.git
-  revision: b535f4848353ddbcb6c66ab55857ccf5ef5f6809
+  revision: adfa70b2cc160ff5a8b9380576427ecf9fc8fadd
   branch: rails8
   specs:
     radiant_page_reader_group_permissions (2.0.0.pre)
@@ -15,7 +15,7 @@ GIT
 
 GIT
   remote: https://github.com/dsatch/radiant-reader-extension.git
-  revision: e7e979a6717a8d28927849250d8858c7e3944da7
+  revision: ae2e2b0cd285a80411ceead9c9059558d6dded8b
   branch: rails8
   specs:
     radiant_reader (4.0.0.alpha)
@@ -156,8 +156,6 @@ GEM
     drb (2.3.0)
     erb (6.1.0)
     erubi (1.13.1)
-      json
-      logger
     ffi (1.17.4)
     ffi (1.17.4-arm64-darwin)
     ffi (1.17.4-x86_64-linux-gnu)
@@ -183,7 +181,6 @@ GEM
       rdoc (>= 4.0.0)
       reline (>= 0.4.2)
     json (2.21.2)
-      base64
     logger (1.7.0)
     loofah (2.25.3)
       crass (~> 1.0.2)
