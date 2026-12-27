@@ -199,12 +199,17 @@ module RadiantMembershipManager
 
     test "the printed renewal form signs the reader in from their emailed link" do
       stnz_pricing
+      settings("membership.tax_number" => "12-345-678")
       paid_subscription(begins_on: Date.new(2026, 1, 1), expires_on: Date.new(2026, 12, 31), paid_on: Date.new(2026, 1, 5), level: "small")
       @ann.reset_perishable_token!
       get "/subscriptions/print_renewal", params: { reader_id: @ann.id, token: @ann.perishable_token }
       assert_response :success
       assert_select "h1", /Subscription Renewal\s+January 2027 - December 2027/
       assert_select "h3.gst-total", /GST Inclusive Total/
+
+      settings("membership.tax_number" => "")
+      get "/subscriptions/print_renewal", params: { reader_id: @ann.id, token: @ann.reload.perishable_token }
+      assert_equal "Total", css_select("h3.gst-total").text.squish, "no tax number: no tax named"
     end
 
     test "the pages need a reader" do

@@ -57,7 +57,7 @@
   <% end %>
 </table>
 <h3 class="gst-total" style="text-align: right">
-  <%= mt(tax_free?(@subscription) ? "print.total_tax_free" : "print.total_tax_inclusive") %>
+  <%= mt(tax_free?(@subscription) || !organisation.tax_number ? "print.total_tax_free" : "print.total_tax_inclusive") %>
   <% if action_name == "print" %>
     <%= ": #{number_to_currency(@order.amount)}" %>
   <% else %>
