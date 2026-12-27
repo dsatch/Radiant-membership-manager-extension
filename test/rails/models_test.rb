@@ -183,7 +183,7 @@ module RadiantMembershipManager
 
     test "a reader's name is forename and surname, without double spaces" do
       assert_equal "Ann Smith", RadiantReader::Reader.new(forename: "Ann ", surname: " Smith").name
-      assert_nil RadiantReader::Reader.new(forename: "Ann").name
+      assert_equal "Ann", RadiantReader::Reader.new(forename: "Ann").name
     end
 
     test "placeholder addresses, special cases and role groups come from the settings" do

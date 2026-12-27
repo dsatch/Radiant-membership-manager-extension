@@ -11,7 +11,7 @@ module RadiantMembershipManager
         post_city: reader.post_city, post_province: reader.post_province, post_country: reader.post_country,
         postcode: reader.postcode, phone: reader.phone, mobile: reader.mobile, email: reader.email,
         group_ids: reader.group_ids, fax: reader.fax, special_cases: reader.special_cases,
-        bank_account_number: reader.bank_account_number, disallow_renewal_mails: reader.disallow_renewal_mails
+        bank_account_number: reader.bank_account_number, disallow_renewal_mails: reader.disallow_renewal_mails, name: reader.name
       )
     end
 

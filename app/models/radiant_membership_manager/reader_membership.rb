@@ -47,8 +47,14 @@ module RadiantMembershipManager
       before_destroy { MemberNumbers.keep(membership_id) }
     end
 
+    # The first name and surname, or else the name that's stored, as for an
+    # administrator who never gave them separately (Dean, 28 December 2026).
+    # When a one-word name is saved, the reader extension makes it both.
     def name
-      "#{forename} #{surname}".squeeze(" ") if forename.present? && surname.present?
+      one_word = forename == surname && self[:name] == forename
+      return "#{forename} #{surname}".squeeze(" ") if forename.present? && surname.present? && !one_word
+
+      self[:name].presence || [forename, surname].compact_blank.join(" ").presence
     end
 
     # The number members, invoices and reports use: the organisation's own,

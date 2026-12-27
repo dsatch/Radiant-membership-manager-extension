@@ -191,8 +191,10 @@ module RadiantMembershipManager
     end
 
     # The reader's name, as ReaderMixin#name: forename and surname with
-    # runs of spaces squeezed, or nil unless both are there.
-    def name(reader) = ("#{reader.forename} #{reader.surname}".squeeze(" ") if reader.forename.present? && reader.surname.present?)
+    # runs of spaces squeezed, or else what the site calls them.
+    def name(reader)
+      reader.forename.present? && reader.surname.present? ? "#{reader.forename} #{reader.surname}".squeeze(" ") : reader.name
+    end
 
     # The postal address, as ReaderMixin#postal_address_array: the lines
     # that aren't blank, with the town and postcode on one.

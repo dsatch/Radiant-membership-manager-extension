@@ -48,13 +48,13 @@ module RadiantMembershipManager
     private
 
     # As before: the name as NZFFA's readers gave it, forename and surname
-    # with runs of spaces squeezed, blank unless both are there; the
+    # with runs of spaces squeezed, or else what the site calls them; the
     # expiry of the reader's last subscription by id, whatever it was
     # (cancelled or unpaid included); and the member-only groups they're
     # in, in their order.
     def row(member, ids)
       r = member.reader
-      name = "#{r.forename} #{r.surname}".squeeze(" ") if present?(r.forename) && present?(r.surname)
+      name = present?(r.forename) && present?(r.surname) ? "#{r.forename} #{r.surname}".squeeze(" ") : r.name
       last = member.subscriptions.max_by(&:id)
       [*Reports.ids(r, organisation), name, r.email, last&.expires_on&.iso8601, (r.group_ids & ids).join(" ")]
     end
