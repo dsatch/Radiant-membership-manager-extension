@@ -41,3 +41,6 @@ Radiant::Config.define_singleton_method(:cache_path) { database_dir }
 # Radiant caches settings outside the database, so a test's rollback
 # doesn't undo them: each test starts from the database's settings.
 ActiveSupport::TestCase.setup { Radiant::Config.initialize_cache }
+
+# The tests register people at once, and from one address.
+RadiantReader::RegistrationLimits.enabled = false if defined?(RadiantReader::RegistrationLimits)
