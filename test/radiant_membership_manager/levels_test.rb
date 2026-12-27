@@ -134,7 +134,7 @@ class LevelsTest < Minitest::Test
         assert_equal "Farm Forestry Timbers", new["group-229"][0] if market
         # The old invoice left the admin levy off; the new one includes it.
         assert_equal expected, old["invoice"], "invoice lines #{kase}"
-        refute_empty new["admin"][1].to_s, "the admin levy goes to Xero now"
+        refute_empty new["admin"][1].to_s, "the admin levy goes to the accounts now"
       end
     end
   end
@@ -149,7 +149,7 @@ class LevelsTest < Minitest::Test
 
   def test_the_import_needs_the_admin_levy_account_codes
     error = assert_raises(Levels::Invalid) { Levels.new(stnz_levels(admin: {}), multiple_levels: true) }
-    assert_equal [["admin", "needs a Xero account code"]], error.errors
+    assert_equal [["admin", "needs an account code"]], error.errors
   end
 
   def test_the_import_keeps_the_keys_subscriptions_hold
@@ -204,7 +204,7 @@ class LevelsTest < Minitest::Test
     assert_includes errors, ["x", "needs a name"]
     assert_includes errors, ["y", "needs a price of 0 or more"]
     assert_includes errors, ["z", "needs a price of 0 or more"]
-    assert_includes errors, ["w", "needs a Xero account code"]
+    assert_includes errors, ["w", "needs an account code"]
     assert_includes errors, ["v", "can't be required; members choose one level"]
     assert_includes errors, ["u", "must be a level or an add-on"]
     assert_includes errors, ["dup", "is used by more than one level or add-on"]

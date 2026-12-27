@@ -1,13 +1,13 @@
 GIT
   remote: https://github.com/dsatch/radiant-ck_editor_filter-extension.git
-  revision: 2515ea8bec14767249ed60c1ad0db93afd8236eb
+  revision: bcc649fffd99c93db33143111112f62d29b99551
   branch: rails8
   specs:
     radiant_ck_editor_filter (1.0.0.pre)
 
 GIT
   remote: https://github.com/dsatch/radiant-page_reader_group_permissions-extension.git
-  revision: adfa70b2cc160ff5a8b9380576427ecf9fc8fadd
+  revision: b535f4848353ddbcb6c66ab55857ccf5ef5f6809
   branch: rails8
   specs:
     radiant_page_reader_group_permissions (2.0.0.pre)
@@ -15,7 +15,7 @@ GIT
 
 GIT
   remote: https://github.com/dsatch/radiant-reader-extension.git
-  revision: ae2e2b0cd285a80411ceead9c9059558d6dded8b
+  revision: e7e979a6717a8d28927849250d8858c7e3944da7
   branch: rails8
   specs:
     radiant_reader (4.0.0.alpha)
@@ -63,7 +63,6 @@ PATH
       csv
       radiant_reader (>= 4.0.0.alpha)
       spreadsheet (~> 1.3)
-      xero-ruby (~> 20.0)
 
 GEM
   remote: https://rubygems.org/
@@ -145,11 +144,9 @@ GEM
       uri (>= 0.13.1)
     acts_as_tree (2.9.1)
       activerecord (>= 3.0.0)
-    aes_key_wrap (1.1.0)
     base64 (0.3.0)
     bcrypt (3.1.22)
     bigdecimal (4.1.3)
-    bindata (3.0.1)
     builder (3.3.0)
     concurrent-ruby (1.3.8)
     connection_pool (3.0.3)
@@ -159,14 +156,8 @@ GEM
     drb (2.3.0)
     erb (6.1.0)
     erubi (1.13.1)
-    faraday (2.16.0)
-      faraday-net_http (>= 2.0, < 3.6)
       json
       logger
-    faraday-follow_redirects (0.5.0)
-      faraday (>= 1, < 3)
-    faraday-net_http (3.5.0)
-      net-http (~> 0.5)
     ffi (1.17.4)
     ffi (1.17.4-arm64-darwin)
     ffi (1.17.4-x86_64-linux-gnu)
@@ -192,13 +183,7 @@ GEM
       rdoc (>= 4.0.0)
       reline (>= 0.4.2)
     json (2.21.2)
-    json-jwt (1.17.2)
-      activesupport (>= 4.2)
-      aes_key_wrap
       base64
-      bindata
-      faraday (~> 2.0)
-      faraday-follow_redirects
     logger (1.7.0)
     loofah (2.25.3)
       crass (~> 1.0.2)
@@ -215,9 +200,6 @@ GEM
     mini_mime (1.1.5)
     mini_portile2 (2.8.9)
     minitest (5.27.0)
-    net-http (0.11.0)
-      net-protocol (>= 0.3.0)
-      uri (>= 0.11.1)
     net-imap (0.7.0)
       date
       net-protocol
@@ -340,10 +322,6 @@ GEM
       websocket-extensions (>= 0.2.0)
     websocket-extensions (0.3.0)
     will_paginate (4.0.1)
-    xero-ruby (20.0.0)
-      faraday (>= 2.0, < 3.0)
-      json (~> 2.1, >= 2.1.0)
-      json-jwt (~> 1.16, >= 1.16.3)
     zeitwerk (2.8.3)
 
 PLATFORMS
@@ -378,11 +356,9 @@ CHECKSUMS
   activestorage (8.1.4.1) sha256=0f4e2f114f3584723a80a2c089aacc6170e765a0b2c385c9782e26ed78f05c66
   activesupport (8.1.4.1) sha256=16ac4f341ca65c85a1fcdb8ac73f68891aae9e3c4a6f9c3a27daed8b00017ed7
   acts_as_tree (2.9.1) sha256=b869eb10a8de38616b64ffcf9e882d3d99c8e06909c4057078a76c3b89a9a2f3
-  aes_key_wrap (1.1.0) sha256=b935f4756b37375895db45669e79dfcdc0f7901e12d4e08974d5540c8e0776a5
   base64 (0.3.0) sha256=27337aeabad6ffae05c265c450490628ef3ebd4b67be58257393227588f5a97b
   bcrypt (3.1.22) sha256=1f0072e88c2d705d94aff7f2c5cb02eb3f1ec4b8368671e19112527489f29032
   bigdecimal (4.1.3) sha256=61ebe1e5e559bdc3cc6f2c0ee7f427321fc838f59611c294356eb04d6e21cf66
-  bindata (3.0.1) sha256=e97a826a12f6e7c5847e983e5826f277d61035317d352ec339b079537f2fa466
   builder (3.3.0) sha256=497918d2f9dca528fdca4b88d84e4ef4387256d984b8154e9d5d3fe5a9c8835f
   concurrent-ruby (1.3.8) sha256=b2f1be836e968ccc78ccfce277ea79c72a88633f22306782c16ff23fb415d1e1
   connection_pool (3.0.3) sha256=e0f8ee3ee0039396753e06e8a2dde0ef028e40f7df29e97f57da7577c489cb5e
@@ -392,9 +368,6 @@ CHECKSUMS
   drb (2.3.0) sha256=f9565086a6f73af41499c3ccc051dc5211a8e085816eaae61802105cb42e6118
   erb (6.1.0) sha256=23b3069b7da84f36519eb4a18f40bb8e79b98efa9afacdaaf19e39eff350037b
   erubi (1.13.1) sha256=a082103b0885dbc5ecf1172fede897f9ebdb745a4b97a5e8dc63953db1ee4ad9
-  faraday (2.16.0) sha256=61129eff2d33a61d95d659de0abc553f53a9b9cca876495498a8b1ed711666a6
-  faraday-follow_redirects (0.5.0) sha256=5cde93c894b30943a5d2b93c2fe9284216a6b756f7af406a1e55f211d97d10ad
-  faraday-net_http (3.5.0) sha256=2e7094c34e38754ee048cc3df47376f8657005d9375f8473bce1c3b526a22e36
   ffi (1.17.4) sha256=bcd1642e06f0d16fc9e09ac6d49c3a7298b9789bcb58127302f934e437d60acf
   ffi (1.17.4-arm64-darwin) sha256=19071aaf1419251b0a46852abf960e77330a3b334d13a4ab51d58b31a937001b
   ffi (1.17.4-x86_64-linux-gnu) sha256=9d3db14c2eae074b382fa9c083fe95aec6e0a1451da249eab096c34002bc752d
@@ -406,7 +379,6 @@ CHECKSUMS
   io-console (0.9.6) sha256=1df4aee1622ab6666cd0a5ae5ad9ccc77bddd32d6c3a325fa452011ef1e4b9c1
   irb (1.19.0) sha256=55ee56acbdd6c9fe06a2e6909f46a24e5c41f45f16906bab04e8049cf46f1d27
   json (2.21.2) sha256=1f1d3b7cf2b3ba1a69beca0bb6db13d5438b80bff3cd54cdaaa620b9b07c1c6a
-  json-jwt (1.17.2) sha256=97e37c1c3e22e9e1d74a1c0d77319c5cdc8a636226e5dbb1664b0b34eddcf1c9
   logger (1.7.0) sha256=196edec7cc44b66cfb40f9755ce11b392f21f7967696af15d274dde7edff0203
   loofah (2.25.3) sha256=545f14eef0cc2a7de80df560530d593232b7c07e515c5c4e37532d9cb5b0185c
   mail (2.9.1) sha256=06574eca475253d6c18145dd70af80d0eb970182d55053497c5f4d797ea160e8
@@ -415,7 +387,6 @@ CHECKSUMS
   mini_mime (1.1.5) sha256=8681b7e2e4215f2a159f9400b5816d85e9d8c6c6b491e96a12797e798f8bccef
   mini_portile2 (2.8.9) sha256=0cd7c7f824e010c072e33f68bc02d85a00aeb6fce05bb4819c03dfd3c140c289
   minitest (5.27.0) sha256=2d3b17f8a36fe7801c1adcffdbc38233b938eb0b4966e97a6739055a45fa77d5
-  net-http (0.11.0) sha256=852c8f8f52c1d97923d49b773355d84fb2b8fb5122f0598181c1e5efec00ccbf
   net-imap (0.7.0) sha256=9ae3951a7a293678b7270496024354c8aae77e1040a2bc78f7245439fe35c5f7
   net-pop (0.1.2) sha256=848b4e982013c15b2f0382792268763b748cce91c9e91e36b0f27ed26420dff3
   net-protocol (0.4.0) sha256=f9f90c8c6f64794a45160bf422177a336db12809de3beeeaa26b88fcd2e8c853
@@ -475,7 +446,6 @@ CHECKSUMS
   websocket-driver (0.9.2) sha256=e209b7fc987347ece48aec8ef724f6281ae8d3c540bf018f2cfb84923339f576
   websocket-extensions (0.3.0) sha256=1492aabd79218294b564e67e9ee6a90abdac1a2981d35a49848bbc39754f0752
   will_paginate (4.0.1) sha256=107b226ebe1d393d274575956a7c472e1eefdd97d8828e01b72d425d15a875b9
-  xero-ruby (20.0.0) sha256=a70b3deff71e4d3f440d726a67ca6ed9cc31aa9d5a6d9d6c1888bb018a2616c1
   zeitwerk (2.8.3) sha256=2c85125a8467ce069e20123d1e709a08955c9d29c118c25b46b7b7fafdbb92e5
 
 BUNDLED WITH

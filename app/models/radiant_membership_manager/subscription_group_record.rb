@@ -1,5 +1,5 @@
 module RadiantMembershipManager
-  # A subscription group's levy and Xero accounts: one row for each reader
+  # A subscription group's levy and account codes: one row for each reader
   # group below the members group that a subscription can include. The old
   # code kept these on the groups table (annual_levy and a comma-separated
   # account_codes); they have their own table now (Dean, 21 Dec 2026). The

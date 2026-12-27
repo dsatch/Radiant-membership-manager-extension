@@ -128,7 +128,7 @@ module RadiantMembershipManager
 
     def order(form, draft, replaces:)
       M::Order.new(subscription_id: nil, order_id: nil, form:, lines: draft.lines, amount: draft.total,
-                   update_xero: false, replaces:)
+                   update_accounts: false, replaces:)
     end
 
     # Cancelling an unpaid subscription; a paid one can only be upgraded.

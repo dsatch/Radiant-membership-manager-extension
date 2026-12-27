@@ -5,7 +5,7 @@ Gem::Specification.new do |spec|
   spec.version     = RadiantMembershipManager::VERSION
   spec.authors     = [ "Dean Satchell", "Robert Guthrie", "Craig Ambrose", "Benny Degezelle" ]
   spec.homepage    = "https://github.com/dsatch/Radiant-membership-manager-extension"
-  spec.summary     = "Membership subscriptions, orders and Xero invoicing for Radiant CMS."
+  spec.summary     = "Membership subscriptions, orders and payments for Radiant CMS."
   spec.description = "Descended from the NZFFA and Specialty Timbers NZ membership extension, " \
                      "rewritten so any organisation can use it: levels, add-ons and prices are " \
                      "configured, not written into the code."
@@ -24,7 +24,6 @@ Gem::Specification.new do |spec|
   spec.add_dependency "activesupport", ">= 8.0", "< 9"
   spec.add_dependency "bigdecimal"
   spec.add_dependency "csv"
-  spec.add_dependency "xero-ruby", "~> 20.0"
   # The branch admin pages' Excel downloads, as before.
   spec.add_dependency "spreadsheet", "~> 1.3"
   # The engine, inside Radiant: readers and groups come from the reader gem.

@@ -1,5 +1,5 @@
 module RadiantMembershipManager
-  # A group a subscription can include, with its yearly levy and Xero
+  # A group a subscription can include, with its yearly levy and
   # accounts: for the levy, and for the admin levy of members whose main
   # group it is. NZFFA's branches, action groups and marketplace group are
   # all such groups.
@@ -32,7 +32,7 @@ module RadiantMembershipManager
   # those whose main group's levy alone is waived, and the admin levy goes
   # to its admin accounts. Without main groups, no group's levy is free
   # except for those whose group levies are all waived. Invoice lines are
-  # named from the tree, and tracked in one Xero category by group name.
+  # named from the tree, and tracked in one category in the accounts by group name.
   class SubscriptionGroups
     include Enumerable
 
@@ -53,7 +53,7 @@ module RadiantMembershipManager
           nil
         end
         problems << [r.group_id, "needs a levy of 0 or more"] if price.nil? || price.negative?
-        problems << [r.group_id, "needs a Xero account code for its levy"] if r.current_account_code.to_s.strip.empty?
+        problems << [r.group_id, "needs an account code for its levy"] if r.current_account_code.to_s.strip.empty?
       end
       problems
     end

@@ -31,7 +31,7 @@ module RadiantMembershipManager
     SETTINGS = (FIELDS["organisation"] + FIELDS["contact"] + %w[rules_path]).to_h { [_1, "membership.#{_1}"] }.freeze
 
     CHARGES = %w[free website invoice].freeze
-    # Without Xero a level's account code goes nowhere, but it must have one.
+    # Without an accounting system a level's account code goes nowhere, but it must have one.
     NO_CODE = "-".freeze
 
     def initialize = @saved = SetupAnswers.current
@@ -117,7 +117,7 @@ module RadiantMembershipManager
     def paid? = !self["charge"].blank? && self["charge"] != "free"
     def several? = self["kinds"] == "several"
     def extra? = paid? && self["extra"] == "yes"
-    def asks_codes? = XeroApi.configured?
+    def asks_codes? = Accounting.current.ready?
 
     # The levels the site has on offer already.
     def offered = @offered ||= LevelRecord.ordered.where(kind: "level", active: true).to_a

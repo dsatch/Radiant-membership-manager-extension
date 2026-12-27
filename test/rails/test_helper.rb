@@ -30,9 +30,6 @@ schema_migrations = ActiveRecord::SchemaMigration.new(ActiveRecord::Base.connect
   migrations.migrate
 end
 
-# The Xero tokens are encrypted; the tests' keys.
-ActiveRecord::Encryption.configure(primary_key: "test" * 8, deterministic_key: "test" * 8, key_derivation_salt: "test" * 8)
-
 require "rails/test_help"
 
 # Radiant keeps its settings in the cache, and a file in its own tmp folder

@@ -135,16 +135,16 @@ module RadiantMembershipManager
       end
     end
 
-    test "orders list newest first, and the Xero scopes" do
+    test "orders list newest first, and which are in the accounts" do
       sub = Subscription.create!(reader: reader)
       first = Order.create!(subscription: sub, order_lines: [OrderLine.new(amount: 5)], created_at: 2.days.ago)
       second = Order.create!(subscription: Subscription.create!(reader: reader), order_lines: [OrderLine.new(amount: 5)],
-                             xero_id: "abc")
+                             accounts_id: "abc")
       assert_equal [second, first], Order.where(id: [first, second]).to_a
-      assert_equal [first], Order.where(id: [first, second]).not_synced_to_xero.to_a
-      assert_equal [second], Order.where(id: [first, second]).synced_to_xero.to_a
-      second.update!(needs_xero_update: true)
-      assert_equal [second, first], Order.where(id: [first, second]).not_synced_to_xero.to_a
+      assert_equal [first], Order.where(id: [first, second]).not_in_accounts.to_a
+      assert_equal [second], Order.where(id: [first, second]).in_accounts.to_a
+      second.update!(needs_accounts_update: true)
+      assert_equal [second, first], Order.where(id: [first, second]).not_in_accounts.to_a
     end
 
     test "a product line's quantity, from its particular" do
@@ -216,15 +216,6 @@ module RadiantMembershipManager
       assert_equal "nz", tier.to_rule.key
       product = ProductRecord.create!(name: "Book", price: "19.95", xero_account: "4-3580")
       assert_equal BigDecimal("19.95"), product.to_rule.price
-    end
-
-    test "the Xero tokens are stored encrypted" do
-      XeroConnection.create!(tenant_id: "t", access_token: "secret-access", refresh_token: "secret-refresh",
-                             expires_at: 1.hour.from_now.to_i)
-      raw = ActiveRecord::Base.connection.select_one("SELECT access_token, refresh_token FROM xero_connections")
-      refute_includes raw.values.join, "secret"
-      assert_equal "secret-access", XeroConnection.current.access_token
-      assert XeroConnection.current.active?
     end
   end
 end

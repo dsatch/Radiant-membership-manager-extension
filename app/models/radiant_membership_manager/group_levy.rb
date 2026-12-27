@@ -1,5 +1,5 @@
 module RadiantMembershipManager
-  # A reader group's levy and Xero accounts, as its edit page shows and
+  # A reader group's levy and account codes, as its edit page shows and
   # saves them: from the old group form's levy and "Xero account codes"
   # fields, now a SubscriptionGroupRecord (Dean, 21 December 2026). Any
   # group a subscription can include has them (the old form showed them

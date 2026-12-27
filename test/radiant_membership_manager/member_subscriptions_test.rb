@@ -257,7 +257,7 @@ class MemberSubscriptionsTest < Minitest::Test
   def subs(set)
     SETS.fetch(set).map do |id, b, e, c, paid, xero|
       M::Subscription.new(id:, begins_on: Date.parse(b), expires_on: Date.parse(e), cancelled_on: c && Date.parse(c),
-                          paid_on: paid && Date.parse(paid), order_id: id * 10, xero_id: xero, choices: { choice: "c#{id}", contribution: 5 })
+                          paid_on: paid && Date.parse(paid), order_id: id * 10, accounts_id: xero, choices: { choice: "c#{id}", contribution: 5 })
     end
   end
 
@@ -336,7 +336,7 @@ class MemberSubscriptionsTest < Minitest::Test
     return unless o.order
 
     assert_equal old["log"].include?("updated #{o.order.subscription_id}"), !o.order.subscription_id.nil?, label
-    assert_equal old["log"].include?("xero updated"), o.order.update_xero, label
+    assert_equal old["log"].include?("xero updated"), o.order.update_accounts, label
     assert_equal old["lines"].include?("Credit Card Surcharge"), o.order.lines.any? { _1.kind == :surcharge }, label
     same((action == "upgrade" ? subs(set).find { _1.active_on?(TODAY) }&.id : nil), o.order.replaces, label)
   end

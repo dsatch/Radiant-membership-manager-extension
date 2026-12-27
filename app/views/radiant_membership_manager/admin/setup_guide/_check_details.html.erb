@@ -9,7 +9,7 @@
 <% jobs += details.jobs_ended.map { |kind, group| gt("check.job_ended", what: gt("check.jobs.#{kind}"), name: group.name) } %>
 <% part["newsletter", jobs] %>
 <% part["emails", details.new_emails.map { "#{t("radiant_membership_manager.admin.setup.emails.names.#{_1.function}").upcase_first}: #{_1.subject}" }] %>
-<% RadiantMembershipManager::SetupGuideDetails::KEYS.each do |question, keys| %>
+<% RadiantMembershipManager::SetupGuideDetails.keys.each do |question, keys| %>
   <% part[question, keys.select { settings.key?(_1) && settings[_1] != RadiantMembershipManager::SetupGuide::NO_CODE }.map { |key| "#{t("config.#{key}")}: #{guide_change(key, settings[key])}" }] %>
   <% if question == "magazine" %>
     <% priced = ->(row) { [row["name"], (guide_money(@guide.price(row["price"])) if details.tiers_priced?)].compact.join(", ") } %>

@@ -20,7 +20,7 @@
       </ul>
     </div>
   <% end %>
-  <% RadiantMembershipManager::Settings::SECTIONS.each do |section, keys| %>
+  <% RadiantMembershipManager::Settings.sections.each do |section, keys| %>
     <h4><%= membership_section_heading(section) %></h4>
     <% keys.each do |key| %>
       <p class="ruled"><%= show_membership_config key %></p>
@@ -28,6 +28,12 @@
         <% payment_provider_settings.each do |own| %>
           <p class="ruled"><%= show_config own %></p>
         <% end %>
+      <% end %>
+    <% end %>
+    <% if section == :accounts %>
+      <% accounting = RadiantMembershipManager::Accounting.current %>
+      <% accounting.settings.each do |own| %>
+        <p class="ruled"><%= show_own_config own, multiline: accounting.multiline_settings.include?(own) %></p>
       <% end %>
     <% end %>
     <% if section == :prices %>

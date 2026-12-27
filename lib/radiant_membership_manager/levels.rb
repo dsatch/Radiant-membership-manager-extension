@@ -2,7 +2,7 @@ module RadiantMembershipManager
   # A membership level or add-on as admins will manage it: one record each,
   # replacing the levies written into settings and code (NZFFA's forest
   # sizes, Specialty Timbers' business sizes, the admin levy). Each has
-  # its own price and Xero account codes.
+  # its own price and account codes.
   #
   # The description says who the level is for, such as "Forest of 11 to
   # 40 hectares" or "Business with 6 to 20 staff", on the membership form.
@@ -58,7 +58,7 @@ module RadiantMembershipManager
           nil
         end
         problems << [level.key, "needs a price of 0 or more"] if price.nil? || price.negative?
-        problems << [level.key, "needs a Xero account code"] if level.current_account_code.to_s.strip.empty?
+        problems << [level.key, "needs an account code"] if level.current_account_code.to_s.strip.empty?
         problems << [level.key, "can't be required; members choose one level"] if level.level? && level.required
       end
       offered = levels.count { |level| level.level? && level.active }

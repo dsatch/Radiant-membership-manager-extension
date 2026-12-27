@@ -4,10 +4,10 @@ module RadiantMembershipManager
   # What paying for an order means, for the engine's Order model and its
   # online and admin order pages. Ported unchanged from NZFFA's Order model
   # and its OrdersController and Admin::OrdersController (bf0b6f3), apart
-  # from the fixes noted. Pricing, upgrades and the Xero invoice are
-  # ported elsewhere (PriceCalculator, Upgrade, Xero::InvoiceBuilder).
+  # from the fixes noted. Pricing and upgrades are
+  # ported elsewhere (PriceCalculator, Upgrade).
   module OrderPayment
-    METHODS = Xero::PaymentMethods::METHODS
+    METHODS = ["Direct Debit", "Direct Credit", "Credit Card", "Cheque", "Cash", "Online", "NoCharge"].freeze
     NO_CHARGE = "NoCharge"
     ONLINE = "Online"
 

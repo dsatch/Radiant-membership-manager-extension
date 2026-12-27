@@ -14,11 +14,14 @@ module RadiantMembershipManager
       @book = ProductRecord.create!(name: "Eucalypt book", price: 49.95, xero_account: "4-3020")
     end
 
+    # "Xero account" is now "Account code", whatever the accounting system.
+    def old_wording(page) = [page.first, page.last.gsub("Xero account", "Account code")]
+
     test "the pages match the old ones" do
       { "list" => "/admin/products", "new" => "/admin/products/new", "edit" => "/admin/products/#{@book.id}/edit" }.each do |name, path|
         new, old = both_ways { admin_sign_in; get path }
         assert_equal 200, new.first, name
-        assert_same_page new, old
+        assert_same_page new, old_wording(old)
       end
     end
 
@@ -27,14 +30,14 @@ module RadiantMembershipManager
       @guide = @book = nil
       new, old = both_ways { admin_sign_in; get "/admin/products" }
       assert_includes new.last, "No products"
-      assert_same_page new, old
+      assert_same_page new, old_wording(old)
     end
 
     test "a product without a name is refused, the field marked, as the old form would mark it" do
       new, old = both_ways { admin_sign_in; post "/admin/products", params: { product: { name: "", price: "5" } } }
       assert_equal 422, new.first
       assert_includes new.last, "error-with-field"
-      assert_same_page new, old
+      assert_same_page new, old_wording(old)
     end
 
     test "the list shows each product, in the order added, with its price and account" do

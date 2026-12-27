@@ -98,7 +98,7 @@ class MagazineTest < Minitest::Test
     errors = Magazine.errors(name: " ", tiers: [MagazineTier.new(key: "NZ", name: "")], member_pricing: :flat)
     assert_includes errors, ["magazine", "needs a name"]
     assert_includes errors, ["magazine", "needs the members' price"]
-    assert_includes errors, ["magazine", "needs a Xero account code for the members' price"]
+    assert_includes errors, ["magazine", "needs an account code for the members' price"]
     assert_includes errors, ["NZ", "must be lower-case letters, digits, - and _"]
     assert_includes errors, ["NZ", "needs a name"]
     assert_includes Magazine.errors(name: "M", tiers:, member_pricing: :sometimes), ["magazine", "members' pricing must be one of flat, tier, optional"]
@@ -112,7 +112,7 @@ class MagazineTest < Minitest::Test
     assert_empty Magazine.errors(tiers: unpriced, **flat)
     errors = Magazine.errors(tiers: unpriced, without_membership: true, **flat)
     assert_includes errors, ["australia", "needs a price per copy of 0 or more"]
-    assert_includes errors, ["australia", "needs a Xero account code"]
+    assert_includes errors, ["australia", "needs an account code"]
     refute_empty Magazine.errors(name: "M", tiers: unpriced, member_pricing: :optional)
   end
 end

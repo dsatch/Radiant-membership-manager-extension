@@ -10,15 +10,15 @@ module RadiantMembershipManager
   # The rules are the plain Ruby in lib/radiant_membership_manager; the
   # engine stores and finds what they work on. So far it has the tables,
   # models, settings, and the membership, subscription and online payment
-  # pages, the admin pages, the Xero sync and the group admin pages.
+  # pages, the admin pages and the group admin pages.
   class Engine < Rails::Engine
     include Radiant::Extension
     isolate_namespace RadiantMembershipManager
 
     extension_name "Membership manager"
     description    "Member subscriptions, levels and levies, orders and " \
-                   "online payment, group administration, reports and " \
-                   "Xero invoicing."
+                   "online payment, group administration and " \
+                   "reports."
     version        RadiantMembershipManager::VERSION
     url            "https://github.com/dsatch/Radiant-membership-manager-extension"
 
@@ -54,6 +54,8 @@ module RadiantMembershipManager
     # - The access denied page links to the subscriptions page.
     # - Online payments go through the payment provider extension the
     #   membership.payment_provider setting names (OnlinePayments).
+    # - Orders go to the accounting system whose extension is installed,
+    #   if one is (Accounting).
 
     # The guided setup's script.
     initializer "radiant_membership_manager.assets" do |app|
@@ -88,7 +90,6 @@ module RadiantMembershipManager
       tab.add_item "Products", "/admin/products"
       tab.add_item "Reports", "/admin/reports"
       tab.add_item "Print Subscriptions", "/admin/subscriptions/batches_to_print"
-      tab.add_item "Xero", "/admin/readers/xero"
     end
 
     # For the group admin pages' Excel downloads.

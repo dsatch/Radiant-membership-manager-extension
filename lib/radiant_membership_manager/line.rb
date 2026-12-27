@@ -28,7 +28,7 @@ module RadiantMembershipManager
       kind == other.kind && key == other.key && amount == -other.amount
     end
 
-    # Which Xero account this line goes to.
+    # Which account this line goes to.
     def account_code(advance:)
       codes = account_codes
       advance ? (codes[:advance] || codes[:current]) : codes[:current]

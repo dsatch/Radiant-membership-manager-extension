@@ -5,10 +5,11 @@ require "active_support"
 require "i18n"
 require "active_support/core_ext/date"
 require "active_support/core_ext/object/blank"
+require "active_support/core_ext/string/conversions"
 
 require "radiant_membership_manager/version"
 
-# Membership rules and Xero invoicing, kept free of Radiant and of any one
+# Membership rules, kept free of Radiant and of any one
 # organisation, and the Rails engine that connects them to members, settings
 # and the database inside Radiant. The old extension stays in legacy/ until
 # the port is done, as the source the tests compare against.
@@ -56,9 +57,7 @@ require "radiant_membership_manager/group_admin"
 require "radiant_membership_manager/legacy/stnz_levels"
 require "radiant_membership_manager/organisation"
 require "radiant_membership_manager/financial_year"
-require "radiant_membership_manager/xero/invoice_builder"
-require "radiant_membership_manager/xero/payment_methods"
-require "radiant_membership_manager/xero/sync"
+require "radiant_membership_manager/accounting"
 require "radiant_membership_manager/order_payment"
 require "radiant_membership_manager/admin_orders"
 require "radiant_membership_manager/admin_reports"

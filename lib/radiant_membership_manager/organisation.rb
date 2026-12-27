@@ -1,4 +1,3 @@
-require "radiant_membership_manager/xero/payment_methods"
 require "uri"
 
 module RadiantMembershipManager
@@ -7,7 +6,7 @@ module RadiantMembershipManager
   # organisation is written into the code: names, addresses, emails, tax
   # details, the logo and member-facing text all come from here.
   #
-  # Secrets (the payment gateway key, Xero credentials) don't belong here:
+  # Secrets (a payment gateway's key, an accounting system's) don't belong here:
   # every admin can see the Settings screen. They go in Rails' encrypted
   # credentials.
   class Organisation
@@ -118,7 +117,7 @@ module RadiantMembershipManager
                   "every card payment, debit or credit. Many countries ban or cap card surcharges (the UK and EU, " \
                   "Australia, parts of the US and Canada), and where they're allowed they must usually be no more " \
                   "than what card payments cost you: check the law where you are and your card fees before setting one"),
-      Setting.new("membership.surcharge_account_code", :text, nil, false, "The Xero account for card surcharges, needed when there is one"),
+      Setting.new("membership.surcharge_account_code", :text, nil, false, "The account code for card surcharges, needed when there is one"),
       Setting.new("membership.after_signup_path", :path, nil, false,
                   "The page new readers go to once they've registered, such as /join/registered. Blank: their account page"),
       Setting.new("membership.marketplace_listing_path", :path, nil, false,
@@ -135,12 +134,6 @@ module RadiantMembershipManager
                   "Groups can have friends: people who are registered but haven't joined, in a friends group below the group " \
                   "itself. Add one from a group's page. Its group admins can then register friends, message them and remove " \
                   "them. Friends who join the group stop being friends"),
-      Setting.new("membership.xero.invoices_since", :date, nil, false,
-                  "The first day whose orders are sent to Xero as invoices, such as 2020-01-01. Blank: every order"),
-      Setting.new("membership.xero.payment_methods", :payment_methods, nil, false,
-                  "How a payment recorded in Xero was made, by the bank account it went into: one Xero account code " \
-                  "and payment method per line, such as 1-1000 = Direct Debit. Payments into other accounts count as " \
-                  "Credit Card. Methods: #{Xero::PaymentMethods::METHODS.join(', ')}"),
       Setting.new("membership.financial_year_end", :month_day, "12-31", true, "The last day of the financial year, as month-day, such as 03-31"),
       Setting.new("membership.features.levels?", :boolean, "false", true, "Membership levels, such as small, medium and large. Off: there's one level"),
       Setting.new("membership.features.main_group?", :boolean, "false", true,
@@ -148,22 +141,22 @@ module RadiantMembershipManager
                   "its levy is free for life members, and the admin levy goes to its accounts"),
       Setting.new("membership.main_group_label", :text, "main group", true, "What a member's main group is called, such as main branch or main team"),
       Setting.new("membership.subscription_groups.tracking_category", :text, "Subscription group", true,
-                  "The Xero tracking category for subscription group levies and the admin levy, named by group"),
+                  "The tracking category in your accounts for subscription group levies and the admin levy, named by group"),
       Setting.new("membership.features.magazine?", :boolean, "false", true, "Magazine subscriptions and deliveries"),
       Setting.new("membership.magazine.name", :text, "Magazine", true, "The magazine's name, as members see it"),
       Setting.new("membership.magazine.member_pricing", :choice, "flat", true,
                   "How members pay for the magazine: flat (one copy at the members' price, wherever they live), " \
                   "tier (they choose a delivery tier and number of copies), or optional (as tier, but only if they want it)"),
       Setting.new("membership.magazine.member_price", :amount, nil, false, "The members' yearly price for one copy, when members pay a flat price"),
-      Setting.new("membership.magazine.member_account_code", :text, nil, false, "The Xero account for the members' flat price"),
-      Setting.new("membership.magazine.member_advance_account_code", :text, nil, false, "The Xero account for the members' flat price paid in advance. Blank uses the one above"),
+      Setting.new("membership.magazine.member_account_code", :text, nil, false, "The account code for the members' flat price"),
+      Setting.new("membership.magazine.member_advance_account_code", :text, nil, false, "The account code for the members' flat price paid in advance. Blank uses the one above"),
       Setting.new("membership.magazine.free_for_life_members?", :boolean, "true", true, "Whether life members get the magazine free"),
       Setting.new("membership.magazine.without_membership?", :boolean, "false", true,
                   "Whether people can subscribe to the magazine alone, without a membership level or the admin levy"),
 
       Setting.new("membership.features.donations?", :boolean, "false", true, "Donations at checkout, with tax receipts"),
       Setting.new("membership.donations.fund_name", :text, nil, false, "The fund contributions go to, such as Research Fund"),
-      Setting.new("membership.donations.account_code", :text, nil, false, "The Xero account for contributions"),
+      Setting.new("membership.donations.account_code", :text, nil, false, "The account code for contributions"),
       Setting.new("membership.donations.signatory", :multiline, nil, false, "The lines under the signature on donation receipts: a name, a title, the organisation"),
       Setting.new("membership.donations.signature_url", :url, nil, false, "An image of the signature for donation receipts")
     ].freeze
@@ -256,12 +249,6 @@ module RadiantMembershipManager
       when :group_lists
         "must be one list and group id per line, such as branches = 202" unless
           value.lines.map(&:strip).reject(&:empty?).all? { |line| line.match?(/\A[a-z][a-z0-9_]*\s*=\s*\d+\z/) }
-      when :payment_methods
-        "must be one Xero account code and payment method per line, such as 1-1000 = Direct Debit, the method one of " \
-        "#{Xero::PaymentMethods::METHODS.join(', ')}" unless value.lines.map(&:strip).reject(&:empty?).all? do |line|
-          code, method = line.split("=", 2).map(&:strip)
-          !code.to_s.empty? && Xero::PaymentMethods::METHODS.include?(method)
-        end
       when :payment_provider then "must be a payment provider's key, such as windcave" unless value.match?(/\A[a-z0-9_]+\z/)
       when :direct_credit_note
         names = value.scan(/%\{([^}]*)\}/).flatten
@@ -345,19 +332,6 @@ module RadiantMembershipManager
     def after_signup_path = self[:after_signup_path]
     def help_path = self[:help_path]
     def subscription_form_path = self[:subscription_form_path]
-
-    # The first day whose orders are sent to Xero, or nil for every order.
-    def xero_invoices_since = self[:"xero.invoices_since"]&.then { Date.iso8601(_1) }
-
-    # How payments recorded in Xero were made, by the account they went
-    # into. The old code had one organisation's accounts written in; every
-    # other account counted as Credit Card, as it still does.
-    def xero_payment_methods
-      by_account_code = self[:"xero.payment_methods"].to_s.lines.map(&:strip).reject(&:empty?).to_h do |line|
-        line.split("=", 2).map(&:strip)
-      end
-      Xero::PaymentMethods.new(by_account_code:)
-    end
 
     # "Name <address>", for an email's From line.
     def sender = "#{short_name} <#{sender_email}>"

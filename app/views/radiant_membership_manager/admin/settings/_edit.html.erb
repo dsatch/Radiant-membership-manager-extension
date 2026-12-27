@@ -13,15 +13,21 @@
         </ul>
       </div>
     <% end %>
-    <% RadiantMembershipManager::Settings::SECTIONS.each do |section, keys| %>
+    <% RadiantMembershipManager::Settings.sections.each do |section, keys| %>
       <fieldset id="membership_<%= section %>">
         <h3><%= membership_section_heading(section) %></h3>
         <% keys.each do |key| %>
           <p><%= edit_membership_config key %></p>
           <% if key == "membership.payment_provider" %>
             <% payment_provider_settings.each do |own| %>
-              <p><%= edit_provider_config own %></p>
+              <p><%= edit_own_config own %></p>
             <% end %>
+          <% end %>
+        <% end %>
+        <% if section == :accounts %>
+          <% accounting = RadiantMembershipManager::Accounting.current %>
+          <% accounting.settings.each do |own| %>
+            <p><%= edit_own_config own, multiline: accounting.multiline_settings.include?(own) %></p>
           <% end %>
         <% end %>
         <% if section == :prices %>

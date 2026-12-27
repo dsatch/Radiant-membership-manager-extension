@@ -26,7 +26,7 @@ module RadiantMembershipManager
   #   are given on the group admin pages.
   #
   # Not ported here: has_many :adverts (the marketplace gem's), the Xero
-  # contact (XeroInvoicing#contact_id_for), the old identifiers list (the
+  # contact (the radiant-xero gem's), the old identifiers list (the
   # members report's) and with_membership (Subscription.active).
   module ReaderMembership
     extend ActiveSupport::Concern
@@ -69,7 +69,7 @@ module RadiantMembershipManager
     def has_subscription_for_next_year?(on = Date.current) = !subscription_for_next_year(on).nil?
 
     # The unpaid subscription a member abandoned at the payment page, to
-    # use again rather than start another (and another Xero invoice).
+    # use again rather than start another (and another invoice in the accounts).
     def threatening_duplicate_subscription
       subscription = Subscription.most_recent_subscription_for(self)
       subscription unless subscription.nil? || subscription.paid?

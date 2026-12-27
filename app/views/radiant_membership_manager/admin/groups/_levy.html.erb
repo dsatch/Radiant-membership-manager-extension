@@ -1,4 +1,4 @@
-<%# The group's levy and Xero accounts, for a group a subscription can
+<%# The group's levy and account codes, for a group a subscription can
     include (GroupLevy). %>
 <% levy = @group_levy || RadiantMembershipManager::GroupLevy.new(@group) %>
 <% if levy.offered? %>

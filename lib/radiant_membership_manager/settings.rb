@@ -78,17 +78,21 @@ module RadiantMembershipManager
                     membership.donations.signature_url membership.charity_statement],
       payments_and_printing: %w[membership.payment_provider membership.surcharge_percent membership.surcharge_account_code
                                 membership.bank_account membership.direct_credit_note membership.print_notes],
-      xero: %w[membership.xero.invoices_since membership.xero.payment_methods membership.subscription_groups.tracking_category],
+      accounts: %w[membership.subscription_groups.tracking_category],
       reports: %w[membership.reports.group_columns membership.reports.newsletter_group_id
                   membership.reports.newsletter_target_group_ids]
     }.freeze
+
+    # The sections shown: the accounts' only with an accounting extension,
+    # whose own settings it has too (Accounting).
+    def sections = Accounting.installed? ? SECTIONS : SECTIONS.except(:accounts)
 
     # Shown by the marketplace extension with its own settings, since
     # there's nothing to link to without it (Dean, 26 December 2026).
     MARKETPLACE_KEYS = %w[membership.marketplace_listing_path].freeze
 
     # Settings edited in a box of several lines, one item per line.
-    MULTILINE = %i[multiline special_cases code_notes group_columns group_roles group_lists payment_methods].freeze
+    MULTILINE = %i[multiline special_cases code_notes group_columns group_roles group_lists].freeze
 
     # Other gems' settings the organisation reads by name, without
     # depending on those gems (Organisation#marketplace_group_ids).

@@ -6,7 +6,7 @@ class RenewalRemindersTest < Minitest::Test
 
   def sub(id, year, paid: Date.new(year, 1, 5), cancelled: nil)
     Sub.new(id:, begins_on: Date.new(year, 1, 1), expires_on: Date.new(year, 12, 31), cancelled_on: cancelled, paid_on: paid,
-            order_id: id, xero_id: nil, choices: {})
+            order_id: id, accounts_id: nil, choices: {})
   end
 
   def reader(id, *subs, email: "r#{id}@example.nz", opted_out: false)

@@ -1,6 +1,7 @@
 require "rails/test_helper"
 require_relative "../support/admin_pages"
 require_relative "../support/guide_answers"
+require_relative "../support/ledger"
 
 module RadiantMembershipManager
   # The guided setup (Readers → Setup): a question at a time, and nothing
@@ -333,12 +334,11 @@ module RadiantMembershipManager
       assert_equal 1, SetupAnswers.count
     end
 
-    test "account codes are asked for only when Xero is connected" do
+    test "account codes are asked for only with an accounting system that can be used" do
       begin_with kinds: "one"
       get "#{PATH}/levels"
       assert_select "[data-field=code]", 0
-      original = XeroApi.method(:configured?)
-      XeroApi.define_singleton_method(:configured?) { true }
+      Accounting.use(Ledger.new)
       get "#{PATH}/levels"
       assert_select "[data-setup-guide-target=rows] [data-field=code]", 1
       answer "levels", rows: { "0" => row("Member", "10") }
@@ -355,7 +355,7 @@ module RadiantMembershipManager
       assert_select "#guide_check_approval li", "New members need approval: on (now: off)"
       assert_select "#guide_check_charge li", "People pay, and you send them an invoice"
     ensure
-      XeroApi.define_singleton_method(:configured?, original) if original
+      Accounting.reset!
     end
 
     test "the rules page is chosen from the site's published pages" do

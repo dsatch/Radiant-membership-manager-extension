@@ -61,7 +61,7 @@ en:
         "group_levies_waived_codes": "Group levies waived codes"
         "complimentary_magazine_codes": "Complimentary magazine codes"
       subscription_groups:
-        "tracking_category": "Xero tracking category"
+        "tracking_category": "Tracking category"
       reports:
         "group_columns": "Report group columns"
         "newsletter_group_id": "Report newsletter group"
@@ -79,14 +79,7 @@ en:
         "account_code": "Fund account"
         "signatory": "Receipt signatory"
         "signature_url": "Signature image address"
-      xero:
-        "invoices_since": "Xero invoices since"
-        "payment_methods": "Xero payment methods"
   radiant_membership_manager:
-    # Each invoice's reference in Xero, as before (not the member ID
-    # label, so references stay the same).
-    xero:
-      invoice_reference: "Member ID %{id}"
     admin:
       applications:
         heading: "Membership applications"
@@ -176,7 +169,7 @@ en:
           not_offered: "That group can't have a friends group. It may have one already, or have other groups below it."
         heading: "Levy"
         annual_levy: "Levy a year"
-        current_account_code: "Xero account"
+        current_account_code: "Account code"
         advance_account_code: "Advance account"
         admin_current_account_code: "Admin levy account"
         admin_advance_account_code: "Admin levy advance account"
@@ -222,59 +215,8 @@ en:
         membership_id_column: "%{organisation} ID"
         membership_id_group_column: "%{organisation}_id"
         id: "ID"
-        xero_id: "Xero Contact ID"
-        fetch_from_xero: "Fetch from Xero.."
         subscriptions: "Subscriptions"
         orders: "Orders"
-      xero:
-        heading: "Xero"
-        connection: "Connection status"
-        active: "There is an active connection with the Xero API. \"All systems are go!\""
-        timed_out: "The access token has timed out and could not be restored from the refresh token."
-        please_html: "Please %{link} to re-establish the connection to the Xero API."
-        reauthorise: "re-authorize the MMS"
-        not_configured: "The Xero app's client id and secret aren't in the site's credentials (xero: client_id, client_secret). The Xero app's redirect URI must be %{callback}."
-        no_state: "the sign-in didn't come from this page"
-        sign_in_failed: "Signing in to Xero failed: %{reason}"
-        connected: "Connected to Xero."
-        orders_heading: "Order synchronisation"
-        orders_summary: "Orders not yet synced to Xero"
-        orders:
-          id: "id"
-          reader: "reader"
-          amount: "amount"
-          created_on: "created on"
-          none: "There are currently no orders that are not synced to Xero"
-        send_orders: "Sync orders to Xero"
-        syncs_heading: "Payment synchronisation"
-        syncs_summary: "Xero synchronisations"
-        syncs:
-          id: "ID"
-          started: "Started"
-          completed: "Completed"
-          marked: "Number of orders marked as paid"
-          none: "No syncs yet..."
-        sync_payments: "New synchronisation"
-        synced:
-          one: "Payment synchronisation finished: 1 payment matched an order."
-          other: "Payment synchronisation finished: %{count} payments matched orders."
-        sync_failed: "The payment synchronisation stopped: %{reason}"
-        sync_heading: "Xero synchronisation"
-        started_on: "Started on"
-        completed_on: "Completed on:"
-        not_completed: "not completed"
-        marked_paid: "Orders marked as paid:"
-        sync_summary: "Orders updated by this sync"
-        sync:
-          id: "ID"
-          reader: "reader"
-          amount: "amount"
-          created_on: "created on"
-          invoice: "Xero invoice ID"
-          payment: "Xero payment ID"
-        back: "Back to Xero"
-        contact_found: "Xero contact ID fetched."
-        contact_failed: "Fetching the Xero contact failed: %{reason}"
       reports:
         heading: "Reports"
         main_group_counts: "Active subscriptions by main group"
@@ -291,7 +233,7 @@ en:
         name: "Name"
         description: "Description"
         price: "Price"
-        xero_account: "Xero account"
+        xero_account: "Account code"
         none: "No products"
         create: "Create Product"
         update: "Update Product"
@@ -351,7 +293,7 @@ en:
           name: "Name"
           description: "Who it's for"
           annual_price: "Price a year"
-          current_account_code: "Xero account"
+          current_account_code: "Account code"
           advance_account_code: "Advance account"
           kind: "Kind"
           level: "Level"
@@ -367,7 +309,7 @@ en:
           key: "Key"
           name: "Name"
           price_per_copy: "Price per copy"
-          current_account_code: "Xero account"
+          current_account_code: "Account code"
           advance_account_code: "Advance account"
           group_id: "Reader group"
           tax_free: "Tax free"
@@ -383,7 +325,6 @@ en:
           magazine: "Magazine"
           donations: "Donations"
           payments_and_printing: "Payments and printing"
-          xero: "Xero"
           reports: "Reports"
       # The guided setup (SetupGuide).
       setup_guide:
@@ -432,7 +373,7 @@ en:
           tiers: "Where do you post %{magazine}?"
           paying: "How do people pay you?"
           tax: "Tax and currency"
-          xero: "What Xero needs to know"
+          accounts: "What your accounts need to know"
           donations: "Do you take donations?"
           layout: "Which layout should members' pages use?"
           emails: "The emails people get"
@@ -497,7 +438,7 @@ en:
           extra_price:
             label: "How much a year?"
           extra_code:
-            label: "Its Xero account code"
+            label: "Its account code"
           own:
             label: "Your own word"
             note: "For more than one, such as Chapters"
@@ -509,7 +450,7 @@ en:
           magazine_price:
             label: "How much a year?"
           magazine_code:
-            label: "Its Xero account code"
+            label: "Its account code"
           bank_account:
             label: "Bank account number"
             note: "Printed on invoices and renewal forms"
@@ -519,7 +460,7 @@ en:
             label: "Card surcharge, as a percentage"
             note: "0 for none. Some countries ban or limit these, so check the law first"
           surcharge_code:
-            label: "The surcharge's Xero account code"
+            label: "The surcharge's account code"
           tax_name:
             label: "What's the tax called?"
             note: "Such as GST or VAT"
@@ -532,14 +473,11 @@ en:
           financial_year_end:
             label: "Last day of your financial year"
             note: "The month then the day, such as 03-31 for 31 March"
-          xero_since:
-            label: "Send invoices from this date on"
-            note: "Optional. The year, month and day, such as 2027-04-01. Blank sends them all"
           fund_name:
             label: "What's the fund called?"
             note: "Such as Research Fund"
           fund_code:
-            label: "Its Xero account code"
+            label: "Its account code"
           signatory:
             label: "Who signs the receipts?"
             note: "Optional. A name, then their title on the next line"
@@ -649,7 +587,7 @@ en:
             "no":
               label: "No"
         connections:
-          heading: "Would you like to take cards, or use Xero?"
+          heading: "Would you like to take cards, or send invoices to your accounts?"
           about: "Both are optional and need someone who looks after your website. You can finish the setup now and come back once they're ready."
           not_yet: "(not set up)"
           card: "Take card payments on the website"
@@ -660,13 +598,13 @@ en:
             extension: "Ask whoever looks after your website to install that company's extension."
             keys: "Ask them to put the username and key in the site's credentials. Don't type them here or send them by ordinary email."
             choose: "Come back to this page and choose Card. It's offered once the extension is installed."
-          xero: "Send invoices to your accounts in Xero"
-          xero_ready: "(its keys are in place)"
-          xero_steps:
-            app: "Ask whoever looks after your website to create an app at developer.xero.com, with this as its redirect URI: %{url}"
-            keys: "They put the app's client id and secret in the site's credentials."
-            sign_in: "Go to Readers → Xero and sign in to Xero, as someone who can use your organisation's accounts."
+          accounts: "Send invoices to your accounts in %{name}"
+          accounts_ready: "(its keys are in place)"
+          accounts_none: "Send invoices to your accounting system"
+          accounts_steps:
             codes: "Come back to the setup. It then asks for the account code for each thing people pay for, and your financial year."
+            extension: "Ask whoever looks after your website to install the extension for your accounting system. There's one for Xero."
+            back: "Come back to this page. It then shows how to connect it."
         details:
           registered: "People who register but haven't joined yet are kept in a group called %{name}, so you can email them as well."
           magazine_pricing: "How do members get it?"
@@ -687,7 +625,7 @@ en:
           name: "Name"
           description: "Who it's for"
           price: "Price a year"
-          code: "Xero account code"
+          code: "Account code"
         extra:
           there: "Added already. You can change the price here."
           price: "%{name}, how much a year?"
@@ -723,7 +661,7 @@ en:
             path: "Which page?"
             path_hint: "Type part of its title"
             levy: "Yearly levy"
-            code: "Xero account code"
+            code: "Account code"
             note: "Make pages for me gives a group two: a public one that says what it is and how to join, and a private one below it for its members. They go under your Members page, then %{word}. A page you have keeps its present access."
           main: "Does each member have one main %{one}?"
           friends: "Can people be friends of a group without joining it?"
@@ -798,14 +736,14 @@ en:
             price: "price a year"
             home: "home page"
             levy: "yearly levy"
-            code: "Xero account code"
+            code: "Account code"
           sharing: "%{name} will share its home page with %{other}, so they share officers and group admins too."
           newsletter: "Who you'll email"
           magazine: "Magazine"
           tiers: "Where the magazine is posted"
           paying: "How people pay you"
           tax: "Tax and currency"
-          xero: "Xero"
+          accounts: "Your accounts"
           donations: "Donations"
           layout: "Layout"
           emails: "New emails"
@@ -837,7 +775,7 @@ en:
           was: "%{now} (now: %{was})"
           nothing: "Everything is as it was, so there's nothing to make."
           still_free: "The levels you have now are free, and stay free. To charge for them, go back to Membership levels and give them prices."
-          no_codes: "Xero isn't connected, so account codes are set to \"-\". Put the real codes in under Readers → Settings if you connect it."
+          no_codes: "No accounting system is connected, so account codes are set to \"-\". Put the real codes in under Readers → Settings if you connect one."
           create: "Go ahead"
           done: "Finish"
         created:
@@ -878,7 +816,7 @@ en:
           level_prices: "Give every level a price, such as 60 or 45.50. Use 0 for one that's free."
           extra_name: "Type what the extra charge is called."
           extra_price: "Type how much it is, such as 5 or 7.50."
-          codes: "Give each one its Xero account code."
+          codes: "Give each one its account code."
           newsletter_name: "Type what the newsletter group is called."
           job_taken: "The %{name} group is for something else. Choose another name."
           magazine_name: "Type the magazine's name."
@@ -888,7 +826,7 @@ en:
           tier_prices: "Give every delivery area a price, such as 50 or 49.50."
           bank_account: "Type your bank account number."
           provider: "Choose who takes your card payments."
-          surcharge_code: "Type the surcharge's Xero account code."
+          surcharge_code: "Type the surcharge's account code."
           currency: "Type your currency's three letters, such as NZD."
           tax_name: "Type what the tax is called, such as GST."
           tax_number: "Type your tax number."
@@ -909,7 +847,7 @@ en:
           group_twice: "More than one group is called %{name}. Each needs its own name."
           home: "%{name}: choose whether it has a home page."
           levy: "%{name}: type its levy as a number, such as 15. Leave it blank for none."
-          group_code: "%{name}: type its Xero account code."
+          group_code: "%{name}: type its account code."
           which_page: "%{name}: choose which page is its home page."
           no_page_there: "%{name}: there's no page at %{path}. Type part of its title and choose it from the list."
           same: "%{name}: choose which group's home page it shares. That group needs a home page of its own."

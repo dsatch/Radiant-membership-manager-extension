@@ -1,0 +1,3 @@
+<%= guide_box "financial_year_end", placeholder: "03-31" %>
+<% partial = RadiantMembershipManager::Accounting.current.setup_partial %>
+<%= render partial if partial %>

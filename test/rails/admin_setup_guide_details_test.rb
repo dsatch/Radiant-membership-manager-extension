@@ -1,10 +1,11 @@
 require "rails/test_helper"
 require_relative "../support/admin_pages"
 require_relative "../support/guide_answers"
+require_relative "../support/ledger"
 
 module RadiantMembershipManager
   # The guided setup's third part: newsletters, the magazine, being paid,
-  # tax, Xero, donations, the layout and the emails.
+  # tax, the accounts, donations, the layout and the emails.
   class AdminSetupGuideDetailsTest < ActionDispatch::IntegrationTest
     include AdminPages
     include GuideAnswers
@@ -14,13 +15,12 @@ module RadiantMembershipManager
     setup do
       admin_sign_in
       @providers = OnlinePayments.providers.dup
-      @source = XeroApi.credentials_source
       Layout.create!(name: "Plain", content: "<html><r:title /></html>")
       Layout.create!(name: "Main", content: %(<r:content /><r:content part="signals" />))
     end
     teardown do
       OnlinePayments.providers.replace(@providers)
-      XeroApi.credentials_source = @source
+      Accounting.reset!
       Radiant::Config["reader.allow_registration?"] = "true"
     end
 
@@ -71,7 +71,7 @@ module RadiantMembershipManager
       answer "paying", pay_by: "both", bank_account: "12-3456-0000001-00", payment_provider: "windcave", surcharge_percent: "1.5"
       assert_redirected_to "#{PATH}/tax"
       answer "tax", taxed: "yes", tax_name: "GST", tax_number: "11-222-333", currency: "nzd"
-      assert_redirected_to "#{PATH}/donations", "Xero isn't connected"
+      assert_redirected_to "#{PATH}/donations", "no accounting system"
       answer "donations", has_donations: "yes", fund_name: "Junior Fund", signatory: "Ann\r\nTreasurer", charity_statement: ""
       assert_redirected_to "#{PATH}/layout"
       follow_redirect!
@@ -120,13 +120,18 @@ module RadiantMembershipManager
       assert_equal "Registered but not joined", RadiantReader::Group.find(setting("non_members_group_id")).name
     end
 
-    test "how to set up cards and Xero is explained where people pay" do
+    test "how to set up cards and accounts is explained where people pay" do
       begin_with charge: "invoice"
       answer "newsletter", has_newsletter: "no"
       get "#{PATH}/paying"
       assert_select "#guide_connect_card li", 5
       assert_select "#guide_connect_card li", /choose for people to pay on the website/
-      assert_select "#guide_connect_xero li", %r{http://www.example.com/admin/readers/xero/callback}
+      assert_select "#guide_connect_accounts li", 2
+      assert_select "#guide_connect_accounts li", /install the extension for your accounting system/
+      Accounting.use(Ledger.new(ready: false))
+      get "#{PATH}/paying"
+      assert_select "#guide_connect_accounts summary", /your accounts in Ledger.*not set up/m
+      assert_select "#guide_connect_accounts li", 1
       answer "charge", charge: "website"
       OnlinePayments.register(:windcave, name: "Windcave") { :gateway }
       answer "extra", extra: "no"
@@ -248,28 +253,29 @@ module RadiantMembershipManager
       assert_select "#guide_nothing", 1, "and it isn't asked for again"
     end
 
-    test "with Xero, each thing people pay for has its account" do
-      XeroApi.credentials_source = -> { { client_id: "id", client_secret: "secret" } }
+    test "with an accounting system, each thing people pay for has its account" do
+      Accounting.use(Ledger.new)
       OnlinePayments.register(:windcave, name: "Windcave") { :gateway }
       begin_with
       answer "newsletter", has_newsletter: "no"
       yes = { has_magazine: "yes", magazine_name: "Mag", magazine_pricing: "flat", magazine_price: "5", magazine_alone: "yes" }
       answer "magazine", **yes
-      assert_select "#guide_problems p", /Xero account code/
+      assert_select "#guide_problems p", /account code/
       answer "magazine", magazine_code: "301", **yes
       answer "tiers", tiers: rows({ name: "NZ", price: "6" })
-      assert_select "#guide_problems p", /Xero account code/
+      assert_select "#guide_problems p", /account code/
       answer "tiers", tiers: rows({ name: "NZ", price: "6", code: "302" })
       answer "paying", pay_by: "card", payment_provider: "windcave", surcharge_percent: "2"
-      assert_select "#guide_problems p", /surcharge's Xero account/
+      assert_select "#guide_problems p", /surcharge's account/
       answer "paying", pay_by: "card", payment_provider: "windcave", surcharge_percent: "2", surcharge_code: "303"
       answer "tax", taxed: "no", currency: "NZD"
-      assert_redirected_to "#{PATH}/xero"
-      answer "xero", financial_year_end: "31 March"
+      assert_redirected_to "#{PATH}/accounts"
+      answer "accounts", financial_year_end: "31 March", ledger_title: "books"
       assert_select "#guide_problems p", /month-day/
-      answer "xero", financial_year_end: "03-31", xero_since: "2027-04-01"
+      assert_select "#guide_problems p", /must be in capitals/
+      answer "accounts", financial_year_end: "03-31", ledger_title: "BOOKS"
       answer "donations", has_donations: "yes", fund_name: "Fund"
-      assert_select "#guide_problems p", /Xero account code/
+      assert_select "#guide_problems p", /account code/
       answer "donations", has_donations: "yes", fund_name: "Fund", fund_code: "304"
       answer "layout", layout: "Main"
       answer "emails"
@@ -281,8 +287,9 @@ module RadiantMembershipManager
         css_select("input[type=text], textarea, select").each { |box| assert_select "label[for='#{box["id"]}']" unless box["id"].include?("NEW") }
       end
       create!
-      assert_equal %w[301 303 304 03-31 2027-04-01], %w[magazine.member_account_code surcharge_account_code donations.account_code financial_year_end xero.invoices_since].map { setting(_1) }
+      assert_equal %w[301 303 304 03-31], %w[magazine.member_account_code surcharge_account_code donations.account_code financial_year_end].map { setting(_1) }
       assert_equal "302", MagazineTierRecord.first.current_account_code
+      assert_equal "BOOKS", Radiant::Config["site.title"]
     end
 
     test "a site's own answers come back, and can be changed or turned off without losing anything" do

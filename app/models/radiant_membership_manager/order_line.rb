@@ -4,8 +4,8 @@ module RadiantMembershipManager
   # One line of an order, from the old app/models/order_line.rb: a kind, a
   # particular (what it's for) and an amount, negative for a refund. Lines
   # priced by the rules also keep the Line they came from: its key,
-  # quantity, unit price, Xero accounts and tracking, for upgrades and the
-  # Xero invoice.
+  # quantity, unit price, account codes and tracking, for upgrades and the
+  # invoice in the accounts.
   class OrderLine < ActiveRecord::Base
     belongs_to :order
     delegate :subscription_id, :payment_method, :paid_on, :membership_id, to: :order, allow_nil: true

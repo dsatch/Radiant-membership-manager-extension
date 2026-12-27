@@ -1,9 +1,9 @@
 # What the subscription pages need stored, added where missing:
 #
 # - Each order line keeps what it was priced from: its key (which level,
-#   add-on, group or product), quantity, unit price, Xero accounts and
+#   add-on, group or product), quantity, unit price, account codes and
 #   tracking. An upgrade credits back the refundable lines of the order it
-#   replaces, and the Xero invoice is built from them. The old lines had
+#   replaces, and the invoice in the accounts is built from them. The old lines had
 #   only a kind, particular and amount; a site's cutover import fills the
 #   new columns for the orders it keeps.
 # - A magazine tier can be free of tax (NZFFA's overseas deliveries), so

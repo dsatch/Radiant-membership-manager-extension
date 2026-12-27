@@ -1,5 +1,6 @@
-<%# How to have cards and Xero set up, which is done outside the setup. %>
-<% api = RadiantMembershipManager::XeroApi %>
+<%# How to have cards and an accounting system set up, which is done
+    outside the setup. %>
+<% accounting = RadiantMembershipManager::Accounting.current %>
 <% details = @guide.details %>
 <div class="more" id="guide_connections">
   <h2><%= gt "connections.heading" %></h2>
@@ -11,11 +12,18 @@
       <% %w[account extension keys choose].each do |step| %><li><%= gt "connections.card_steps.#{step}" %></li><% end %>
     </ol>
   </details>
-  <details id="guide_connect_xero">
-    <summary><%= gt "connections.xero" %> <span class="note"><%= gt(api.configured? ? "connections.xero_ready" : "connections.not_yet") %></span></summary>
-    <ol>
-      <li><%= gt "connections.xero_steps.app", url: "#{request.base_url}#{api::CALLBACK_PATH}" %></li>
-      <% %w[keys sign_in codes].each do |step| %><li><%= gt "connections.xero_steps.#{step}" %></li><% end %>
-    </ol>
+  <details id="guide_connect_accounts">
+    <% if RadiantMembershipManager::Accounting.installed? %>
+      <summary><%= gt "connections.accounts", name: accounting.name %> <span class="note"><%= gt(accounting.ready? ? "connections.accounts_ready" : "connections.not_yet") %></span></summary>
+      <ol>
+        <%= render accounting.connect_partial if accounting.connect_partial %>
+        <li><%= gt "connections.accounts_steps.codes" %></li>
+      </ol>
+    <% else %>
+      <summary><%= gt "connections.accounts_none" %> <span class="note"><%= gt "connections.not_yet" %></span></summary>
+      <ol>
+        <% %w[extension back].each do |step| %><li><%= gt "connections.accounts_steps.#{step}" %></li><% end %>
+      </ol>
+    <% end %>
   </details>
 </div>

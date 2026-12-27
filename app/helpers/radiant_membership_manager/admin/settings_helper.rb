@@ -7,36 +7,47 @@ module RadiantMembershipManager
     module SettingsHelper
       def membership_setting(key) = Organisation::SETTINGS.find { _1.key == key }
 
-      def membership_section_heading(section) = t("radiant_membership_manager.admin.settings.sections.#{section}")
+      def membership_section_heading(section)
+        return Accounting.current.name if section == :accounts
+
+        t("radiant_membership_manager.admin.settings.sections.#{section}")
+      end
 
       def edit_membership_config(key)
         setting = membership_setting(key)
-        field = if Settings::MULTILINE.include?(setting.type)
-                  domkey = key.gsub(/\W/, "_")
-                  value = Radiant::Config.find_by(key:)&.value || setting.default
-                  safe_join([content_tag(:label, t("config.#{key}").titlecase, for: domkey),
-                             text_area_tag("config[#{key}]", value, class: "textarea", id: domkey, rows: 4)])
-                else
-                  edit_config(key)
-                end
-        safe_join([field, content_tag(:span, setting.description, class: "desc")])
+        edit_described(key, setting.description, multiline: Settings::MULTILINE.include?(setting.type), default: setting.default)
       end
+
+      def show_membership_config(key) = show_own_config(key, multiline: Settings::MULTILINE.include?(membership_setting(key).type))
 
       # The settings of the payment providers installed, which are their
       # own (OnlinePayments.register).
       def payment_provider_settings = OnlinePayments.providers.values.flat_map(&:settings)
 
-      def edit_provider_config(key)
-        safe_join([edit_config(key), content_tag(:span, ::Radiant::Config.definition_for(key).notes, class: "desc")])
-      end
+      # Another extension's own setting, a payment provider's or the
+      # accounting system's, described by its definition's notes.
+      def edit_own_config(key, multiline: false) = edit_described(key, ::Radiant::Config.definition_for(key).notes, multiline:)
 
       # A multi-line value shown a line at a time.
-      def show_membership_config(key)
-        setting = membership_setting(key)
-        return show_config(key) unless Settings::MULTILINE.include?(setting.type)
+      def show_own_config(key, multiline: false)
+        return show_config(key) unless multiline
 
         lines = Radiant::Config[key].to_s.lines.map(&:strip).reject(&:empty?)
         safe_join([content_tag(:label, t("config.#{key}").titlecase), content_tag(:span, safe_join(lines, tag.br))])
+      end
+
+      private
+
+      def edit_described(key, description, multiline:, default: nil)
+        field = if multiline
+                  domkey = key.gsub(/\W/, "_")
+                  value = Radiant::Config.find_by(key:)&.value || default
+                  safe_join([content_tag(:label, t("config.#{key}").titlecase, for: domkey),
+                             text_area_tag("config[#{key}]", value, class: "textarea", id: domkey, rows: 4)])
+                else
+                  edit_config(key)
+                end
+        safe_join([field, content_tag(:span, description, class: "desc")])
       end
     end
   end

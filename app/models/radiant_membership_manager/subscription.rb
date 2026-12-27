@@ -139,7 +139,7 @@ module RadiantMembershipManager
 
     def to_rule
       MemberSubscriptions::Subscription.new(id:, begins_on:, expires_on:, cancelled_on:, paid_on: order&.paid_on,
-                                            order_id: order&.id, xero_id: order&.xero_id, choices:)
+                                            order_id: order&.id, accounts_id: order&.accounts_id, choices:)
     end
 
     private

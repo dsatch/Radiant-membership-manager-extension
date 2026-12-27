@@ -21,8 +21,8 @@ module RadiantMembershipManager
     # choices: what was chosen, as PriceCalculator#quote takes it
     # (level:, add_ons:, magazine:, main_group:, groups:, ...), plus
     # contribution:.
-    Subscription = Data.define(:id, :begins_on, :expires_on, :cancelled_on, :paid_on, :order_id, :xero_id, :choices) do
-      def initialize(id:, begins_on:, expires_on:, cancelled_on: nil, paid_on: nil, order_id: nil, xero_id: nil, choices: {})
+    Subscription = Data.define(:id, :begins_on, :expires_on, :cancelled_on, :paid_on, :order_id, :accounts_id, :choices) do
+      def initialize(id:, begins_on:, expires_on:, cancelled_on: nil, paid_on: nil, order_id: nil, accounts_id: nil, choices: {})
         super
       end
 
@@ -53,8 +53,8 @@ module RadiantMembershipManager
 
     # What to save for a purchase: the subscription (a new one, or the
     # id of the abandoned one it replaces), the order's lines and total,
-    # and whether to update its Xero invoice.
-    Order = Data.define(:subscription_id, :order_id, :form, :lines, :amount, :update_xero, :replaces)
+    # and whether to update its invoice in the accounts.
+    Order = Data.define(:subscription_id, :order_id, :form, :lines, :amount, :update_accounts, :replaces)
 
     BY_DIRECT_CREDIT = "Print and pay by direct credit"
     NO_ACTIVE = "No active subscription found"
@@ -201,7 +201,7 @@ module RadiantMembershipManager
     # errors: what's wrong with it (see errors); commit: the button
     # pressed. A subscription the reader has already paid for, covering
     # the whole term, stops it. An abandoned subscription is reused, with
-    # its order, so Xero gets no second invoice.
+    # its order, so the accounts get no second invoice.
     #
     # Fix (abandoned retries): the checks come before anything changes;
     # the old page changed the abandoned subscription, and cleared its
@@ -221,7 +221,7 @@ module RadiantMembershipManager
       by_card = commit != BY_DIRECT_CREDIT
       surcharge.apply(draft) if by_card
       order = Order.new(subscription_id: reused&.id, order_id: reused&.order_id, form:, lines: draft.lines, amount: draft.total,
-                        update_xero: !reused&.xero_id.nil?, replaces: nil)
+                        update_accounts: !reused&.accounts_id.nil?, replaces: nil)
       Outcome.new(redirect: by_card ? :payment : :print, order:)
     end
 
@@ -241,7 +241,7 @@ module RadiantMembershipManager
       by_card = commit != BY_DIRECT_CREDIT
       surcharge.apply(upgrade) if by_card
       order = Order.new(subscription_id: nil, order_id: nil, form:, lines: upgrade.lines, amount: upgrade.total,
-                        update_xero: false, replaces: current.id)
+                        update_accounts: false, replaces: current.id)
       Outcome.new(redirect: by_card ? :payment : :print, order:)
     end
 

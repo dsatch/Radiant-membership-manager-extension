@@ -251,7 +251,7 @@ class SubscriptionGroupsTest < Minitest::Test
     assert_includes errors, [80, below], "a magazine group"
     assert_includes errors, [99, below]
     assert_includes errors, [21, "needs a levy of 0 or more"]
-    assert_includes errors, [22, "needs a Xero account code for its levy"]
+    assert_includes errors, [22, "needs an account code for its levy"]
     assert_includes errors, [23, "has more than one levy"]
     assert_raises(SubscriptionGroups::Invalid) { groups(records: bad) }
   end

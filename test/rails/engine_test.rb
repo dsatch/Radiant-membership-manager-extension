@@ -11,9 +11,9 @@ class EngineTest < ActiveSupport::TestCase
 
   test "keeps the old table names" do
     { Subscription: "subscriptions", Order: "orders", OrderLine: "order_lines", ProductRecord: "products",
-      GroupSubscription: "group_subscriptions", XeroSync: "xero_syncs", XeroOrderSync: "xero_order_syncs",
+      GroupSubscription: "group_subscriptions",
       LevelRecord: "membership_levels", SubscriptionGroupRecord: "subscription_groups",
-      MagazineTierRecord: "magazine_tiers", XeroConnection: "xero_connections" }.each do |model, table|
+      MagazineTierRecord: "magazine_tiers" }.each do |model, table|
       assert_equal table, RadiantMembershipManager.const_get(model).table_name
       assert ActiveRecord::Base.connection.table_exists?(table), "#{table} is missing"
     end
@@ -21,7 +21,7 @@ class EngineTest < ActiveSupport::TestCase
 
   test "the reader gains the membership columns and methods" do
     columns = RadiantReader::Reader.column_names
-    %w[membership_id special_cases fax bank_account_number disallow_renewal_mails xero_id].each do |column|
+    %w[membership_id special_cases fax bank_account_number disallow_renewal_mails].each do |column|
       assert_includes columns, column
     end
     assert RadiantReader::Reader < RadiantMembershipManager::ReaderMembership

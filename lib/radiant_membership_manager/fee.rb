@@ -1,7 +1,7 @@
 module RadiantMembershipManager
   FEE_KINDS = %i[level add_on].freeze
 
-  # Something a subscription is charged for each year, with the Xero
+  # Something a subscription is charged for each year, with the
   # accounts its money goes to.
   #
   # A member chooses exactly one level (Specialty Timbers' small, medium

@@ -1,6 +1,6 @@
 module RadiantMembershipManager
   # The lines of an order before it is saved: what a member is quoted and
-  # what goes on the Xero invoice.
+  # what goes on the invoice in the accounts.
   class OrderDraft
     attr_reader :lines
 

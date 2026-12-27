@@ -1,7 +1,7 @@
 module RadiantMembershipManager
   # What a member is charged for a subscription, line by line, from the old
-  # app/models/order.rb. The payment rules are OrderPayment's; the Xero
-  # invoice is Xero::InvoiceBuilder's.
+  # app/models/order.rb. The payment rules are OrderPayment's; sending
+  # orders to the accounts is the accounting extension's (Accounting).
   #
   # Kept as before: the amount is the lines' total, never below 0; an
   # unpaid order that costs nothing is paid today with no charge; a paid
@@ -12,12 +12,12 @@ module RadiantMembershipManager
   # Changed, as Dean decided on 24 December 2026: however an order comes to
   # be paid, the member is put in the groups they subscribed to. Before,
   # that was only for payments online or entered on the order's admin page,
-  # not those from Xero or an order that costs nothing.
+  # not those from the accounts or an order that costs nothing.
   #
   # paid! marks it paid and sends the member's receipt (Dean, 26 December
   # 2026), the donation receipt and the products notice.
-  # A new order is sent to Xero as an invoice as it's made, as before
-  # (XeroInvoicing); one that can't be waits on the Xero page. The
+  # A new order is given to the accounting extension as it's made, if
+  # there's one, as orders were sent to Xero before. The
   # NZFFA-only levy helpers (admin_and_forest_size_levy and the like) aren't
   # ported: lines carry their own keys now.
   class Order < ActiveRecord::Base
@@ -33,8 +33,13 @@ module RadiantMembershipManager
 
     default_scope { order(created_at: :desc) }
 
-    scope :synced_to_xero, -> { where.not(xero_id: nil).where(needs_xero_update: false) }
-    scope :not_synced_to_xero, -> { where(xero_id: nil).or(where(needs_xero_update: true)) }
+    # The id its invoice has in the accounts, and whether it has changed
+    # since it was sent (Accounting); the columns have their old names.
+    alias_attribute :accounts_id, :xero_id
+    alias_attribute :needs_accounts_update, :needs_xero_update
+
+    scope :in_accounts, -> { where.not(accounts_id: nil).where(needs_accounts_update: false) }
+    scope :not_in_accounts, -> { where(accounts_id: nil).or(where(needs_accounts_update: true)) }
     scope :with_not_zero_amount, -> { where.not(amount: 0) }
 
     before_validation :settle
@@ -43,7 +48,7 @@ module RadiantMembershipManager
     after_save :cancel_replaced_subscription, if: :just_paid?
     after_save :give_groups, if: :just_paid?
     before_destroy :check_deletable
-    after_create_commit :send_to_xero
+    after_create_commit :send_to_accounts
 
     def paid? = paid_on.present?
     def deletable? = OrderPayment.deletable?(paid_on:, payment_method:)
@@ -123,15 +128,12 @@ module RadiantMembershipManager
     # Read afresh, since the subscription here may not know it's paid yet.
     def give_groups = Subscription.find_by(id: subscription_id)&.apply_groups!
 
-    # As the old after_create :create_xero_invoice: only with a Xero
-    # connection, and never stopping the order being made.
-    def send_to_xero
-      return unless XeroApi.configured? && XeroConnection.current
-
-      invoicing = XeroInvoicing.new
-      invoicing.send_order(self) if invoicing.to_send?(self)
+    # As the old after_create :create_xero_invoice, never stopping the
+    # order being made.
+    def send_to_accounts
+      Accounting.current.order_made(self)
     rescue StandardError => e
-      Rails.logger.warn("Order #{id} wasn't sent to Xero: #{e.message}")
+      Rails.logger.warn("Order #{id} wasn't sent to the accounts: #{e.message}")
     end
 
     def check_deletable

@@ -15,7 +15,7 @@ How membership works, for the people who run it: administrators, office staff, g
 9. [Group admins](#9-group-admins)
 10. [Newsletters and messages](#10-newsletters-and-messages)
 11. [Reports](#11-reports)
-12. [Xero](#12-xero)
+12. [Your accounts](#12-your-accounts)
 13. [Setting up a new organisation](#13-setting-up-a-new-organisation)
 14. [Through the year](#14-through-the-year)
 15. [Common questions](#15-common-questions)
@@ -38,7 +38,7 @@ How membership works, for the people who run it: administrators, office staff, g
 
 | | Where they work | What they can do |
 |---|---|---|
-| **Administrator** | Radiant's admin, under Readers | Everything here: settings, readers, groups, applications, subscriptions, orders, products, reports, Xero |
+| **Administrator** | Radiant's admin, under Readers | Everything here: settings, readers, groups, applications, subscriptions, orders, products, reports, Xero (if installed) |
 | **Group's secretary** | The group admin pages | Everything a group admin can, plus choosing the other group admins and handing on the role |
 | **Group admin** | The group admin pages | See, download and message the group's members, change their contact details, and give officer roles other than secretary. Register and remove the group's friends |
 | **Member** | Their account page | Change their own details and email address, and buy, renew, change and print their subscription |
@@ -200,7 +200,7 @@ A subscription's price is the total of:
 Other rules:
 
 - An order is paid online only once, and only if the amount matches. Otherwise it's left for the office to look into.
-- An order that costs nothing is paid straight away as "NoCharge", and the member gets their groups. It isn't sent to Xero.
+- An order that costs nothing is paid straight away as "NoCharge", and the member gets their groups. It isn't sent to your accounts.
 - **A receipt is emailed** when you mark an order over $0 as paid, with a link to print it. Untick **Email a receipt** on the order's page if you don't want it sent.
 - **Invoices** are headed "Tax Invoice" if the tax number is set in Settings, and "Invoice" if not. They show the date the invoice was made, and your bank account from Settings.
 - An order paid online can't be deleted. Deleting any other order deletes its subscription too.
@@ -416,7 +416,11 @@ Only administrators can add, change or remove `secretary_reader_id` and `group_a
 
 **Check the past members report before re-applying groups:** it shows who the button would take out.
 
-## 12. Xero
+## 12. Your accounts
+
+Orders can go to your accounting system by themselves. Each system has an extension of its own, which whoever looks after your website installs. There's one for Xero. Without one, nothing about accounts appears, and you record payments on each order yourself.
+
+### Xero
 
 - **Orders go to Xero as invoices** when they're made. One that couldn't be sent waits on **Readers → Xero**, with a button to send it.
 - **Payments come back** through the payment sync, run by a button or a weekly scheduled job. An order is marked paid once its invoice is fully paid.
@@ -436,7 +440,7 @@ Press **Start the guided setup**. It asks one question at a time:
 - **Membership levels**: one kind or several, their names and prices, and anything extra that's added to every membership each year
 - **Groups**: what you call them (branches, regions, teams, interest groups or your own word), how many, their names, and each one's home page. You can have more than one kind
 - **Keeping in touch**: email newsletters, the emails people get when they register, and your magazine
-- **Getting paid**: bank transfer or card, tax, what Xero needs, and donations
+- **Getting paid**: bank transfer or card, tax, what your accounts need to know, and donations
 - **How it looks**: the layout of members' pages
 
 Each answer decides what's asked next, so a small free club has only a few questions. As you type prices, the box at the side shows what a new member would pay. Your answers are kept if you stop, and you can go back and change any of them.
@@ -481,7 +485,7 @@ New pages are drafts, which members can't see, unless you choose to publish them
 
 **The magazine** is asked about when people pay on the website, as they choose it on the subscription form. Members can all pay one price, pay by where it's posted, or choose whether to have it. You then list the areas you post it to. An area has a price if members pay by area, or if people can get the magazine without joining.
 
-**Getting paid** has fewer questions if you send your own invoices: your bank account, and tax. Paying by card appears only if the website has an extension for a card payment company. Check the law where you are before adding a surcharge. Account codes, your financial year and the date to send invoices from are asked for only once Xero is connected.
+**Getting paid** has fewer questions if you send your own invoices: your bank account, and tax. Paying by card appears only if the website has an extension for a card payment company. Check the law where you are before adding a surcharge. Account codes, your financial year and the date to send invoices from are asked for only once an accounting system is connected.
 
 **Taking cards.** To take card payments on the website:
 
@@ -490,9 +494,9 @@ New pages are drafts, which members can't see, unless you choose to publish them
 3. Whoever looks after your website installs that company's extension, and puts the username and key in the site's credentials. Don't type them in Radiant or send them by ordinary email.
 4. Go back to **Getting paid** and choose **Card**.
 
-**Connecting Xero.** Invoices then go to your accounts by themselves:
+**Connecting Xero.** Invoices then go to your accounts by themselves. This needs the Xero extension:
 
-1. Whoever looks after your website creates an app at developer.xero.com. The **Getting paid** page shows the redirect URI it needs.
+1. Whoever looks after your website installs the extension and creates an app at developer.xero.com. The **Getting paid** page shows the redirect URI it needs.
 2. They put the app's client id and secret in the site's credentials.
 3. Go to **Readers → Xero** and sign in to Xero, as someone who can use your organisation's accounts.
 4. Go back to the guided setup. It asks for the account code for each thing people pay for, and your financial year.
@@ -532,7 +536,7 @@ Once you've pressed **Go ahead**, the Setup page has four more sections:
 
 **Secretaries come later.** Only someone who has registered and is in the group can be its secretary, so come back once your first members have joined. Groups that share a home page share its secretary. After that, the secretary hands the role on.
 
-**Passwords and keys** for payments and Xero are never entered here. Whoever looks after the server puts them in the site's credentials.
+**Passwords and keys** for payments and your accounts are never entered here. Whoever looks after the server puts them in the site's credentials.
 
 Before you tell people about it, register as a new member yourself, buy a subscription, record its payment, and check the groups.
 

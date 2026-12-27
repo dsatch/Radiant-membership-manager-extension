@@ -42,8 +42,8 @@ module RadiantMembershipManager
         order = (purchase.order_id && Order.find(purchase.order_id)) || Order.new(subscription: sub)
         order.old_subscription_id = purchase.replaces if purchase.replaces
         order.lines_from(purchase.lines)
-        # The Xero sync updates the invoice it already has.
-        order.needs_xero_update = true if purchase.update_xero
+        # The accounts already have its invoice, to be brought up to date.
+        order.needs_accounts_update = true if purchase.update_accounts
         order.save!
         [sub, order]
       end

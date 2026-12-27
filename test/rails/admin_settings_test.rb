@@ -36,8 +36,8 @@ module RadiantMembershipManager
 
     test "each Edit opens only its section" do
       get "/admin/reader_settings/edit", params: { section: "membership" }
-      assert_select "form.reader_settings fieldset", 10
-      assert_select "#membership_administration fieldset", 10
+      assert_select "form.reader_settings fieldset", 9
+      assert_select "#membership_administration fieldset", 9
       get "/admin/reader_settings/edit", params: { section: "reader" }
       assert_select "#membership_administration", 0
     end
@@ -55,7 +55,7 @@ module RadiantMembershipManager
       get "/admin/reader_settings/edit"
       assert_response :success
       assert_select "#reader_settings, form fieldset h3", /Registration/i
-      assert_select "#membership_administration fieldset", 10
+      assert_select "#membership_administration fieldset", 9
       assert_select "#membership_joining input[type=checkbox]", 2
       assert_select "#membership_organisation input[name='config[membership.name]'][value='Example Growers']"
       assert_select "#membership_organisation textarea[name='config[membership.postal_address]']", /PO Box 1\nRotorua 3010/

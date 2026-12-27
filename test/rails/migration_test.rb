@@ -10,8 +10,8 @@ module RadiantMembershipManager
 
     # NZFFA's tables before the port, with its own columns.
     def old_nzffa_tables
-      %i[subscriptions orders order_lines products group_subscriptions xero_syncs xero_order_syncs
-         membership_levels subscription_groups magazine_tiers xero_connections].each { |t| connection.drop_table(t) }
+      %i[subscriptions orders order_lines products group_subscriptions
+         membership_levels subscription_groups magazine_tiers].each { |t| connection.drop_table(t) }
       connection.create_table(:subscriptions) do |t|
         t.string :membership_type
         t.integer :reader_id
@@ -48,7 +48,7 @@ module RadiantMembershipManager
         t.string :xero_account
         t.timestamps null: true
       end
-      %i[membership_id special_cases fax bank_account_number disallow_renewal_mails xero_id].each do |column|
+      %i[membership_id special_cases fax bank_account_number disallow_renewal_mails].each do |column|
         connection.remove_column(:readers, column)
       end
       connection.add_column(:readers, :nzffa_membership_id, :integer)
@@ -88,10 +88,10 @@ module RadiantMembershipManager
       assert_equal :decimal, ProductRecord.columns_hash["price"].type
       assert_equal BigDecimal("50"), ProductRecord.find(1).price
 
-      %w[membership_id special_cases fax bank_account_number disallow_renewal_mails xero_id
+      %w[membership_id special_cases fax bank_account_number disallow_renewal_mails
          nzffa_membership_id].each { |column| assert connection.column_exists?(:readers, column), column }
-      %w[order_lines group_subscriptions xero_syncs xero_order_syncs membership_levels subscription_groups
-         magazine_tiers xero_connections].each { |table| assert connection.table_exists?(table), table }
+      %w[order_lines group_subscriptions membership_levels subscription_groups
+         magazine_tiers].each { |table| assert connection.table_exists?(table), table }
     end
 
     test "running it again changes nothing" do

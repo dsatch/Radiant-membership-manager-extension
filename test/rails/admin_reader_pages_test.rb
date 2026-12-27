@@ -17,7 +17,7 @@ module RadiantMembershipManager
       admin_sign_in
       @sub = paid_subscription(begins_on: Date.new(2026, 1, 1), expires_on: Date.new(2026, 12, 31), paid_on: Date.new(2026, 2, 1),
                                level: "medium", groups: [@fft.id])
-      @ann.update_columns(special_cases: "free", xero_id: "abc-123", phone: "07 123", mobile: "021 456", post_line2: "Box 5")
+      @ann.update_columns(special_cases: "free", phone: "07 123", mobile: "021 456", post_line2: "Box 5")
       @ann.update!(group_ids: [@members.id, @fft.id])
     end
 
@@ -32,7 +32,6 @@ module RadiantMembershipManager
       assert_select "label[for=reader_disallow_renewal_mails]", "Disallow subscription renewal emails"
       assert_select "label[for=reader_membership_id]", "EG membership ID"
       assert_select "input#reader_membership_id[disabled][value='#{@ann.membership_id}']"
-      assert_select "input#reader_xero_id[disabled][value=abc-123]"
       assert_select "form h1", "Subscriptions"
       assert_select "form table#subscriptions a[href='/admin/subscriptions/#{@sub.id}']"
       assert_select "form table#orders a[href='/admin/orders/#{@sub.order.id}']"

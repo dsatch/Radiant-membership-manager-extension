@@ -1,23 +1,23 @@
 module RadiantMembershipManager
   # The guided setup's third part (SetupGuide; Dean, 27 December 2026):
   # newsletters, the emails people are sent, the magazine, how people pay,
-  # tax, Xero, donations, and the layout of members' pages.
+  # tax, the accounts, donations, and the layout of members' pages.
   #
   # As with the rest, the answers start from what the site has. Turning
   # something off clears its setting, and never removes a group, a delivery
   # area or an email.
   class SetupGuideDetails
-    QUESTIONS = { "newsletter" => "touch", "emails" => "touch", "magazine" => "touch", "tiers" => "touch", "paying" => "paying", "tax" => "paying", "xero" => "paying",
+    QUESTIONS = { "newsletter" => "touch", "emails" => "touch", "magazine" => "touch", "tiers" => "touch", "paying" => "paying", "tax" => "paying", "accounts" => "paying",
                   "donations" => "paying", "layout" => "looks" }.freeze
     FIELDS = { "newsletter" => %w[has_newsletter newsletter_name],
                "magazine" => %w[has_magazine magazine_name magazine_pricing magazine_price magazine_code magazine_alone],
                "paying" => %w[pay_by bank_account payment_provider surcharge_percent surcharge_code],
-               "tax" => %w[taxed tax_name tax_number currency], "xero" => %w[financial_year_end xero_since],
+               "tax" => %w[taxed tax_name tax_number currency], "accounts" => %w[financial_year_end],
                "donations" => %w[has_donations fund_name fund_code signatory charity_statement], "layout" => %w[layout] }.freeze
     # The settings each question's answers go to, for the list at the end.
     KEYS = { "magazine" => %w[features.magazine? magazine.name magazine.member_pricing magazine.member_price magazine.member_account_code magazine.without_membership?],
              "paying" => %w[bank_account payment_provider surcharge_percent surcharge_account_code],
-             "tax" => %w[tax_name tax_label tax_number currency], "xero" => %w[financial_year_end xero.invoices_since],
+             "tax" => %w[tax_name tax_label tax_number currency], "accounts" => %w[financial_year_end],
              "donations" => %w[features.donations? donations.fund_name donations.account_code donations.signatory charity_statement] }
            .transform_values { |keys| keys.map { "membership.#{_1}" } }.merge("layout" => %w[reader.layout]).freeze
     TIER_ROW = %w[name price code].freeze
@@ -32,6 +32,10 @@ module RadiantMembershipManager
     end
 
     Made = Data.define(:groups, :emails, :tiers, :changed)
+
+    # Those lists with what the accounting extension adds (Accounting).
+    def self.fields(question) = FIELDS.fetch(question) + (question == "accounts" ? Accounting.current.setup_fields.keys : [])
+    def self.keys = KEYS.merge("accounts" => KEYS["accounts"] + Accounting.current.setup_fields.values)
 
     def initialize(guide) = @guide = guide
 
@@ -49,7 +53,7 @@ module RadiantMembershipManager
         "payment_provider" => setting("payment_provider").presence || OnlinePayments.providers.keys.first.to_s,
         "surcharge_percent" => setting("surcharge_percent").presence || "0", "surcharge_code" => setting("surcharge_account_code"),
         "taxed" => yes_no[setting("tax_number").present?], "tax_name" => setting("tax_name"), "tax_number" => setting("tax_number"), "currency" => setting("currency"),
-        "financial_year_end" => setting("financial_year_end"), "xero_since" => setting("xero.invoices_since"),
+        "financial_year_end" => setting("financial_year_end"), **accounting.setup_fields.transform_values { config(_1) },
         "has_donations" => yes_no[organisation.donations?], "fund_name" => setting("donations.fund_name"), "fund_code" => setting("donations.account_code"),
         "signatory" => setting("donations.signatory"), "charity_statement" => setting("charity_statement"),
         "layout" => config("reader.layout"), "emails" => {} }
@@ -60,7 +64,7 @@ module RadiantMembershipManager
       when "magazine", "donations" then website?
       when "tiers" then magazine?
       when "paying", "tax" then @guide.paid?
-      when "xero" then @guide.paid? && @guide.asks_codes?
+      when "accounts" then @guide.paid? && @guide.asks_codes?
       when "layout" then ::Layout.exists?
       else true
       end
@@ -70,7 +74,7 @@ module RadiantMembershipManager
       case question
       when "tiers" then { "tiers" => tiers_from(posted["tiers"]) }
       when "emails" then { "emails" => emails_from(posted["emails"]) }
-      else FIELDS.fetch(question).to_h { |key| [key, posted[key].to_s.gsub("\r\n", "\n").strip] }
+      else SetupGuideDetails.fields(question).to_h { |key| [key, posted[key].to_s.gsub("\r\n", "\n").strip] }
       end
     end
 
@@ -160,7 +164,10 @@ module RadiantMembershipManager
       add["donations.fund_name": @guide["fund_name"], "donations.account_code": code("fund_code"), "donations.signatory": @guide["signatory"], charity_statement: @guide["charity_statement"]] if donations?
       add[**payment_settings] if @guide.paid? && pay_by.present?
       add[**tax_settings] if @guide.paid? && @guide["taxed"].present?
-      add[financial_year_end: @guide["financial_year_end"], "xero.invoices_since": @guide["xero_since"]] if asked?("xero")
+      if asked?("accounts")
+        add[financial_year_end: @guide["financial_year_end"]]
+        accounting.setup_fields.each { |answer, key| new[key] = @guide[answer].to_s }
+      end
       new["reader.layout"] = @guide["layout"].to_s if asked?("layout")
       new
     end
@@ -201,6 +208,7 @@ module RadiantMembershipManager
     private
 
     def gt(key, **) = I18n.t("radiant_membership_manager.admin.setup_guide.#{key}", **)
+    def accounting = Accounting.current
     def organisation = @organisation ||= RadiantMembershipManager.organisation
     def config(key) = ::Radiant::Config[key].to_s.gsub("\r\n", "\n")
     def setting(name) = config("membership.#{name}")
@@ -208,8 +216,8 @@ module RadiantMembershipManager
     def price(typed) = @guide.price(typed)
     def amount(typed) = typed.to_s.delete("$, ")
 
-    # The Xero account typed, or the one that's there. Without Xero it goes
-    # nowhere, but some settings must have one.
+    # The account code typed, or the one that's there. Without an accounting
+    # system it goes nowhere, but some settings must have one.
     def code(answer) = @guide.asks_codes? ? @guide[answer].to_s : @guide[answer].presence || SetupGuide::NO_CODE
 
     def job(kind, name)
@@ -325,10 +333,14 @@ module RadiantMembershipManager
       found + %w[tax_name tax_number].select { @guide[_1].blank? }.map { gt("problems.#{_1}") }
     end
 
-    def xero_problems
+    def accounts_problems
       return [gt("problems.financial_year_end")] if @guide["financial_year_end"].blank?
 
-      [wrong("financial_year_end", @guide["financial_year_end"]), wrong("xero.invoices_since", @guide["xero_since"])].compact
+      own = accounting.setup_fields.filter_map do |answer, key|
+        message = accounting.problem(key, @guide[answer]) if @guide[answer].present?
+        "#{I18n.t("config.#{key}")} #{message}" if message
+      end
+      [wrong("financial_year_end", @guide["financial_year_end"]), *own].compact
     end
 
     def donations_problems

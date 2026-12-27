@@ -1,6 +1,6 @@
 module RadiantMembershipManager
   # A delivery tier of the magazine, such as New Zealand, Australia or the
-  # rest of the world, with its yearly price per copy, Xero accounts, and
+  # rest of the world, with its yearly price per copy, account codes, and
   # the reader group its subscribers join (NZFFA's old tgm groups).
   # tax_free: no tax is charged on it (NZFFA's overseas deliveries), so a
   # printed total isn't called tax-inclusive.
@@ -53,7 +53,7 @@ module RadiantMembershipManager
       problems << ["magazine", "members' pricing must be one of #{PRICING.join(', ')}"] unless PRICING.include?(member_pricing.to_sym)
       if member_pricing.to_sym == :flat
         problems << ["magazine", "needs the members' price"] unless price?(member_price)
-        problems << ["magazine", "needs a Xero account code for the members' price"] if member_account_codes[:current].to_s.strip.empty?
+        problems << ["magazine", "needs an account code for the members' price"] if member_account_codes[:current].to_s.strip.empty?
       end
       keys = tiers.map(&:key)
       keys.select { |key| keys.count(key) > 1 }.uniq.each { |key| problems << [key, "is used by more than one tier"] }
@@ -63,7 +63,7 @@ module RadiantMembershipManager
         problems << [tier.key, "needs a name"] if tier.name.strip.empty?
         next unless priced && tier.active
         problems << [tier.key, "needs a price per copy of 0 or more"] unless price?(tier.price_per_copy)
-        problems << [tier.key, "needs a Xero account code"] if tier.current_account_code.to_s.strip.empty?
+        problems << [tier.key, "needs an account code"] if tier.current_account_code.to_s.strip.empty?
       end
       problems << ["magazine", "at least one delivery tier must be offered"] unless tiers.any?(&:active)
       problems

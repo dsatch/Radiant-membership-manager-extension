@@ -2,7 +2,7 @@ require "rails/test_helper"
 require_relative "../support/admin_pages"
 
 module RadiantMembershipManager
-  # A group's levy and Xero accounts on its edit page.
+  # A group's levy and account codes on its edit page.
   class AdminGroupLevyTest < ActionDispatch::IntegrationTest
     include AdminPages
 
@@ -72,7 +72,7 @@ module RadiantMembershipManager
       put "/admin/readers/groups/#{@north.id}",
           params: { group: { name: "Northland branch", parent_id: @branches.id }, subscription_group: { annual_levy: "15", active: "1" } }
       assert_response :unprocessable_entity
-      assert_select "#group_levy .error", /Levy needs a Xero account code for its levy/
+      assert_select "#group_levy .error", /Levy needs an account code for its levy/
       assert_select "input[name='group[name]'][value='Northland branch']"
       assert_equal "Northland", @north.reload.name
       assert_not SubscriptionGroupRecord.exists?(group_id: @north.id)

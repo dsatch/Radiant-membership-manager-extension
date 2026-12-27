@@ -34,17 +34,6 @@ module RadiantMembershipManager
           map.post :approve, on: :member
           map.post :decline, on: :member
         end
-        # The Xero page (Readers → Xero, Dean 21 December 2026), and the
-        # sign-in callback at XeroApi::CALLBACK_PATH; a sync's page is
-        # /admin/readers/xero/:id.
-        map.resources :xero, only: %i[index show], path: "readers/xero" do
-          map.collection do
-            map.get :connect
-            map.get :callback
-            map.post :send_orders
-            map.post :sync_payments
-          end
-        end
         # Readers → Setup (Dean, 24 December 2026): the guided setup, a
         # question to a page, and the Setup page itself.
         map.scope "readers/setup/guide", controller: "setup_guide", as: "setup_guide" do
@@ -63,7 +52,6 @@ module RadiantMembershipManager
           end
         end
         map.resources :readers, only: [] do
-          map.post :xero_contact, to: "xero#reader_contact"
           map.resources :subscriptions, only: %i[new create] do
             map.post :quote_new, on: :collection
             # Was a link; a form button now, as on the member's page.

@@ -2,7 +2,7 @@
 # decided on 21 December 2026:
 #
 # - The old tables keep their names (subscriptions, orders, order_lines,
-#   products, group_subscriptions, xero_syncs, xero_order_syncs), and their
+#   products, group_subscriptions), and their
 #   columns keep the old names, types and defaults. Each is created only if
 #   it's missing, so on an existing site the rows stay where they are.
 # - Columns the generic rules need are added where missing. An existing
@@ -10,9 +10,9 @@
 #   Timbers' business_size) are left alone: the site's cutover import fills
 #   the generic columns from them, then removes them.
 # - New tables hold what was in settings or code: membership levels and
-#   add-ons, subscription groups' levies and Xero accounts (which were
-#   columns on the reader's groups table), magazine tiers, and the Xero
-#   connection's tokens (which were in config/application.yml).
+#   add-ons, subscription groups' levies and account codes (which were
+#   columns on the reader's groups table), and magazine tiers.
+#   Xero's tables are the radiant-xero gem's.
 # - Prices and levies are dollars and cents. Products' price was whole
 #   dollars; it becomes a decimal, keeping its values (50 is 50.00).
 # - The reader gains the old membership columns, the member number as
@@ -79,21 +79,6 @@ class CreateMembershipTables < ActiveRecord::Migration[8.0]
     end unless table_exists?(:group_subscriptions)
     add_index :group_subscriptions, :subscription_id unless index_exists?(:group_subscriptions, :subscription_id)
 
-    create_table :xero_syncs do |t|
-      t.datetime :completed_at
-      t.integer :xero_order_syncs_count
-      t.timestamps null: true
-    end unless table_exists?(:xero_syncs)
-
-    create_table :xero_order_syncs do |t|
-      t.integer :xero_sync_id
-      t.integer :order_id
-      t.string :xero_invoice_id
-      t.string :xero_payment_id
-      t.text :description
-      t.timestamps null: true
-    end unless table_exists?(:xero_order_syncs)
-
     create_table :membership_levels do |t|
       t.string :key, null: false
       t.string :name, null: false
@@ -135,23 +120,12 @@ class CreateMembershipTables < ActiveRecord::Migration[8.0]
       t.index :key, unique: true
     end unless table_exists?(:magazine_tiers)
 
-    # One row: the connection to the organisation's Xero, its tokens
-    # encrypted (Active Record encryption, keys in Rails credentials).
-    create_table :xero_connections do |t|
-      t.string :tenant_id
-      t.text :access_token
-      t.text :refresh_token
-      t.integer :expires_at # seconds since 1970, as Xero gives it
-      t.timestamps
-    end unless table_exists?(:xero_connections)
-
     add_missing :readers,
                 membership_id: [:integer],
                 special_cases: [:string],
                 fax: [:string],
                 bank_account_number: [:string],
-                disallow_renewal_mails: [:boolean, { default: false }],
-                xero_id: [:string]
+                disallow_renewal_mails: [:boolean, { default: false }]
     add_index :readers, :membership_id unless index_exists?(:readers, :membership_id)
   end
 
