@@ -18,6 +18,11 @@
         <h3><%= membership_section_heading(section) %></h3>
         <% keys.each do |key| %>
           <p><%= edit_membership_config key %></p>
+          <% if key == "membership.payment_provider" %>
+            <% payment_provider_settings.each do |own| %>
+              <p><%= edit_provider_config own %></p>
+            <% end %>
+          <% end %>
         <% end %>
         <% if section == :prices %>
           <%= render "radiant_membership_manager/admin/settings/levels_table" %>

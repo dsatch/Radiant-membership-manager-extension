@@ -24,6 +24,11 @@
     <h4><%= membership_section_heading(section) %></h4>
     <% keys.each do |key| %>
       <p class="ruled"><%= show_membership_config key %></p>
+      <% if key == "membership.payment_provider" %>
+        <% payment_provider_settings.each do |own| %>
+          <p class="ruled"><%= show_config own %></p>
+        <% end %>
+      <% end %>
     <% end %>
     <% if section == :prices %>
       <% RadiantMembershipManager::LevelRecord.ordered.each do |level| %>

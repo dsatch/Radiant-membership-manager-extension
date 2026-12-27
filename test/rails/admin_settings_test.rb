@@ -16,6 +16,24 @@ module RadiantMembershipManager
       keys.each { assert I18n.exists?("config.#{_1}"), "a label for #{_1}" }
     end
 
+    test "an installed payment provider's own settings are with the payment ones" do
+      get "/admin/reader_settings/edit", params: { section: "membership" }
+      assert_select "input[name=?]", "config[testpay.sandbox?]", 0
+      Radiant::Config.definitions["testpay.sandbox?"] = Radiant::Config::Definition.new(type: :boolean, default: false, notes: "No card is charged")
+      OnlinePayments.register(:testpay, name: "Test Pay", settings: ["testpay.sandbox?"]) { :gateway }
+      get "/admin/reader_settings/edit", params: { section: "membership" }
+      assert_select "#membership_payments_and_printing input[type=checkbox][name=?]", "config[testpay.sandbox?]"
+      assert_select "#membership_payments_and_printing .desc", "No card is charged"
+      labels = css_select("#membership_payments_and_printing label").map(&:text)
+      assert_equal labels.index("Payment Provider") + 1, labels.index { _1.match?(/testpay/i) || _1.match?(/sandbox/i) }, "under the provider"
+      put "/admin/reader_settings", params: { config: { "testpay.sandbox?" => "1" } }
+      follow_redirect!
+      assert_select "span#testpay_sandbox_", "Yes"
+    ensure
+      OnlinePayments.providers.delete("testpay")
+      Radiant::Config.definitions.delete("testpay.sandbox?")
+    end
+
     test "each Edit opens only its section" do
       get "/admin/reader_settings/edit", params: { section: "membership" }
       assert_select "form.reader_settings fieldset", 10

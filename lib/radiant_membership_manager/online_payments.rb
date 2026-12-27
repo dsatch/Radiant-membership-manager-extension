@@ -22,7 +22,10 @@ module RadiantMembershipManager
     # key: what the setting stores, such as "windcave". name: what the
     # Settings screen's menu shows. build: makes the provider when a
     # payment needs it, so it reads its settings and credentials then.
-    Provider = Data.define(:key, :name, :build)
+    # settings: the keys of its own Radiant settings, which the reader's
+    # settings page shows with the other payment settings (Dean, 27
+    # December 2026).
+    Provider = Data.define(:key, :name, :build, :settings)
     # id: the provider's own id for the payment, if it has one.
     Start = Data.define(:url, :id)
 
@@ -53,12 +56,12 @@ module RadiantMembershipManager
 
       # Adds a provider the site can choose. A provider gem calls this when
       # it loads, with a block that makes the provider.
-      def register(key, name:, &build)
+      def register(key, name:, settings: [], &build)
         key = key.to_s
         raise ArgumentError, "a payment provider's key is lowercase letters, digits and _, not #{key.inspect}" unless key.match?(/\A[a-z0-9_]+\z/)
         raise ArgumentError, "#{name} needs a block that makes the provider" unless build
 
-        providers[key] = Provider.new(key:, name:, build:)
+        providers[key] = Provider.new(key:, name:, build:, settings: settings.map(&:to_s).freeze)
       end
 
       # The registered providers, by key.

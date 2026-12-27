@@ -22,6 +22,14 @@ module RadiantMembershipManager
         safe_join([field, content_tag(:span, setting.description, class: "desc")])
       end
 
+      # The settings of the payment providers installed, which are their
+      # own (OnlinePayments.register).
+      def payment_provider_settings = OnlinePayments.providers.values.flat_map(&:settings)
+
+      def edit_provider_config(key)
+        safe_join([edit_config(key), content_tag(:span, ::Radiant::Config.definition_for(key).notes, class: "desc")])
+      end
+
       # A multi-line value shown a line at a time.
       def show_membership_config(key)
         setting = membership_setting(key)
