@@ -561,7 +561,7 @@ en:
           has_newsletter:
             "yes":
               label: "Yes"
-              note: "People choose to get them by email when they register, and can stop at any time"
+              note: "Recommended. This is important for communicating with people, because it lets them unsubscribe from newsletters at any time. They also choose whether to get them when they register."
             "no":
               label: "No"
           has_magazine:

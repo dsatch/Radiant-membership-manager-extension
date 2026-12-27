@@ -51,6 +51,8 @@ module RadiantMembershipManager
       OnlinePayments.register(:windcave, name: "Windcave") { :gateway }
       begin_with
       assert_redirected_to "#{PATH}/newsletter"
+      follow_redirect!
+      assert_match(/\ARecommended\..*unsubscribe/, css_select("#guide_has_newsletter_yes + span small").text)
       answer "newsletter", has_newsletter: "yes", newsletter_name: "Club News"
       assert_redirected_to "#{PATH}/emails"
       follow_redirect!
