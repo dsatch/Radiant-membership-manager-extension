@@ -151,6 +151,37 @@ module RadiantMembershipManager
       assert_response :ok
     end
 
+    test "coming back to change something, whatever answers are waiting" do
+      begin_with charge: "invoice"
+      the_rest
+      create!
+      get "/admin/readers/setup"
+      assert_select "#guide_go button", 1
+
+      # Answers that change nothing aren't changes waiting to be made.
+      answer "charge", charge: "invoice"
+      get "/admin/readers/setup"
+      assert_select "#guide_parts button", 7
+      assert_select "#guide_waiting", 0
+      assert_equal ["Start the guided setup"], css_select("#guide_go button").map(&:text)
+      get "#{PATH}/check"
+      assert_select "#guide_create button.next", "Finish"
+      post "#{PATH}/create"
+      assert_redirected_to "/admin/readers/setup"
+      assert_equal 0, SetupAnswers.count
+
+      # One that does is said to be waiting, and the parts stay.
+      answer "contact", website: "https://new.example.org", contact_email: "office@example.org"
+      get "/admin/readers/setup"
+      assert_select "#guide_parts button", 7
+      assert_select "#guide_waiting"
+      assert_equal ["Check my changes and finish", "Forget my answers and start again"], css_select("#guide_go button").map(&:text)
+
+      # An email already written has a link to where it's changed.
+      get "#{PATH}/emails"
+      assert_select "#guide_email_activation a[href*='/messages/']", "Change this email"
+    end
+
     test "a free organisation is asked nothing about money" do
       begin_with charge: "free"
       answer "newsletter", has_newsletter: "no"

@@ -243,7 +243,7 @@ module RadiantMembershipManager
       assert_equal 65, level("full").annual_price, "changed elsewhere since, so it's left"
       get "#{PATH}/check"
       assert_select "#guide_nothing"
-      assert_select "#guide_create button.next", 0
+      assert_select "#guide_create button.next", "Finish"
       answer "charge", charge: "free"
       assert_select "#guide_problems p", /Your levels have prices/
       answer "charge", charge: "website"

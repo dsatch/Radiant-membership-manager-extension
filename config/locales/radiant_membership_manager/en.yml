@@ -391,7 +391,9 @@ en:
         begin: "Start the guided setup"
         carry_on: "Carry on with the guided setup"
         about: "Answer a question at a time, and your levels, groups, pages and settings are made for you at the end. Come back at any time to change something or add to it."
-        go_to: "Go to a part to change it:"
+        finish: "Check my changes and finish"
+        waiting: "You have changes that haven't been made yet."
+        go_to: "Choose a part to change it or add to it:"
         start_again: "Forget my answers and start again"
         start_again_confirm: "Forget every answer in the guided setup? Nothing already made is changed."
         parts_label: "Parts of the setup"
@@ -457,6 +459,7 @@ en:
           layout: "It goes around the pages for registering, signing in and people's accounts."
           emails: "They're ready to use. Change them if you like."
           check: "Nothing has been made or changed yet. Check it, change anything, then go ahead."
+          check_nothing: "Your answers match what the site already has. To change something, choose its part from the list, such as Groups or Getting paid."
         fields:
           name:
             label: "Full name"
@@ -834,7 +837,9 @@ en:
           still_free: "The levels you have now are free, and stay free. To charge for them, go back to Membership levels and give them prices."
           no_codes: "Xero isn't connected, so account codes are set to \"-\". Put the real codes in under Readers → Settings if you connect it."
           create: "Go ahead"
+          done: "Finish"
         created:
+          nothing: "Nothing needed changing."
           saved: "Your settings are saved. This page shows what's left to do."
           made: "Done: %{things} made, and your settings saved. This page shows what's left to do."
           levels:
@@ -982,7 +987,7 @@ en:
             welcome: "Sent once their account is active. Clear both boxes if you don't want one."
           subject: "Subject"
           body: "Message"
-          already: "already written; follow the link to change it"
+          already: "Change this email"
           tags_note: "Parts such as <r:recipient:name /> are filled in for each person. Keep the ones ending in _url: they're the links people need."
           test_heading: "Send yourself a test"
           test_about: "Goes only to %{email}. Its links are for your own account."

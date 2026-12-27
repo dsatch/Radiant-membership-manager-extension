@@ -41,7 +41,7 @@
     <% if @question == "check" %>
       <%= form_tag admin_setup_guide_create_path, id: "guide_create" do %>
         <p class="go">
-          <% unless @guide.nothing_to_do? %><button type="submit" class="next"><%= gt "check.create" %></button><% end %>
+          <% if !@guide.nothing_to_do? %><button type="submit" class="next"><%= gt "check.create" %></button><% elsif !@guide.still_free? %><button type="submit" class="next"><%= gt "check.done" %></button><% end %>
           <button type="submit" form="guide_form" name="go" value="back"><%= gt "back" %></button>
         </p>
       <% end %>

@@ -509,6 +509,8 @@ Open the guided setup again to change what you have, or to add to it. The Setup 
 - **Membership levels** shows each level's name, who it's for and its price. Make the number bigger to add another.
 - Your other answers come back as they are now.
 
+The Setup page says if you have changes that haven't been made yet, and **Check my changes and finish** takes you to them.
+
 **Check and create** then lists only what's changing, with what it is now beside it. A new price doesn't change orders already made.
 
 Answering no to newsletters, the magazine or donations turns them off. The newsletter group stays, with the people in it, and so do the magazine's areas.

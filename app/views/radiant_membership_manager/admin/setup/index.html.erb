@@ -10,13 +10,17 @@
   <section id="guided_setup">
     <h2><%= gt["heading"] %></h2>
     <p><%= gt["about"] %></p>
-    <p class="go"><%= button_to gt[@guide.started? ? "carry_on" : "begin"], admin_setup_guide_path, method: :get, class: ("main" unless @checks.begun? && !@guide.started?) %>
-      <% if @guide.started? %><%= button_to gt["start_again"], admin_setup_guide_forget_path, form: { data: { turbo_confirm: gt["start_again_confirm"] } } %><% end %></p>
     <% parts = @guide.parts %>
+    <%# Answers waiting to be used: ones that change nothing don't count. %>
+    <% answered = @guide.next_to_do == "check" %>
+    <% waiting = @guide.started? && !(@checks.begun? && answered && @guide.nothing_to_do?) %>
     <% if parts.any? { |_, _, done| done } %>
-      <div id="guide_parts"><p><%= gt["go_to"] %></p>
+      <div id="guide_parts"><p><strong><%= gt["go_to"] %></strong></p>
         <div class="go"><% parts.each do |part, first, done| %><%= button_to "#{"✓ " if done}#{gt["parts.#{part}"]}", admin_setup_guide_question_path(first), method: :get %><% end %></div></div>
     <% end %>
+    <% if waiting && @checks.begun? %><p id="guide_waiting"><%= gt["waiting"] %></p><% end %>
+    <div class="go" id="guide_go"><%= button_to gt[!waiting ? "begin" : answered ? "finish" : "carry_on"], admin_setup_guide_path, method: :get, class: ("main" if waiting || !@checks.begun?) %>
+      <% if waiting %><%= button_to gt["start_again"], admin_setup_guide_forget_path, form: { data: { turbo_confirm: gt["start_again_confirm"] } } %><% end %></div>
   </section>
 
   <% if !@checks.begun? %>

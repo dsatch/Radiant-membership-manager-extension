@@ -4,7 +4,7 @@
     <legend><%= st["names.#{draft.function}"].upcase_first %></legend>
     <p class="note"><%= st["about.#{draft.function}"] unless draft.message && draft.function == "welcome" %></p>
     <% if draft.message %>
-      <p><%= link_to draft.message.subject, edit_admin_message_path(draft.message) %> <span class="note"><%= st["already"] %></span></p>
+      <p><%= draft.message.subject %><br><%= link_to st["already"], edit_admin_message_path(draft.message) %></p>
     <% else %>
       <div class="field"><%= label_tag "guide_email_#{draft.function}_subject", st["subject"] %><%= text_field_tag "emails[#{draft.function}][subject]", draft.subject, id: "guide_email_#{draft.function}_subject" %></div>
       <div class="field"><%= label_tag "guide_email_#{draft.function}_body", st["body"] %><%= text_area_tag "emails[#{draft.function}][body]", draft.body, id: "guide_email_#{draft.function}_body", rows: 8 %></div>

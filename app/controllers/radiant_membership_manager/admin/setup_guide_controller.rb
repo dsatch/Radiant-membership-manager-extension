@@ -34,7 +34,13 @@ module RadiantMembershipManager
       def create
         return redirect_to(admin_setup_guide_question_path(@guide.next_to_do), status: :see_other) unless @guide.next_to_do == "check"
 
-        @problems = @guide.nothing_to_do? ? [] : @guide.create!
+        if @guide.nothing_to_do?
+          @guide.forget! unless @guide.still_free?
+          flash[:notice] = gt("created.nothing")
+          return redirect_to(admin_setup_index_path, status: :see_other)
+        end
+
+        @problems = @guide.create!
         if @problems.any?
           @guide = SetupGuide.new
           @question = "check"

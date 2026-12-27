@@ -41,6 +41,7 @@ module RadiantMembershipManager
       end
 
       def guide_help
+        return gt("help.check_nothing") if @question == "check" && @guide.nothing_to_do?
         return gt("help.levels_there") if @question == "levels" && @guide.offered.any?
         return gt("help.groups_there") if @question == "groups" && @guide.groups.there?
         return gt("help.names_there") if guide_base == "names" && @guide.groups.there_already?(guide_kind)
