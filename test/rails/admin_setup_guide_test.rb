@@ -51,7 +51,7 @@ module RadiantMembershipManager
       assert_redirected_to "#{PATH}/organisation"
       follow_redirect!
       assert_select "h1", "What's your organisation called?"
-      assert_select "nav button[disabled]", 6, "the parts to come"
+      assert_select "nav button[disabled]", 5, "the parts to come: there's no layout to choose yet"
 
       answer "organisation", name: "Example Growers", short_name: "Growers"
       assert_redirected_to "#{PATH}/contact"
@@ -75,11 +75,11 @@ module RadiantMembershipManager
       the_rest
       get "#{PATH}/emails"
       answer "emails"
-      assert_redirected_to "#{PATH}/check"
+      assert_redirected_to "#{PATH}/magazine"
 
       assert setting("membership.name").blank?, "nothing's saved yet"
       assert_equal 0, LevelRecord.count
-      follow_redirect!
+      get "#{PATH}/check"
       assert_select "#guide_check_levels li", 3
       assert_select "#guide_check_levels li", "Business, NZD 1150.00"
       assert_select "#guide_check_extra li", "Admin fee, NZD 5.00"

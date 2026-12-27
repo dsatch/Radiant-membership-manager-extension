@@ -1,14 +1,14 @@
 module RadiantMembershipManager
   # The guided setup's third part (SetupGuide; Dean, 27 December 2026):
-  # newsletters, the magazine, how people pay, tax, Xero, donations, the
-  # layout of members' pages, and the emails they're sent.
+  # newsletters, the emails people are sent, the magazine, how people pay,
+  # tax, Xero, donations, and the layout of members' pages.
   #
   # As with the rest, the answers start from what the site has. Turning
   # something off clears its setting, and never removes a group, a delivery
   # area or an email.
   class SetupGuideDetails
-    QUESTIONS = { "newsletter" => "touch", "magazine" => "touch", "tiers" => "touch", "paying" => "paying", "tax" => "paying", "xero" => "paying",
-                  "donations" => "paying", "layout" => "looks", "emails" => "looks" }.freeze
+    QUESTIONS = { "newsletter" => "touch", "emails" => "touch", "magazine" => "touch", "tiers" => "touch", "paying" => "paying", "tax" => "paying", "xero" => "paying",
+                  "donations" => "paying", "layout" => "looks" }.freeze
     FIELDS = { "newsletter" => %w[has_newsletter newsletter_name],
                "magazine" => %w[has_magazine magazine_name magazine_pricing magazine_price magazine_code magazine_alone],
                "paying" => %w[pay_by bank_account payment_provider surcharge_percent surcharge_code],

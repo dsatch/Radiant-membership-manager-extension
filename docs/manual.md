@@ -435,9 +435,9 @@ Press **Start the guided setup**. It asks one question at a time:
 - **How people join**: whether membership is free, paid for on the website or paid by an invoice you send, whether someone approves each person, and your page of rules
 - **Membership levels**: one kind or several, their names and prices, and anything extra that's added to every membership each year
 - **Groups**: what you call them (branches, regions, teams, interest groups or your own word), how many, their names, and each one's home page. You can have more than one kind
-- **Keeping in touch**: email newsletters, and your magazine
+- **Keeping in touch**: email newsletters, the emails people get when they register, and your magazine
 - **Getting paid**: bank transfer or card, tax, what Xero needs, and donations
-- **How it looks**: the layout of members' pages, and the emails people get
+- **How it looks**: the layout of members' pages
 
 Each answer decides what's asked next, so a small free club has only a few questions. As you type prices, the box at the side shows what a new member would pay. Your answers are kept if you stop, and you can go back and change any of them.
 
@@ -477,6 +477,8 @@ New pages are drafts, which members can't see, unless you choose to publish them
 
 **People who've registered but haven't joined** are always kept in a group of their own, called Registered, until they join. You can write to them from **Readers → Messages**, and nothing is sent to them unless you do. Not all of them have asked for newsletters. To send only to those who have, use **Selected groups who are subscribed to newsletter**.
 
+**Emails.** The activation, password and welcome emails are written for you, with your organisation's name in them. Change them if you like, but keep the link in the first two. Clear the welcome email's subject and message if you don't want one. An email you have already is shown with a link, and you change it under **Readers → Messages**.
+
 **The magazine** is asked about when people pay on the website, as they choose it on the subscription form. Members can all pay one price, pay by where it's posted, or choose whether to have it. You then list the areas you post it to. An area has a price if members pay by area, or if people can get the magazine without joining.
 
 **Getting paid** has fewer questions if you send your own invoices: your bank account, and tax. Paying by card appears only if the website has an extension for a card payment company. Check the law where you are before adding a surcharge. Account codes, your financial year and the date to send invoices from are asked for only once Xero is connected.
@@ -496,8 +498,6 @@ New pages are drafts, which members can't see, unless you choose to publish them
 4. Go back to the guided setup. It asks for the account code for each thing people pay for, and your financial year.
 
 You can finish the setup without either and add them later.
-
-**Emails.** The activation, password and welcome emails are written for you, with your organisation's name in them. Change them if you like, but keep the link in the first two. Clear the welcome email's subject and message if you don't want one. An email you have already is shown with a link, and you change it under **Readers → Messages**.
 
 Nothing is made until the end. **Check and create** lists everything first, with a Change link beside each part. **Go ahead** then makes your levels, groups, pages and emails, and saves the settings, all together.
 

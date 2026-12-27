@@ -77,9 +77,9 @@ module RadiantMembershipManager
       answer "about-0", to: "another-0", home_page: "private", friends: "no", officers: "yes", roles: %w[president secretary newsletter_editor]
       answer "another-0", to: "pages", another: "no"
       answer "pages", to: "newsletter", publish: "yes", members_home: "public"
-      answer "newsletter", to: "layout", has_newsletter: "yes", newsletter_name: "Newsletter"
-      answer "layout", to: "emails", layout: "Main"
-      answer "emails", to: "check"
+      answer "newsletter", to: "emails", has_newsletter: "yes", newsletter_name: "Newsletter"
+      answer "emails", to: "layout"
+      answer "layout", to: "check", layout: "Main"
       finish
 
       register
@@ -114,14 +114,14 @@ module RadiantMembershipManager
       answer "about-1", to: "another-1", friends: "no", officers: "no"
       answer "another-1", to: "pages", another: "no"
       answer "pages", to: "newsletter", publish: "yes", members_home: "public"
-      answer "newsletter", to: "magazine", has_newsletter: "yes", newsletter_name: "Newsletter"
+      answer "newsletter", to: "emails", has_newsletter: "yes", newsletter_name: "Newsletter"
+      answer "emails", to: "magazine"
       answer "magazine", to: "tiers", has_magazine: "yes", magazine_name: "The Grower", magazine_pricing: "tier", magazine_alone: "yes"
       answer "tiers", to: "paying", tiers: rows({ name: "New Zealand", price: "50" }, { name: "Australia", price: "75" }, { name: "Rest of world", price: "90" })
       answer "paying", to: "tax", pay_by: "both", bank_account: "00-0000-0000000-00", payment_provider: "windcave", surcharge_percent: "2"
       answer "tax", to: "donations", taxed: "yes", tax_name: "GST", tax_number: "00-000-000", currency: "NZD"
       answer "donations", to: "layout", has_donations: "yes", fund_name: "Research Fund", signatory: "The Treasurer"
-      answer "layout", to: "emails", layout: "Main"
-      answer "emails", to: "check"
+      answer "layout", to: "check", layout: "Main"
       finish
 
       register

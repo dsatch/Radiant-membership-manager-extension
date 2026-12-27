@@ -51,6 +51,12 @@ module RadiantMembershipManager
       begin_with
       assert_redirected_to "#{PATH}/newsletter"
       answer "newsletter", has_newsletter: "yes", newsletter_name: "Club News"
+      assert_redirected_to "#{PATH}/emails"
+      follow_redirect!
+      assert_select "#guide_email_welcome_subject[value='Welcome to Smith & Sons Club']"
+      assert_match "Smith &amp; Sons Club", css_select("#guide_email_activation_body").text
+      bodies = %w[activation password_reset welcome].to_h { |f| [f, { subject: css_select("#guide_email_#{f}_subject").first["value"], body: css_select("#guide_email_#{f}_body").text }] }
+      answer "emails", emails: bodies.merge("welcome" => bodies["welcome"].merge(subject: "Kia ora"))
       assert_redirected_to "#{PATH}/magazine"
       answer "magazine", has_magazine: "yes", magazine_name: "The Whistle", magazine_pricing: "flat", magazine_price: "$30", magazine_alone: "yes"
       assert_redirected_to "#{PATH}/tiers"
@@ -71,12 +77,6 @@ module RadiantMembershipManager
       follow_redirect!
       assert_select "label", /Plain.*doesn't seem to include <r:content \/>/m
       answer "layout", layout: "Main"
-      assert_redirected_to "#{PATH}/emails"
-      follow_redirect!
-      assert_select "#guide_email_welcome_subject[value='Welcome to Smith & Sons Club']"
-      assert_match "Smith &amp; Sons Club", css_select("#guide_email_activation_body").text
-      bodies = %w[activation password_reset welcome].to_h { |f| [f, { subject: css_select("#guide_email_#{f}_subject").first["value"], body: css_select("#guide_email_#{f}_body").text }] }
-      answer "emails", emails: bodies.merge("welcome" => bodies["welcome"].merge(subject: "Kia ora"))
       assert_redirected_to "#{PATH}/check"
       assert_equal({ "welcome" => { "subject" => "Kia ora" } }, SetupAnswers.current.answers["emails"], "only what's changed is kept")
 
@@ -185,11 +185,12 @@ module RadiantMembershipManager
     test "a free organisation is asked nothing about money" do
       begin_with charge: "free"
       answer "newsletter", has_newsletter: "no"
+      assert_redirected_to "#{PATH}/emails"
+      answer "emails"
       assert_redirected_to "#{PATH}/layout"
       follow_redirect!
       assert_select "nav button", text: /Getting paid/, count: 0
       answer "layout", layout: "Main"
-      answer "emails"
       create!
       assert_equal ["", false, ""], [setting("newsletter_group_id").to_s, setting("features.magazine?"), setting("bank_account").to_s]
       assert_equal %w[activation password_reset welcome], RadiantReader::Message.pluck(:function_id).sort
@@ -199,6 +200,7 @@ module RadiantMembershipManager
       OnlinePayments.register(:windcave, name: "Windcave") { :gateway }
       begin_with charge: "invoice"
       answer "newsletter", has_newsletter: "no"
+      answer "emails"
       assert_redirected_to "#{PATH}/paying"
       follow_redirect!
       assert_equal %w[bank later], css_select("input[name=pay_by]").map { _1["value"] }
@@ -224,6 +226,8 @@ module RadiantMembershipManager
                             { has_newsletter: "yes", newsletter_name: "old members" } => /is for something else/,
                             { has_newsletter: "yes", newsletter_name: "members" } => /More than one group/ }]
       answer "newsletter", has_newsletter: "no"
+      wrong["emails", { { emails: { activation: { subject: "Hi", body: "No link" } } } => /must include its link/, { emails: { password_reset: { subject: "", body: "" } } } => /needs both/, { emails: { welcome: { subject: "Hi", body: "" } } } => /needs both/ }]
+      answer "emails", emails: { welcome: { subject: "", body: "" } }
       yes = { has_magazine: "yes", magazine_name: "Mag", magazine_pricing: "tier", magazine_alone: "no" }
       wrong["magazine", { {} => /Choose one/, yes.merge(magazine_name: "") => /magazine's name/, yes.merge(magazine_pricing: "x") => /how members get/, yes.merge(magazine_pricing: "flat", magazine_price: "lots") => /magazine's price/ }]
       answer "magazine", **yes
@@ -237,8 +241,6 @@ module RadiantMembershipManager
       answer "donations", has_donations: "no"
       wrong["layout", { {} => /Choose a layout/, { layout: "Nope" } => /Choose a layout/ }]
       answer "layout", layout: "Main"
-      wrong["emails", { { emails: { activation: { subject: "Hi", body: "No link" } } } => /must include its link/, { emails: { password_reset: { subject: "", body: "" } } } => /needs both/, { emails: { welcome: { subject: "Hi", body: "" } } } => /needs both/ }]
-      answer "emails", emails: { welcome: { subject: "", body: "" } }
       assert_redirected_to "#{PATH}/check"
       create!
       assert_equal 2, RadiantReader::Message.count, "no welcome email"
