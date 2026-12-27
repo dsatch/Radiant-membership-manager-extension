@@ -336,6 +336,27 @@ module RadiantMembershipManager
       @page.parts.create!(name: "body", content: @words)
     end
 
+    test "a group kept out of a members' area is asked about again only with another home page" do
+      with_a_members_area
+      share_with_seniors area: "no"
+      create!
+      assert_equal @page, @coach.reload.homepage
+      assert_equal "#{@coach.id}:#{@page.id}", Radiant::Config[SetupGuideGroups::KEPT_OUT]
+      get "#{PATH}/check"
+      assert_select "#guide_nothing"
+
+      # Ticking it lets the group in, and forgets.
+      answer "cards-1", rows: rows(as_it_is(@coach, area: "yes"))
+      create!
+      assert_equal [@seniors, @coach], @area.reload.groups.sort_by(&:id)
+      assert_equal "", Radiant::Config[SetupGuideGroups::KEPT_OUT].to_s
+
+      Radiant::Config[SetupGuideGroups::KEPT_OUT] = "#{@coach.id}:#{@area.id}"
+      @area.groups.delete(@coach)
+      get "#{PATH}/check"
+      assert_equal ["Seniors coach can open Seniors members' area"], css_select("#guide_check_cards-1 li").map(&:text)
+    end
+
     def share_with_seniors(**more) = answer("cards-1", rows: rows(as_it_is(@coach, home: "same", same: "id:#{@seniors.id}", **more)))
 
     test "a group that shares a home page can open its members' area, and sees the link to it" do
@@ -362,10 +383,20 @@ module RadiantMembershipManager
       assert_select "p:not(.when_same) #guide_rows_0_area[checked]", 1
       answer "cards-1", rows: rows(as_it_is(@coach, area: "no"))
       get "#{PATH}/check"
+      assert_equal ["Seniors coach can't open Seniors members' area, unless you tick its box later"], css_select("#guide_check_cards-1 li").map(&:text)
+      create!
+      assert_match "1 change made", flash[:notice]
+      assert_equal [@seniors], @area.reload.groups.to_a
+
+      # That's remembered once the answers are gone.
+      assert_equal 0, SetupAnswers.count
+      get "#{PATH}/check"
       assert_select "#guide_nothing"
       get "#{PATH}/cards-1"
       assert_select "p:not(.when_same) #guide_rows_0_area:not([checked])", 1
       answer "cards-1", rows: rows(as_it_is(@coach, area: "yes"))
+      get "#{PATH}/check"
+      assert_equal ["Seniors coach can open Seniors members' area"], css_select("#guide_check_cards-1 li").map(&:text)
 
       # Let in by hand, so only the link is left to do.
       @area.groups << @coach

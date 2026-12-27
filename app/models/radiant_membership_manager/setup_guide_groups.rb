@@ -36,6 +36,11 @@ module RadiantMembershipManager
       def link_only? = titles.empty?
     end
 
+    # The groups kept out of a members' area they could share, as
+    # "group:home page", so they aren't offered it each time (Dean, 27
+    # December 2026). One that moves to another home page is offered that.
+    KEPT_OUT = "membership.setup.kept_out".freeze
+
     # The groups made, the pages made for them, and the groups changed.
     Made = Data.define(:groups, :pages, :changed)
 
@@ -133,7 +138,7 @@ module RadiantMembershipManager
     def friends_to_add(i) = (friends?(i) ? rows(i).select { |row| row["id"] && levied?(row) && !befriended.include?(row["id"]) } : [])
 
     def nothing_to_do?
-      special_rows.empty? && settings.empty? && kinds.each_index.all? { |i| there_already?(i) && new_rows(i).empty? && changed_rows(i).empty? && friends_to_add(i).empty? && openings(i).empty? }
+      special_rows.empty? && settings.empty? && kinds.each_index.all? { |i| there_already?(i) && new_rows(i).empty? && changed_rows(i).empty? && friends_to_add(i).empty? && openings(i).empty? && keeping_out(i).empty? }
     end
 
     # The groups a group's home page can be the same as, as [name, value]:
@@ -166,6 +171,11 @@ module RadiantMembershipManager
     # pages as the others are (Dean, 27 December 2026). One that shares it
     # already is offered it too, and any can be left out on its card.
     def openings(i) = rows(i).reject { _1["area"] == "no" }.filter_map { opening(_1) }
+
+    # Those newly left out, which is remembered.
+    def keeping_out(i)
+      rows(i).select { _1["area"] == "no" }.filter_map { opening(_1) }.reject { |o| group(o.row) && !row_changes(o.row).key?("home") && kept_out?(group(o.row)) }
+    end
 
     def opening(row)
       final = page_row(row) or return
@@ -299,6 +309,7 @@ module RadiantMembershipManager
       places = kinds.each_index.to_h { |i| [i, heading(i)] }
       to_change = kinds.each_index.flat_map { changed_rows(_1) }.map { [_1, row_changes(_1)] }
       to_open = kinds.each_index.flat_map { openings(_1) }.map(&:row)
+      to_keep_out = kinds.each_index.flat_map { keeping_out(_1) }.map(&:row)
       special_rows.each { |row| made = made.with(groups: made.groups + 1) if make_special(row) }
       @members = nil
       made = made.with(pages: pages_above.count { |what, _| %i[public private].include?(what) })
@@ -327,7 +338,8 @@ module RadiantMembershipManager
       # Then those that share a home page, now that every page is there.
       kinds.each_index { |i| rows(i).each { |row| share_page!(row, groups) if row["home"] == "same" && (row["id"].nil? || to_change.any? { |r, new| r.equal?(row) && new.key?("home") }) } }
       to_open.each { |row| open_private_pages!(groups.fetch(reference(row)), groups.values) }
-      opened = to_open.count { |row| row["id"] && to_change.none? { |changed, _| changed.equal?(row) } }
+      keep_out!(to_keep_out.map { groups.fetch(reference(_1)) }, to_open.map { groups.fetch(reference(_1)) })
+      opened = (to_open + to_keep_out).count { |row| row["id"] && to_change.none? { |changed, _| changed.equal?(row) } }
       made.with(changed: to_change.size + opened)
     end
 
@@ -363,7 +375,7 @@ module RadiantMembershipManager
     def row_for(group)
       levy = levies[group.id]
       { "id" => group.id, "name" => group.name.to_s, "description" => group.description.to_s, "home" => (group.homepage ? "use" : "none"),
-        "path" => group.homepage&.path.to_s, "same" => "", "area" => "yes", "levy" => (levy ? format("%.2f", levy.annual_levy) : ""), "code" => levy&.current_account_code.to_s }
+        "path" => group.homepage&.path.to_s, "same" => "", "area" => (kept_out?(group) ? "no" : "yes"), "levy" => (levy ? format("%.2f", levy.annual_levy) : ""), "code" => levy&.current_account_code.to_s }
     end
 
     def existing_groups = @existing_groups ||= {}
@@ -469,6 +481,18 @@ module RadiantMembershipManager
       return levy!(group, row) unless levy
 
       levy.update!({ annual_levy: new["levy"], current_account_code: new["code"] }.compact)
+    end
+
+    def kept_out = @kept_out ||= ::Radiant::Config[KEPT_OUT].to_s.split(",")
+    def kept_out?(group) = kept_out.include?(home_of(group))
+    def home_of(group) = "#{group.id}:#{group.homepage_id}"
+
+    # Forgets those let in since, moved to another home page or deleted.
+    def keep_out!(groups, let_in)
+      now = kept_out | groups.map { home_of(_1.reload) }
+      now -= let_in.map { home_of(_1.reload) }
+      now &= RadiantReader::Group.where(id: now.map(&:to_i)).map { home_of(_1) }
+      ::Radiant::Config[KEPT_OUT] = now.join(",") unless now == kept_out
     end
 
     def share_page!(row, groups)

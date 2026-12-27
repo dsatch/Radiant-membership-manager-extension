@@ -450,7 +450,7 @@ Each answer decides what's asked next, so a small free club has only a few quest
 - **Same as another group** shares the home page of another group you've named, even one whose pages aren't made yet. A team and its coaches might share one.
 - **None yet** leaves it for later.
 
-Groups that share a home page share its officers and group admins too, because they're named on that page. One secretary then looks after both groups. They share the members' area below it too, and both see the link to it. To keep a group out, untick **Its members can open that page's members' area too**. Setup offers this for groups that share a home page already, so check the list at the end. A page that's only for some other group, such as a committee, stays as it is. If a group needs its own secretary, choose **Make pages for me**.
+Groups that share a home page share its officers and group admins too, because they're named on that page. One secretary then looks after both groups. They share the members' area below it too, and both see the link to it. To keep a group out, untick **Its members can open that page's members' area too**. Setup remembers that until you tick it again. Setup offers this for groups that share a home page already, so check the list at the end. A page that's only for some other group, such as a committee, stays as it is. If a group needs its own secretary, choose **Make pages for me**.
 
 You then choose which of the two is the home page. That's where links to the group go, and where its officers are named.
 

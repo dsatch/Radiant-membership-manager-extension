@@ -818,6 +818,8 @@ en:
           job_ended: "%{what}: no longer used. The %{name} group stays, with the people in it"
           opens: "%{name} can open %{pages}"
           link: "%{name} sees the link to the members' area on the %{page} page"
+          kept_out: "%{name} can't open %{pages}, unless you tick its box later"
+          no_link: "%{name} doesn't see the link to the members' area on the %{page} page, unless you tick its box later"
           moving: "Officers and group admins are named on a group's home page, so check they're named on the new one: %{names}. The old page stays."
           shut_out: "%{name}: its members can't all open \"%{page}\", as that page is for other groups. Change who can open it on the page itself."
           page_public: "%{title}, a public page with links to the groups' pages"
