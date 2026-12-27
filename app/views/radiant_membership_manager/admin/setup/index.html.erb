@@ -1,30 +1,44 @@
 <% include_stylesheet "admin/setup_guide" %>
-<h1><%= st "heading" %></h1>
-<p><%= st "about_wizard" %></p>
-<p id="registration_state"><strong><%= st(RadiantMembershipManager::SetupWizard.open? ? "registration_open" : "registration_closed") %></strong></p>
-<% guide = RadiantMembershipManager::SetupGuide.new %>
+<%# Radiant shows a form that's refused in its dark editing colours. %>
+<% body_classes.delete("reversed") %>
+<% open = RadiantMembershipManager::SetupChecks.open? %>
 <% gt = ->(key) { t("radiant_membership_manager.admin.setup_guide.#{key}") } %>
-<div class="box" id="guided_setup">
-  <p><%= gt["about"] %></p>
-  <p><%= button_to gt[guide.started? ? "carry_on" : "begin"], admin_setup_guide_path, method: :get, form: { style: "display: inline" } %>
-    <% if guide.started? %><%= button_to gt["start_again"], admin_setup_guide_forget_path, form: { style: "display: inline", data: { turbo_confirm: gt["start_again_confirm"] } } %><% end %></p>
-  <% parts = guide.parts %>
-  <% if parts.any? { |_, _, done| done } %>
-    <div id="guide_parts" style="margin-top: 1em"><p><%= gt["go_to"] %></p>
-      <% parts.each do |part, first, done| %><%= button_to "#{"✓ " if done}#{gt["parts.#{part}"]}", admin_setup_guide_question_path(first), method: :get, form: { style: "display: inline" } %> <% end %></div>
-  <% end %>
-</div>
-<table class="index" id="setup_steps">
-  <thead>
-    <tr><th><%= st "columns.step" %></th><th><%= st "columns.about" %></th><th><%= st "columns.status" %></th></tr>
-  </thead>
-  <tbody>
-    <% RadiantMembershipManager::SetupWizard::STEPS.each_with_index do |step, i| %>
-      <tr id="setup_<%= step %>">
-        <td class="name"><%= link_to "#{i + 1}. #{st("steps.#{step}.name")}", admin_setup_path(step) %></td>
-        <td><%= st "steps.#{step}.short" %></td>
-        <td><%= setup_status @wizard, step %></td>
-      </tr>
+<div id="setup_page">
+  <h1><%= st "heading" %></h1>
+  <p id="registration_state"><strong><%= st(open ? "registration_open" : "registration_closed") %></strong></p>
+
+  <section id="guided_setup">
+    <h2><%= gt["heading"] %></h2>
+    <p><%= gt["about"] %></p>
+    <p class="go"><%= button_to gt[@guide.started? ? "carry_on" : "begin"], admin_setup_guide_path, method: :get, class: ("main" unless @checks.begun? && !@guide.started?) %>
+      <% if @guide.started? %><%= button_to gt["start_again"], admin_setup_guide_forget_path, form: { data: { turbo_confirm: gt["start_again_confirm"] } } %><% end %></p>
+    <% parts = @guide.parts %>
+    <% if parts.any? { |_, _, done| done } %>
+      <div id="guide_parts"><p><%= gt["go_to"] %></p>
+        <div class="go"><% parts.each do |part, first, done| %><%= button_to "#{"✓ " if done}#{gt["parts.#{part}"]}", admin_setup_guide_question_path(first), method: :get %><% end %></div></div>
     <% end %>
-  </tbody>
-</table>
+  </section>
+
+  <% if !@checks.begun? %>
+    <p id="setup_later"><%= st "later" %></p>
+  <% else %>
+    <% problems, suggestions = @checks.problems, @checks.suggestions %>
+    <section id="setup_checks">
+      <h2><%= st "checks.heading" %></h2>
+      <% if problems.any? %>
+        <p><%= st(open ? "checks.missing_open" : "checks.missing") %></p>
+        <%= setup_list problems, "setup_missing" %>
+      <% else %>
+        <p id="setup_ready"><%= st "checks.nothing_missing" %></p>
+      <% end %>
+      <% if suggestions.any? %>
+        <p><%= st "checks.suggestions" %></p>
+        <%= setup_list suggestions, "setup_suggestions" %>
+      <% end %>
+    </section>
+    <%= render "test_emails" %>
+    <%= render "officers" if @officers.used? %>
+    <%= render "open", problems:, open: %>
+  <% end %>
+  <p><%= link_to st("all_settings"), admin_reader_settings_path %></p>
+</div>

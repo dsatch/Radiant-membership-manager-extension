@@ -102,7 +102,7 @@ module RadiantMembershipManager
       assert_equal "Main", Radiant::Config["reader.layout"]
       assert_equal "Kia ora", RadiantReader::Message.functional("welcome").subject
       assert_match "<r:recipient:activation_url />", RadiantReader::Message.functional("activation").body
-      assert_empty SetupWizard.new.problems.values.flatten, "ready to open"
+      assert_empty SetupChecks.new.problems, "ready to open"
       assert_equal 50, Pricing.new.calculator.quote(term: Term.year(2027), level: LevelRecord.first.key).total.to_i
 
       get "#{PATH}/check"

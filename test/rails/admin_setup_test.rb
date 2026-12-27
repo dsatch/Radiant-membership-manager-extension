@@ -1,20 +1,57 @@
 require "rails/test_helper"
 require_relative "../support/admin_pages"
+require_relative "../support/guide_answers"
 
 module RadiantMembershipManager
-  # The setup wizard, Readers → Setup: a new organisation from an empty
-  # site to open registration, and that it leaves alone what's there.
+  # Readers → Setup: what's missing, test emails, secretaries and opening
+  # registration, once the guided setup has been gone through.
   class AdminSetupTest < ActionDispatch::IntegrationTest
     include AdminPages
+    include GuideAnswers
 
     PATH = "/admin/readers/setup".freeze
 
     setup do
       ActionMailer::Base.deliveries.clear
       admin_sign_in
-      Layout.create!(name: "Site", content: "<html><body><r:content /></body></html>")
+      Page.create!(title: "Home", slug: "/", breadcrumb: "Home", status_id: 100)
+      Layout.create!(name: "Main", content: %(<r:content /><r:content part="signals" />))
     end
     teardown { Radiant::Config["reader.allow_registration?"] = "true" }
+
+    def answer(question, **params) = put("#{GUIDE}/#{question}", params: { go: "next", **params })
+    def setting(key) = Radiant::Config[key]
+    def group(name) = RadiantReader::Group.find_by!(name:)
+    def listed(id) = css_select("##{id} li").map { _1.text.squish }
+
+    # Teams with a home page each, and coaches who share it.
+    def set_up(publish: "yes")
+      answer "organisation", name: "Example Growers"
+      answer "contact", website: "https://growers.example.org", contact_email: "office@growers.example.org"
+      answer "charge", charge: "free"
+      answer "approval", approval: "no"
+      answer "kinds", kinds: "one"
+      answer "levels", rows: { "0" => { name: "Member" } }
+      answer "groups", has_groups: "yes"
+      answer "word-0", word: "Teams"
+      answer "names-0", rows: { "0" => { name: "North" }, "1" => { name: "North coaches" }, "2" => { name: "South" } }
+      answer "cards-0", rows: { "0" => { name: "North", home: "make" }, "1" => { name: "North coaches", home: "same", same: "name:North" }, "2" => { name: "South", home: "none" } }
+      answer "about-0", friends: "no", officers: "yes", roles: %w[secretary], home_page: "public"
+      answer "another-0", another: "no"
+      answer "pages", publish: publish
+      answer "newsletter", has_newsletter: "no"
+      answer "layout", layout: "Main"
+      answer "emails"
+      post "#{GUIDE}/create"
+      assert_redirected_to PATH, -> { css_select("#guide_problems").text }
+      get PATH
+      assert_response :ok
+    end
+
+    def reader(name, *groups)
+      RadiantReader::Reader.create!(forename: name, surname: "Member", email: "#{name.downcase}@example.nz", password: "Rimu-2026", password_confirmation: "Rimu-2026",
+                                    activated_at: Time.current).tap { |r| r.groups << groups }
+    end
 
     test "Setup is first in the Readers menu" do
       get "/admin/readers/groups"
@@ -22,236 +59,73 @@ module RadiantMembershipManager
       assert_select "#navigation a[href='/admin/readers']", "Readers", "the tab itself still opens the readers"
     end
 
-    def save(step, **params) = put("#{PATH}/#{step}", params:)
-    def setting(key) = Radiant::Config[key]
-    def group(name) = RadiantReader::Group.find_by(name:)
-    def wizard = SetupWizard.new
-
-    def organisation_step(**changes)
-      save "organisation", config: { "membership.name" => "Example Growers", "membership.short_name" => "Growers",
-                                     "membership.website" => "https://growers.example.org", "membership.contact_email" => "office@growers.example.org",
-                                     "membership.sender_email" => "office@growers.example.org" }.merge(changes)
-    end
-
-    def features_step(**on)
-      save "features", config: SetupWizard::KEYS["features"].grep(/\?\z/).to_h { [_1, on.key?(_1[/(\w+)\?/, 1].to_sym) ? "1" : "0"] }
-    end
-
-    def groups_step(names: "North\nSouth\n", heading: "Branches", **choices)
-      rows = SetupGroups.new.rows.to_h { |row| [row.kind, { choice: row.choice, name: row.name }] }
-      save "groups", groups: rows.merge(choices.transform_keys(&:to_s)), heading:, names:
-    end
-
-    def level(**changes)
-      { key: "full", name: "Full member", annual_price: "60", current_account_code: "200", kind: "level", position: "1", active: "1" }.merge(changes)
-    end
-
-    def prices_step(levels: { new_0: level }, levies: levy_params)
-      save "prices", levels:, levies:, config: { "membership.tax_name" => "GST" }
-    end
-
-    def levy_params(north: "15", south: "0")
-      { group("North").id => { annual_levy: north, current_account_code: "210" }, group("South").id => { annual_levy: south, current_account_code: "210" } }
-    end
-
-    def emails_step(**messages)
-      drafts = SetupEmails.new.drafts.to_h { |d| [d.function, { subject: d.subject, body: d.body }] }
-      save "emails", config: { "reader.layout" => "Site" }, messages: drafts.merge(messages.transform_keys(&:to_s))
-    end
-
-    def set_up
-      organisation_step
-      features_step(levels: true)
-      groups_step
-      prices_step
-      save "payments", config: { "membership.bank_account" => "00-0000-0000000-00" }
-      emails_step
-    end
-
-    test "a new organisation is set up step by step, and registration opens only at the end" do
+    test "a new site has only the guided setup to start" do
       get PATH
-      assert_response :ok
-      assert_select "#setup_steps tbody tr", 8
-      assert_select "#registration_state", /closed/
-      refute wizard.ready?
+      assert_select "#registration_state", /closed|open/
+      assert_select "#guided_setup button.main", "Start the guided setup"
+      assert_select "#setup_later"
+      assert_select "#setup_checks, #setup_open, #setup_test_emails, #setup_secretaries", 0
+      get "#{PATH}/organisation"
+      assert_response :not_found, "the old steps have gone"
+    end
 
-      organisation_step
-      assert_redirected_to "#{PATH}/features"
-      assert_equal "Example Growers", setting("membership.name")
+    test "registration opens once nothing's missing, and not before" do
+      set_up
+      assert_no_match(/translation missing/i, response.body)
       assert_equal ["growers.example.org", "Example Growers", "office@growers.example.org"], %w[site.host email.name email.address].map { setting(_1) }
-      assert_equal false, setting("reader.allow_registration?"), "closed from the first save"
-
-      features_step(levels: true, group_friends: true)
-      assert RadiantMembershipManager.organisation.levels?
-      refute RadiantMembershipManager.organisation.magazine?
-
-      groups_step
-      assert_redirected_to "#{PATH}/prices"
-      %w[members secretary newsletter non_members past_members non_renewed_members resigned].each do |kind|
-        assert RadiantReader::Group.exists?(id: setting("membership.#{kind}_group_id")), kind
-      end
-      assert setting("membership.roles_group_id").blank?
-      assert_equal [group("Members").id, group("Branches").id], group("North").ancestor_ids
-      assert_nil group("Newsletter").parent
-
-      get "#{PATH}/prices"
-      assert_response :ok
-      assert_select "#setup_levies tbody tr", 2
-      assert_select "#setup_example", 0
-      prices_step
-      assert_redirected_to "#{PATH}/payments"
-      assert_equal [15, 0], [group("North"), group("South")].map { |g| SubscriptionGroupRecord.find_by!(group_id: g.id).annual_levy.to_i }
-      get "#{PATH}/prices"
-      assert_select "#setup_example tr", 3
-      assert_select "#setup_example", /75\.00/
-
-      save "payments", config: { "membership.bank_account" => "00-0000-0000000-00" }
-      get "#{PATH}/open"
-      assert_select "#setup_missing li", 3
+      RadiantReader::Message.functional("password_reset").destroy
+      get PATH
+      assert_equal ["There's no password email yet. Change it"], listed("setup_missing")
+      assert_select "#setup_missing a[href='#{GUIDE}/emails']"
+      assert_select "#setup_open button", 0
       post "#{PATH}/open"
-      refute SetupWizard.open?, "refused while something's missing"
-
-      emails_step
-      assert_redirected_to "#{PATH}/officers"
-      assert_equal 3, RadiantReader::Message.where(function_id: SetupEmails::FUNCTIONS).count
-      refute SetupWizard.open?, "an activation email doesn't open it"
+      refute SetupChecks.open?, "refused while something's missing"
       visitor = open_session
       visitor.get "/account/register"
       visitor.assert_response :forbidden
 
-      get "#{PATH}/open"
+      answer "emails"
+      post "#{GUIDE}/create"
+      get PATH
       assert_select "#setup_ready"
+      assert_equal [], listed("setup_suggestions")
       post "#{PATH}/open"
-      assert SetupWizard.open?
+      assert SetupChecks.open?
       visitor.get "/account/register"
       visitor.assert_response :ok
       get PATH
-      assert_select "#registration_state", /open/
+      assert_select "#registration_state", /Registration is open/
+      assert_select "#setup_opened"
+      answer "contact", website: "https://growers.example.org", contact_email: "office@growers.example.org", phone: "07 123 4567"
+      post "#{GUIDE}/create"
+      assert SetupChecks.open?, "a change leaves it open"
     end
 
-    test "every step's page shows on an empty site and on one that's set up" do
-      2.times do
-        SetupWizard::STEPS.each do |step|
-          get "#{PATH}/#{step}"
-          assert_response :ok, step
-          assert_no_match(/translation missing/i, response.body, step)
-        end
-        set_up
-      end
-      get "#{PATH}/nonsense"
-      assert_response :not_found
-    end
-
-    test "the steps look like the reader settings" do
-      get "#{PATH}/emails"
-      assert_select "head link[rel=stylesheet][href*='admin/reader']", 1
-      assert_select "body.reversed.setup_wizard form#setup_form.reader_settings"
-      assert_select "p input.textbox#message_subject_activation:not([style])"
-      assert_select "p textarea.textarea#message_body_activation:not([style])"
-    end
-
-    test "looking changes nothing, and a site that's open stays open" do
+    test "each thing that's missing links to where it's put right" do
       set_up
-      Radiant::Config["reader.allow_registration?"] = "true"
-      before = Radiant::Config.pluck(:key, :value).to_h
-      SetupWizard::STEPS.each { |step| get "#{PATH}/#{step}" }
-      assert_equal before.compact_blank, Radiant::Config.pluck(:key, :value).to_h.compact_blank
-      organisation_step("membership.phone" => "07 123 4567")
-      assert SetupWizard.open?
-    end
-
-    test "each step's form saves as a browser sends it" do
-      send_step = lambda do |step, changes = {}|
-        get "#{PATH}/#{step}"
-        submit_form("#setup_form", changes)
-        assert_redirected_to %r{#{PATH}/}, -> { "#{step}: #{css_select('#setup_errors li').map(&:text).join('; ')}" }
+      { "membership.name" => "organisation", "membership.website" => "contact", "membership.currency" => "settings" }.each do |key, place|
+        was = setting(key)
+        Radiant::Config.where(key:).update_all(value: "")
+        Radiant::Config.initialize_cache
+        assert_equal [place], SetupChecks.new.problems.map(&:first).uniq, key
+        get PATH
+        assert_select "#setup_missing a[href='#{place == "settings" ? "/admin/readers/settings/edit?section=membership" : "#{GUIDE}/#{place}"}']" unless place == "settings"
+        assert_select "#setup_missing a", "Go to the settings" if place == "settings"
+        Radiant::Config[key] = was
       end
-      send_step.("organisation", "config[membership.name]" => "Example Growers", "config[membership.website]" => "https://growers.example.org",
-                                 "config[membership.sender_email]" => "office@growers.example.org")
-      send_step.("features")
-      send_step.("groups", "names" => "North")
-      send_step.("prices", "levels[new_0][key]" => "full", "levels[new_0][name]" => "Full", "levels[new_0][annual_price]" => "60",
-                           "levels[new_0][current_account_code]" => "200")
-      %w[payments emails officers].each { |step| send_step.(step) }
-      assert wizard.ready?, wizard.problems.inspect
-      assert_equal 1, LevelRecord.count
-      2.times { %w[organisation features groups prices payments emails officers].each { |step| send_step.(step) } }
-      assert wizard.ready?
+      RadiantReader::Group.find(setting("membership.resigned_group_id")).update!(parent: group("Members"))
+      assert_equal [["settings", "Resigned can't be below Members, because a subscription would then include it."]], SetupChecks.new.problems
     end
 
-    test "what's there already is kept" do
-      members = RadiantReader::Group.create!(name: "Our members")
-      north = RadiantReader::Group.create!(name: "North", parent: members)
-      Radiant::Config["membership.members_group_id"] = members.id.to_s
-      Radiant::Config["site.host"] = "www.example.org"
-      message = RadiantReader::Message.create!(subject: "Ours", body: "Go <r:recipient:activation_url />", function_id: "activation")
-      organisation_step
-      assert_equal "www.example.org", setting("site.host")
-      groups_step(heading: "", names: "north\nEast", members: { choice: "new", name: "Members" })
-      assert_equal members.id.to_s, setting("membership.members_group_id").to_s
-      assert_nil group("Members")
-      assert_equal [north, group("East")], members.reload.children.to_a.sort_by(&:id)
-      emails_step(activation: { subject: "Other", body: "Other" })
-      assert_equal ["Ours"], RadiantReader::Message.where(function_id: "activation").pluck(:subject)
-      assert_equal message, RadiantReader::Message.functional("activation")
-    end
-
-    test "a group that's there can be chosen, once" do
-      friends = RadiantReader::Group.create!(name: "Supporters")
-      groups_step(members: { choice: friends.id, name: "" }, secretary: { choice: friends.id, name: "" })
-      assert_response :unprocessable_entity
-      assert_select "#setup_errors li", /Supporters is chosen for more than one job/
-      assert setting("membership.members_group_id").blank?
-      groups_step(members: { choice: friends.id, name: "" })
-      assert_equal friends.id.to_s, setting("membership.members_group_id").to_s
-    end
-
-    test "a step with a mistake saves nothing, and shows what was typed" do
-      assert_no_difference(-> { RadiantReader::Group.count }) { groups_step(members: { choice: "", name: "" }, names: "West") }
-      assert_response :unprocessable_entity
-      assert_select "#setup_errors li", 1
-      assert_select "textarea[name=names]", /West/
-      assert setting("membership.members_group_id").blank?
-
-      organisation_step("membership.website" => "not a web address")
-      assert_response :unprocessable_entity
-      assert setting("membership.name").blank?
-      assert_select "input[name='config[membership.website]'][value='not a web address']"
-
-      groups_step
-      assert_no_difference(-> { LevelRecord.count }) { prices_step(levies: levy_params(north: "-4")) }
-      assert_response :unprocessable_entity
-      assert_select "#setup_errors li", /North needs a levy/
-      assert_select "input[value='Full member']"
-    end
-
-    test "groups the re-apply button looks after can't be below the members group" do
-      members = RadiantReader::Group.create!(name: "Members")
-      inside = RadiantReader::Group.create!(name: "News", parent: members)
-      groups_step(newsletter: { choice: inside.id, name: "" })
-      assert_response :unprocessable_entity
-      assert_select "#setup_errors li", /Newsletter can't be below Members/
-    end
-
-    test "only a step's own settings are saved there" do
-      save "features", config: { "membership.features.levels?" => "1", "admin.title" => "Mine", "reader.allow_registration?" => "1" }
-      refute_equal "Mine", setting("admin.title")
-      refute SetupWizard.open?
-    end
-
-    test "an email must keep its link, and one cleared isn't made" do
-      organisation_step
-      emails_step(activation: { subject: "Hi", body: "No link" })
-      assert_response :unprocessable_entity
-      assert_equal 0, RadiantReader::Message.count
-      emails_step(welcome: { subject: "", body: "" })
-      assert_equal %w[activation password_reset], RadiantReader::Message.pluck(:function_id).sort
-    end
-
-    test "the last step says what the layout doesn't show" do
-      set_up
-      about = ->(content) { Layout.find_by!(name: "Site").update!(content:); get "#{PATH}/open"; css_select("#setup_suggestions li").map(&:text).grep(/: The layout/).size }
+    test "what's worth a look: drafts, an insecure address and what the layout leaves out" do
+      set_up publish: "no"
+      assert_equal ["These home pages are still drafts, so members can't see them: Members and North. Go to the pages"], listed("setup_suggestions")
+      Radiant::Config["membership.website"] = "http://growers.example.org"
+      Radiant::Config["membership.back_office_emails"] = ""
+      RadiantReader::Message.functional("welcome").destroy
+      about = ->(content) { Layout.find_by!(name: "Main").update!(content:); get PATH; listed("setup_suggestions").grep(/The layout/).size }
       assert_equal 2, about.("<body><r:title /></body>")
+      assert_equal 6, listed("setup_suggestions").size
       assert_equal 2, about.('<r:content part="sidebar" />'), "a part that isn't the page's own"
       assert_equal 1, about.("<body><r:content /></body>")
       assert_equal 1, about.('<r:content part="signals" />')
@@ -260,14 +134,27 @@ module RadiantMembershipManager
       assert_select "#setup_ready"
     end
 
-    test "an organisation's name is plain text in the drafts" do
-      organisation_step("membership.name" => "Oak & <r:title />")
-      body = SetupEmails.new.drafts.first.body
-      assert_includes body, "Oak &amp; &lt;r:title /&gt;"
+    test "a new web address or email address goes into emails too, unless theirs was set apart" do
+      set_up
+      answer "contact", website: "https://www.example.com", contact_email: "hello@example.com", sender_email: "hello@example.com"
+      post "#{GUIDE}/create"
+      assert_equal ["www.example.com", "hello@example.com"], %w[site.host email.address].map { setting(_1) }
+      Radiant::Config["site.host"] = "other.example.com"
+      answer "contact", website: "https://www.example.org", contact_email: "hello@example.com", sender_email: "hello@example.com"
+      post "#{GUIDE}/create"
+      assert_equal "other.example.com", setting("site.host")
+    end
+
+    test "looking changes nothing" do
+      set_up
+      before = Radiant::Config.pluck(:key, :value).to_h.compact_blank
+      get PATH
+      assert_equal before, Radiant::Config.pluck(:key, :value).to_h.compact_blank
     end
 
     test "a test email goes to the administrator only" do
       set_up
+      assert_select "#setup_test_emails button", 3
       SetupEmails::FUNCTIONS.each { post "#{PATH}/test_email", params: { function: _1, email: "someone@example.com" } }
       assert_equal [["admin@example.nz"]] * 3, ActionMailer::Base.deliveries.map(&:to)
       ActionMailer::Base.deliveries.each do |mail|
@@ -279,45 +166,51 @@ module RadiantMembershipManager
       assert_response :not_found
     end
 
-    test "a group's home page and secretary are set, once, from its members" do
+    test "an organisation's name is plain text in the drafts" do
+      assert_includes SetupEmails.usual("activation", :body, "Oak & <r:title />"), "Oak &amp; &lt;r:title /&gt;"
+    end
+
+    test "a group's secretary is chosen once, from its members, and groups that share a home page share them" do
       set_up
-      home = Page.create!(title: "Home", slug: "/", breadcrumb: "Home", status_id: 100)
-      page = Page.create!(title: "North", slug: "north", breadcrumb: "North", status_id: 1, parent: home)
-      ann = RadiantReader::Reader.create!(forename: "Ann", surname: "Member", email: "ann@example.nz", password: "Rimu-2026",
-                                          password_confirmation: "Rimu-2026")
-      north = group("North")
-      officers = ->(**row) { save "officers", officers: { north.id => row } }
+      north, coaches = group("North"), group("North coaches")
+      page = north.homepage
+      assert_equal page, coaches.homepage
+      assert_select "#setup_secretaries input[type=text]", 0, "nobody to choose yet"
+      assert_select "#secretaries_waiting", /North and North coaches/
+      assert_select "#secretaries_homeless", /South/
+      cam = reader("Cam", coaches)
+      sue = reader("Sue", group("South"))
+      choose = ->(email) { post "#{PATH}/secretaries", params: { secretaries: { page.id => email } } }
 
-      officers.(path: "/nowhere", email: "")
-      assert_select "#setup_errors li", %r{no page at /nowhere}
-      officers.(path: "", email: "ann@example.nz")
-      assert_select "#setup_errors li", /home page before/
-      officers.(path: "/north", email: "ann@example.nz")
-      assert_select "#setup_errors li", /isn't in this group/
-      assert_nil north.reload.homepage
+      get PATH
+      assert_select "#setup_secretaries label", "North and North coaches: secretary's email address"
+      choose.("nobody@example.nz")
+      assert_response :unprocessable_entity
+      assert_select "#setup_secretaries .problems", /nobody is registered/
+      assert_select "#secretary_#{page.id}[value='nobody@example.nz']"
+      choose.(sue.email)
+      assert_select "#setup_secretaries .problems", /Sue Member isn't in this group/
+      choose.("CAM@example.nz")
+      assert_redirected_to PATH
+      [north, coaches].each { assert AdministeredGroups.allowed?(_1, cam) }
+      assert_includes cam.reload.group_ids, setting("membership.secretary_group_id").to_i
 
-      ann.groups << north
-      officers.(path: "https://growers.example.org/north/", email: "ANN@example.nz")
-      assert_redirected_to "#{PATH}/open"
-      assert_equal page, north.reload.homepage
-      assert AdministeredGroups.allowed?(north, ann)
-      assert_includes ann.reload.group_ids, group("Secretaries").id
-
-      officers.(path: "/", email: "admin@example.nz")
-      assert_equal page, north.reload.homepage
-      assert_equal ann.id.to_s, AdministeredGroups.home_page_fields(north)["secretary_reader_id"]
+      north.readers << sue
+      choose.(sue.email)
+      assert_equal cam.id.to_s, AdministeredGroups.home_page_fields(north)["secretary_reader_id"], "the secretary hands it on"
+      get PATH
+      assert_select "#setup_secretaries li a", "Cam Member"
     end
 
     test "administrators only" do
       delete "/admin/logout"
       reset!
       admin_sign_in("editor", admin: false)
-      [-> { get PATH }, -> { get "#{PATH}/organisation" }, -> { organisation_step }, -> { post "#{PATH}/open" },
+      [-> { get PATH }, -> { post "#{PATH}/open" }, -> { post "#{PATH}/secretaries", params: { secretaries: {} } },
        -> { post "#{PATH}/test_email", params: { function: "activation" } }].each do |request|
         request.call
         assert_not_equal 200, response.status
       end
-      assert setting("membership.name").blank?
       assert_empty ActionMailer::Base.deliveries
     end
   end

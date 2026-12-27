@@ -134,7 +134,7 @@ module RadiantMembershipManager
       sections = Pricing.new.subscription_groups.sections
       assert_equal ["Branches", "Interest groups"], sections.map { _1.first.name }
       assert_equal 35, Pricing.new.calculator.quote(term: Term.year(2027), level: nil, main_group: group("North").id).total.to_i
-      assert_empty SetupWizard.new.problems["groups"]
+      assert_empty SetupGroups.problems(RadiantMembershipManager.organisation)
     end
 
     test "published pages can be seen, and the kind's page lists its groups' pages" do
@@ -185,7 +185,7 @@ module RadiantMembershipManager
       get "/members/regions/west/members-area/"
       assert_no_match(/This page is for West only/, response.body)
       assert setting("secretary_group_id").blank?, "no officers, so no secretaries group"
-      assert_empty SetupWizard.new.problems["groups"]
+      assert_empty SetupGroups.problems(RadiantMembershipManager.organisation)
     end
 
     test "members who don't pay on the website aren't asked for levies or a main group" do

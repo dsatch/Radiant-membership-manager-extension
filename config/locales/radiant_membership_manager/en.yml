@@ -341,7 +341,7 @@ en:
           button: "Re-apply subscription groups"
           not_yet: "The button to do this appears once a subscription has been paid for. Until then it would only take members out of the groups they've been put in by hand."
         heading: "Membership administration"
-        setup_link: "Set up a new organisation step by step"
+        setup_link: "Set up a new organisation, or change its set-up"
         problems: "These settings need attention before membership works properly:"
         not_offered: "not offered"
         levels:
@@ -387,9 +387,10 @@ en:
           reports: "Reports"
       # The guided setup (SetupGuide).
       setup_guide:
+        heading: "Guided setup"
         begin: "Start the guided setup"
         carry_on: "Carry on with the guided setup"
-        about: "Answer a question at a time, and your levels, groups, pages and settings are made for you at the end. Then use the steps below to send yourself a test email, choose secretaries and open registration."
+        about: "Answer a question at a time, and your levels, groups, pages and settings are made for you at the end. Come back at any time to change something or add to it."
         go_to: "Go to a part to change it:"
         start_again: "Forget my answers and start again"
         start_again_confirm: "Forget every answer in the guided setup? Nothing already made is changed."
@@ -834,8 +835,8 @@ en:
           no_codes: "Xero isn't connected, so account codes are set to \"-\". Put the real codes in under Readers → Settings if you connect it."
           create: "Go ahead"
         created:
-          saved: "Your settings are saved. The steps below show what's left to do."
-          made: "Done: %{things} made, and your settings saved. The steps below show what's left to do."
+          saved: "Your settings are saved. This page shows what's left to do."
+          made: "Done: %{things} made, and your settings saved. This page shows what's left to do."
           levels:
             one: "1 membership level or charge"
             other: "%{count} membership levels and charges"
@@ -910,69 +911,21 @@ en:
           no_root: "Your site has no home page yet, so other pages can't be made. Make it under Content first."
       setup:
         heading: "Setup"
-        about_wizard: "What a new organisation needs before people can join. Do the steps in any order, over as many sittings as you like. Everything is saved in the ordinary settings, groups and messages, so you can change it there later. Nothing you already have is replaced or deleted."
         registration_open: "Registration is open."
-        registration_closed: "Registration is closed. It opens at the last step."
-        back_to_list: "Back to the list of steps"
-        step_heading: "Step %{number} of %{count}: %{name}"
-        still_to_do: "Still to do on this step:"
-        save_and_next: "Save and Next"
-        save: "Save"
-        saved: "Saved: %{step}."
-        not_saved: "Nothing was saved. Please check the problems listed below."
-        all_settings: "All the settings, including those this setup doesn't ask about"
-        columns:
-          step: "Step"
-          about: "What it covers"
-          status: "Status"
-        status:
-          done: "Done"
-          optional: "Optional"
-          to_do:
-            one: "1 thing to do"
-            other: "%{count} things to do"
-          waiting: "Waiting for the other steps"
-          ready: "Ready to open"
-          opened: "Open"
-        steps:
-          organisation:
-            name: "Your organisation"
-            short: "Its name, website, email addresses and phone"
-            about: "These appear on invoices, forms and emails."
-          features:
-            name: "What you'll use"
-            short: "Membership levels, main groups, magazine, donations and friends"
-            about: "Tick only what you need. The later steps leave out what isn't ticked, and you can come back and tick more."
-          groups:
-            name: "Groups"
-            short: "The members group, branches, and who gets newsletters"
-            about: "Reader groups decide what people can see and which emails they get. Let this step make them for you, or choose groups you already have."
-          prices:
-            name: "Prices"
-            short: "Tax, membership levels, and a levy for each branch"
-            about: "What people pay to join. Prices are for a full year."
-          payments:
-            name: "Getting paid"
-            short: "Bank account, paying online, and Xero"
-            about: "How people pay you. Leave out anything you don't use."
-          emails:
-            name: "Emails and page layout"
-            short: "The emails people get when they register, and how their pages look"
-            about: "Registration can't work without the activation and password emails. The drafts below are ready to change to suit you."
-          officers:
-            name: "Officers and group admins"
-            short: "Officer roles, and each branch's home page and secretary"
-            about: "Optional, and easier once your first members have joined, because only a group's members can be its officers."
-          open:
-            name: "Check and open"
-            short: "What's missing, then open registration"
-            about: "The last look before people can register."
-        about:
-          reader_layout: 'The layout for members'' pages, such as registration and their account. Its content needs <r:content />, and <r:content part="signals" /> to show messages such as "Thanks for registering".'
-          site_host: "This site's address without https://, such as www.example.org. The links in emails use it."
-          email_name: "Who emails come from."
-          email_address: "The address emails come from."
-          email_layout: "The layout put around each email. Leave it blank to use one named email, if you have one."
+        registration_closed: "Registration is closed."
+        later: "When you've finished the guided setup, this page checks that nothing's missing, sends you test emails and opens registration."
+        all_settings: "All the settings"
+        links:
+          guide: "Change it"
+          settings: "Go to the settings"
+          content: "Go to the pages"
+          design: "Go to the layouts"
+        checks:
+          heading: "Check"
+          missing: "Before registration can open:"
+          missing_open: "These need putting right:"
+          nothing_missing: "Nothing is missing."
+          suggestions: "Worth a look:"
         problems:
           levels: "Membership levels:"
           provider_missing: "The online payment provider chosen isn't installed. Choose one that is, or leave it blank."
@@ -989,82 +942,35 @@ en:
           not_https: "Your website address starts with http://. People will be typing passwords, so it should be https://."
           no_back_office: "There are no back-office emails, so nobody is told about payments."
           no_welcome: "There's no welcome email. People can still register without one."
+          drafts:
+            one: "This home page is still a draft, so members can't see it: %{pages}."
+            other: "These home pages are still drafts, so members can't see them: %{pages}."
         groups:
-          special_heading: "Groups with a job"
-          required: "needed"
-          already: "already set"
-          make_new: "Make a new group"
-          none: "Don't use this"
-          new_name_for: "Name of the new group for %{kind}"
-          columns:
-            for: "What it's for"
-            group: "Group"
-            new_name: "Name, if new"
           kinds:
             members:
               name: "Members"
               default: "Members"
-              about: "Everyone with a current subscription."
             secretary:
               name: "Secretaries"
               default: "Secretaries"
-              about: "They can register new people."
             newsletter:
               name: "Newsletter"
               default: "Newsletter"
-              about: "Everyone who has said yes to newsletters."
             non_members:
               name: "Registered"
               default: "Registered"
-              about: "Not yet a member. People who have registered but not joined. They leave it when they join."
             past_members:
               name: "Past members"
               default: "Past members"
-              about: "People who once paid but have no current subscription."
             non_renewed_members:
               name: "Not renewed"
               default: "Not renewed"
-              about: "People whose subscription ended last year."
             resigned:
               name: "Resigned"
               default: "Resigned"
-              about: "Staff put people here when they resign."
             roles:
               name: "Member roles"
               default: "Member roles"
-              about: "A heading. Each group below it is listed as a role in the members report."
-          choosable_heading: "Branches, or other groups members can join"
-          choosable_about: "If members choose a branch, region or interest group when they join, list them here, one to a line. Leave it empty if you have none. You can add more later."
-          now: "Below the members group now:"
-          heading_label: "Heading"
-          heading_about: "The group they go under, such as Branches. Leave it blank to put them straight below the members group."
-          heading_default: "Branches"
-          names_label: "New groups, one to a line"
-          errors:
-            required: "%{kind}: a group is needed. Choose one, or make a new one."
-            no_name: "%{kind}: the new group needs a name."
-            gone: "%{kind}: the group chosen has gone."
-            twice: "%{name} is chosen for more than one job."
-            has_levy: "%{name} has its own levy, so other groups can't go below it. Use another heading."
-        prices:
-          account_codes: "Each needs an account code, which goes on the invoice for Xero. If you don't use Xero, any short code will do."
-          levies_heading: "Levies"
-          levies_about: "What each group costs on top of the membership level. Put 0 for one that's free. A group with no levy filled in can't be chosen when joining."
-          group: "Group"
-          annual_levy: "Levy a year"
-          current_account_code: "Xero account"
-          advance_account_code: "Advance account"
-          example_heading: "What a new member would pay"
-          example_about: "For a full year, with the first level and the first group on offer."
-          total: "Total"
-        payments:
-          connections: "Connections"
-          providers: "Online payment providers installed: %{names}."
-          no_providers: "No online payment provider is installed. People can still pay by direct credit."
-          xero_keys: "Xero's keys are in place."
-          xero_link: "Connect to Xero"
-          no_xero_keys: "Xero isn't set up. You can do without it."
-          keys_elsewhere: "Passwords and keys are never entered here. Whoever looks after the server puts them in the site's credentials."
         emails:
           names:
             activation: "activation email"
@@ -1109,26 +1015,23 @@ en:
                 <p>Your %{name} account is ready. You can sign in at any time here:</p>
                 <p><a href="<r:site:login_url />"><r:site:login_url /></a></p>
         officers:
-          heading: "Home pages and secretaries"
-          no_groups: "There are no groups for members to choose yet. Add them at the Groups step if you want them."
-          about: "A group's home page is where its officers are recorded, so make the page first. The secretary looks after the group's members and chooses its other officers. They must have registered and be in the group."
-          columns:
-            group: "Group"
-            page: "Home page's address"
-            secretary: "Secretary's email address"
+          heading: "Secretaries"
+          about: "A group's secretary looks after its members and chooses its other officers. They must have registered and be in the group."
+          email_for: "%{group}: secretary's email address"
+          save: "Save secretaries"
+          saved: "The secretaries are saved."
+          waiting: "Nobody is in these groups yet, so come back when someone is: %{groups}."
+          no_page: "A secretary is named on a group's home page, and these have none: %{groups}."
           errors:
-            no_page: "%{group}: there's no page at %{path}."
-            needs_page: "%{group}: give it a home page before its secretary."
             no_reader: "%{group}: nobody is registered with the email address %{email}."
             not_member: "%{group}: %{name} isn't in this group, so can't be its secretary."
         open:
-          missing: "Before you can open"
-          nothing_missing: "Nothing is missing."
-          suggestions: "Worth a look"
-          try_first: "Opening lets anyone register. You can close it again under Settings, with Allow registration."
+          heading: "Open registration"
+          waiting: "You can open it once everything listed under Check is put right."
+          try_first: "This lets anyone register. You can close it again under Settings, with Allow registration."
           button: "Open registration"
           opened: "Registration is open."
-          not_ready: "Registration can't open yet. The things to do are listed below."
+          not_ready: "Registration can't open yet. What's missing is listed below."
           is_open: "Registration is open. To close it, untick Allow registration under Settings."
     subscriptions_closed: "Subscriptions aren't open yet"
     registration:

@@ -1,9 +1,23 @@
 /* The guided setup: the parts, the question, and the price so far. */
-/* Its buttons on the Setup page. */
-#guided_setup button { margin: 0 4px 8px 0; padding: 6px 12px; border: 1px solid #999; border-radius: 4px; background: #fff; color: #333; font: 14px "Lucida Grande", "Segoe UI", sans-serif; cursor: pointer; }
-#guided_setup button:hover { background: #f8f6ef; }
-#guided_setup button:focus-visible { outline: 3px solid #e0a19b; outline-offset: 1px; }
-#guided_setup #guide_parts p { margin-bottom: 6px; }
+/* The Setup page. */
+#setup_page { max-width: 60em; font-size: 14px; line-height: 1.5; }
+#setup_page :is(h1, h2, p, ul) { margin: 0 0 .6em; }
+#setup_page h1 { font-size: 22px; }
+#setup_page h2 { font-size: 16px; font-weight: bold; }
+#setup_page ul { padding-left: 1.4em; list-style: disc; }
+#setup_page section { margin: 1.4em 0; padding: 16px 20px; border: 1px solid #d8d5cc; border-radius: 8px; background: #fff; }
+#setup_page a { color: #a91d14; text-decoration: underline; }
+#setup_page .go { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+#setup_page #guide_parts { margin-top: 1.2em; }
+#setup_page button { padding: 7px 14px; border: 1px solid #999; border-radius: 4px; background: #fff; color: #333; font: 14px "Lucida Grande", "Segoe UI", sans-serif; cursor: pointer; }
+#setup_page button:hover { background: #f8f6ef; }
+#setup_page button.main { border-color: #a91d14; background: #a91d14; color: #fff; font-weight: bold; }
+#setup_page button:focus-visible { outline: 3px solid #e0a19b; outline-offset: 1px; }
+#setup_page .field { margin-bottom: 1em; }
+#setup_page .field label { display: block; color: #333; font-size: 14px; font-weight: normal; }
+#setup_page .field input { box-sizing: border-box; width: 100%; max-width: 30em; padding: 7px 10px; border: 1px solid #999; border-radius: 4px; font: 16px/1.4 "Lucida Grande", "Segoe UI", sans-serif; }
+#setup_page .note { color: #666; }
+#setup_page .problems { margin-bottom: 1em; padding: 10px 14px; border-left: 4px solid #a91d14; background: #f6d5d1; color: #6b0f09; }
 
 #setup_guide { display: grid; grid-template-columns: 13em minmax(0, 1fr) 15em; gap: 1.5em; align-items: start; font-size: 14px; line-height: 1.5; }
 #setup_guide :is(h1, h2, p, ol, ul, fieldset) { margin: 0; }

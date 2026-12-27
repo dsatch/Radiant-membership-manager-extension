@@ -1,24 +1,22 @@
 module RadiantMembershipManager
   module Admin
-    # The setup wizard's pages.
+    # The Setup page's words, and where each thing it finds is put right.
     module SetupHelper
       def st(key, **) = t("radiant_membership_manager.admin.setup.#{key}", **)
 
-      # A setting's field: the membership ones with their explanation, the
-      # reader's and Radiant's with the wizard's.
-      def setup_field(key)
-        return edit_membership_config(key) if membership_setting(key)
-
-        safe_join([edit_config(key), content_tag(:span, st("about.#{key.tr('.', '_')}"), class: "desc")])
+      def setup_list(found, id)
+        lines = found.map { |place, message| tag.li(safe_join([message, " ", setup_link(place)])) }
+        tag.ul(safe_join(lines), id:)
       end
 
-      def setup_status(wizard, step)
-        status = wizard.status(step)
-        words = status == :to_do ? st("status.to_do", count: wizard.problems[step].size) : st("status.#{status}")
-        content_tag(:strong, words, class: "setup_status #{status}")
+      def setup_link(place)
+        case place
+        when "content" then link_to st("links.content"), admin_pages_path
+        when "design" then link_to st("links.design"), admin_layouts_path
+        when "settings" then link_to st("links.settings"), edit_admin_reader_settings_path(section: "membership")
+        else link_to st("links.guide"), admin_setup_guide_question_path(place)
+        end
       end
-
-      def setup_money(amount) = "#{@wizard.organisation.currency} #{RadiantMembershipManager.amount(amount).to_s('F').then { |s| format('%.2f', s) }}"
     end
   end
 end

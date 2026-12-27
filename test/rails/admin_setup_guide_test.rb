@@ -89,7 +89,7 @@ module RadiantMembershipManager
 
       post "#{PATH}/create"
       assert_redirected_to "/admin/readers/setup"
-      assert_equal "Done: 4 membership levels and charges and 5 groups made, and your settings saved. The steps below show what's left to do.", flash[:notice]
+      assert_equal "Done: 4 membership levels and charges and 5 groups made, and your settings saved. This page shows what's left to do.", flash[:notice]
       assert_equal ["Example Growers", "Growers", "PO Box 1\nTown", "office@growers.example.org", "office@growers.example.org"],
                    %w[name short_name postal_address sender_email back_office_emails].map { setting("membership.#{_1}") }
       assert_equal [true, true, true], %w[take_payments? new_members_need_approval? features.levels?].map { setting("membership.#{_1}") }
@@ -100,7 +100,7 @@ module RadiantMembershipManager
       assert_equal false, setting("reader.allow_registration?"), "registration stays closed"
       assert_equal 65.5, Pricing.new.calculator.quote(term: Term.year(2027), level: "standard").total.to_f
       assert_equal 0, SetupAnswers.count
-      assert_empty SetupWizard.new.problems["organisation"] + SetupWizard.new.problems["prices"]
+      assert_empty SetupChecks.new.problems.select { |place, _| %w[organisation contact levels settings].include?(place) }
 
       post "#{PATH}/create"
       assert_equal 4, LevelRecord.count, "pressed twice"
@@ -303,14 +303,14 @@ module RadiantMembershipManager
     test "an open site stays open" do
       set("membership.website", "https://growers.example.org")
       RadiantReader::Message.create!(subject: "Activate", body: "<r:recipient:activation_url />", function_id: "activation")
-      assert SetupWizard.open?
+      assert SetupChecks.open?
       begin_with kinds: "one"
       answer "levels", rows: { "0" => row("Member", "10") }
       answer "extra", extra: "no"
       no_groups
       post "#{PATH}/create"
       assert_equal 1, LevelRecord.count
-      assert SetupWizard.open?
+      assert SetupChecks.open?
     end
 
     test "if anything fails, nothing is made and the answers are kept" do

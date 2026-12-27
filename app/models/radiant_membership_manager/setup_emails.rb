@@ -1,5 +1,5 @@
 module RadiantMembershipManager
-  # The setup wizard's emails: a draft of each the site needs, to change
+  # The guided setup's emails: a draft of each the site needs, to change
   # and save as an ordinary message. One the site has already is left as it
   # is, and changed under Readers → Messages.
   class SetupEmails
@@ -13,11 +13,12 @@ module RadiantMembershipManager
 
     def self.st(key, **) = I18n.t("radiant_membership_manager.admin.setup.#{key}", **)
 
+    # What's missing, as [the guided setup's question for it, sentence].
     def self.problems
-      found = LINKS.keys.reject { RadiantReader::Message.functional(_1) }.map { st("problems.no_message", name: st("emails.names.#{_1}")) }
-      found << st("problems.no_sender") if ::Radiant::Config["email.address"].blank?
-      found << st("problems.no_host") if ::Radiant::Config["site.host"].blank?
-      found << st("problems.no_layout") unless layout
+      found = LINKS.keys.reject { RadiantReader::Message.functional(_1) }.map { ["emails", st("problems.no_message", name: st("emails.names.#{_1}"))] }
+      found << ["settings", st("problems.no_sender")] if ::Radiant::Config["email.address"].blank?
+      found << ["settings", st("problems.no_host")] if ::Radiant::Config["site.host"].blank?
+      found << ["layout", st("problems.no_layout")] unless layout
       found
     end
 

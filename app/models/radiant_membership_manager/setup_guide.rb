@@ -10,8 +10,9 @@ module RadiantMembershipManager
   # kept, so a change made elsewhere in the meantime isn't undone.
   #
   # The organisation, joining and levels are here, groups in
-  # SetupGuideGroups, and the rest in SetupGuideDetails. The steps
-  # (SetupWizard) say what's left, and open registration.
+  # SetupGuideGroups, and the rest in SetupGuideDetails. The
+  # Setup page then says what's missing, and opens registration
+  # (SetupChecks).
   class SetupGuide
     # Each question, in order, and the part it's in.
     QUESTIONS = { "organisation" => "about", "contact" => "about", "charge" => "joining", "approval" => "joining",
@@ -201,7 +202,8 @@ module RadiantMembershipManager
     def create!
       failed = []
       ActiveRecord::Base.transaction do
-        SetupWizard.keep_closed!
+        SetupChecks.keep_closed!
+        before = SetupChecks.from_organisation
         # The groups come first, as settings name them.
         levels = new_levels
         repriced = new_charge_prices
@@ -210,7 +212,7 @@ module RadiantMembershipManager
         groups_made = groups.create!(publish: self["publish"] == "yes")
         details_made = details.create!
         settings.slice(*changes).each { |key, value| failed.concat(store(key, value)) }
-        SetupWizard.fill_in_from_organisation
+        SetupChecks.fill_in_from_organisation(before)
         failed.concat(details.errors)
         levels.each(&:save!)
         repriced.each { |charge, amount| charge.update!(annual_price: amount) }

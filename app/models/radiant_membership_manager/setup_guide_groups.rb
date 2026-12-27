@@ -260,11 +260,11 @@ module RadiantMembershipManager
 
       wanted = SPECIAL
       wanted += ["secretary"] if secretaries?
-      choices = SetupGroups.new.rows.index_by(&:kind)
+      choices = SetupGroups.rows.index_by(&:kind)
       wanted.reject { choices[_1].group }.to_h { [_1, choices[_1]] }
     end
 
-    def secretary_to_make = (SetupGroups.new.rows.find { _1.kind == "secretary" } if members && secretaries? && !set_group("secretary"))
+    def secretary_to_make = (SetupGroups.rows.find { _1.kind == "secretary" } if members && secretaries? && !set_group("secretary"))
     def special_rows = [*special.values, *secretary_to_make]
 
     # The group a member's levy is shown for, beside the prices.

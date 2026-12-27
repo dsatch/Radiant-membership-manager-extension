@@ -425,9 +425,11 @@ Only administrators can add, change or remove `secretary_reader_id` and `group_a
 
 ## 13. Setting up a new organisation
 
-Open **Readers → Setup**, first in the menu. It takes you through eight steps, in any order and over as many sittings as you like.
+Open **Readers → Setup**, first in the menu. The guided setup asks what your organisation needs and makes it for you. The Setup page then checks that nothing's missing, and opens registration.
 
-**The guided setup** is the quickest way to begin. Press **Start the guided setup** at the top of the page. It asks one question at a time:
+### The guided setup
+
+Press **Start the guided setup**. It asks one question at a time:
 
 - **About you**: your organisation's name, and how people reach you
 - **How people join**: whether membership is free, paid for on the website or paid by an invoice you send, whether someone approves each person, and your page of rules
@@ -499,7 +501,9 @@ You can finish the setup without either and add them later.
 
 Nothing is made until the end. **Check and create** lists everything first, with a Change link beside each part. **Go ahead** then makes your levels, groups, pages and emails, and saves the settings, all together.
 
-**Coming back to it.** Open it again to change what you have, or to add to it. The Setup page has a button for each part you've reached, with a tick if it's finished, so you needn't start from the beginning. Choose **Check and create** at the side when you've made your changes.
+### Changing something later
+
+Open the guided setup again to change what you have, or to add to it. The Setup page has a button for each part you've reached, with a tick if it's finished, so you needn't start from the beginning. Choose **Check and create** at the side when you've made your changes.
 
 - **Groups** lists each kind of group you have. **Change** opens its groups' names, descriptions, home pages and levies, and lets you add more. **Add another kind of group** adds a new kind.
 - **Membership levels** shows each level's name, who it's for and its price. Make the number bigger to add another.
@@ -511,24 +515,20 @@ Answering no to newsletters, the magazine or donations turns them off. The newsl
 
 It never removes a group, level, page or email, as members may be using it. Do that under **Readers → Groups**, **Readers → Settings** and **Content**. To rename a kind of group, such as Branches, go to **Readers → Groups**.
 
-The eight steps below it show what's left to do. After the guided setup, use step 6 to send yourself a test email, step 7 to choose secretaries, and step 8 to open registration. You can also use the steps instead of the guided setup.
+### Opening registration
 
-| Step | What it does |
+Once you've pressed **Go ahead**, the Setup page has four more sections:
+
+| Section | What it does |
 |---|---|
-| 1. **Your organisation** | Name, website, email addresses, postal address, and what member numbers are called |
-| 2. **What you'll use** | Levels, main groups, magazine, donations and group friends. Later steps leave out what isn't ticked |
-| 3. **Groups** | Makes the members, newsletter and other special groups, or uses ones you have, and enters their ids for you. A secretaries group is optional. List your branches here, one to a line |
-| 4. **Prices** | Tax, the levels and add-ons, the magazine if you have one, and each branch's levy. It then shows what a new member would pay |
-| 5. **Getting paid** | Bank account, online payments, card surcharge and donations. Check the law where you are before adding a surcharge. It says whether Xero is ready to connect |
-| 6. **Emails and page layout** | Drafts of the activation, password and welcome emails for you to change, the layout for members' pages, and a button to send yourself a test |
-| 7. **Officers and group admins** | Optional. The officer roles, and each branch's home page and secretary |
-| 8. **Check and open** | Lists anything missing, with a link to put it right, then opens registration |
+| **Check** | Lists what must be put right before registration can open, and things worth a look, such as home pages that are still drafts. Each has a link to the place to change it |
+| **Send yourself a test** | Sends the activation, password or welcome email to you, and nobody else |
+| **Secretaries** | Names each group's first secretary, by email address. It's there only if your groups have secretaries |
+| **Open registration** | Lets anyone register. The button appears once nothing is missing |
 
-**Registration stays closed until you open it at step 8.** A site that's already open stays open. To close it later, untick Allow registration under Settings.
+**Registration stays closed until you open it here.** A site that's already open stays open. To close it later, untick Allow registration under **Readers → Settings**.
 
-**Nothing you already have is replaced or deleted.** A group, email, home page or secretary that's already set is shown with a link, and you change it in its own place.
-
-**Secretaries come later.** Only someone who has registered and is in the branch can be its secretary, so come back to step 7 once your first members have joined.
+**Secretaries come later.** Only someone who has registered and is in the group can be its secretary, so come back once your first members have joined. Groups that share a home page share its secretary. After that, the secretary hands the role on.
 
 **Passwords and keys** for payments and Xero are never entered here. Whoever looks after the server puts them in the site's credentials.
 

@@ -45,10 +45,8 @@ module RadiantMembershipManager
             map.post :sync_payments
           end
         end
-        # The setup wizard (Readers → Setup; Dean, 24 December 2026): the
-        # checklist, and a page for each step at /admin/readers/setup/:step.
-        # The guided setup, a question to a page, comes before the steps,
-        # which would take its addresses for theirs.
+        # Readers → Setup (Dean, 24 December 2026): the guided setup, a
+        # question to a page, and the Setup page itself.
         map.scope "readers/setup/guide", controller: "setup_guide", as: "setup_guide" do
           map.get "/", action: :start
           map.get "find-pages", action: :pages, as: :pages
@@ -57,10 +55,11 @@ module RadiantMembershipManager
           map.get ":id", action: :show, as: :question
           map.put ":id", action: :update
         end
-        map.resources :setup, only: %i[index show update], path: "readers/setup" do
+        map.resources :setup, only: %i[index], path: "readers/setup" do
           map.collection do
             map.post :open
             map.post :test_email
+            map.post :secretaries
           end
         end
         map.resources :readers, only: [] do
