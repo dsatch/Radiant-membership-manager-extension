@@ -81,6 +81,13 @@ module RadiantMembershipManager
       assert_select "#group_levy .error", /needs a levy of 0 or more/
     end
 
+    test "deleting a group deletes its levy, and those of the groups below it" do
+      [@north, @fft].each { SubscriptionGroupRecord.create!(group_id: _1.id, annual_levy: 20, current_account_code: "4-1010") }
+      delete "/admin/readers/groups/#{@branches.id}"
+      assert_not RadiantReader::Group.exists?(@north.id)
+      assert_equal [@fft.id], SubscriptionGroupRecord.pluck(:group_id)
+    end
+
     test "a refused group saves no levy" do
       put "/admin/readers/groups/#{@north.id}",
           params: { group: { name: "", parent_id: @branches.id }, subscription_group: { annual_levy: "15", current_account_code: "4-1020" } }

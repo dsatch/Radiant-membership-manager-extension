@@ -9,6 +9,14 @@ module RadiantMembershipManager
     FIELDS = %w[annual_levy current_account_code advance_account_code admin_current_account_code
                 admin_advance_account_code active].freeze
 
+    # For RadiantReader::Group: a deleted group's levy goes with it, as one
+    # left behind stops the levies adding up, and so stops anyone joining.
+    module Deleted
+      extend ActiveSupport::Concern
+
+      included { after_destroy { SubscriptionGroupRecord.where(group_id: id).delete_all } }
+    end
+
     attr_reader :group, :record, :errors
 
     def initialize(group, organisation: RadiantMembershipManager.organisation)

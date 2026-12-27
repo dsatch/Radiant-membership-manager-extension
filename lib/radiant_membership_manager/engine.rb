@@ -38,6 +38,7 @@ module RadiantMembershipManager
     # - The routes go ahead of Radiant's, mounted at the root from here.
     # - Its settings and admin pages are added to the reader's admin
     #   (RadiantReader::Regions and the Readers tab).
+    # - RadiantReader::Group takes its levy with it when it's deleted.
     # - RadiantReader::Membership keeps a reader from being both a friend and
     #   a member of a group (GroupFriends), or both registered and a member
     #   (RegisteredGroup), and Reader#activate! puts people who registered
@@ -106,6 +107,7 @@ module RadiantMembershipManager
         RadiantReader::Reader.include(RadiantMembershipManager::ReaderMembership)
       end
       RadiantReader::Reader.prepend(RegisteredGroup::Confirming) unless RadiantReader::Reader < RegisteredGroup::Confirming
+      RadiantReader::Group.include(GroupLevy::Deleted) unless RadiantReader::Group < GroupLevy::Deleted
       RadiantReader::Membership.include(GroupFriends::Memberships) unless RadiantReader::Membership < GroupFriends::Memberships
       RadiantReader::Membership.include(RegisteredGroup::Memberships) unless RadiantReader::Membership < RegisteredGroup::Memberships
       RadiantReader::Message.prepend(GroupAdminMessage) unless RadiantReader::Message < GroupAdminMessage
