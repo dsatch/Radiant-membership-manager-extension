@@ -19,7 +19,7 @@ module RadiantMembershipManager
       before_action :load_order, only: %i[show edit update destroy]
 
       def index
-        orders = Order.includes(subscription: :reader)
+        orders = Order.includes(:payer, subscription: :reader)
         orders = orders.where(subscription_id: Subscription.where(reader_id: params[:reader_id]).select(:id)) if params[:reader_id]
         @orders = orders.to_a
       end
@@ -49,7 +49,7 @@ module RadiantMembershipManager
         end
         # The tick box beside the paid date.
         emailed = !was_paid && params[:email_receipt] == "1" && @order.email_receipt
-        flash[:notice] = emailed ? t("radiant_membership_manager.admin.orders.receipt_emailed", email: @order.reader.email) : "Order updated"
+        flash[:notice] = emailed ? t("radiant_membership_manager.admin.orders.receipt_emailed", email: @order.bill_to.email) : "Order updated"
         redirect_to admin_order_path(@order), status: :see_other
       end
 

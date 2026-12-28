@@ -42,6 +42,7 @@ module RadiantMembershipManager
         order = (purchase.order_id && Order.find(purchase.order_id)) || Order.new(subscription: sub)
         order.old_subscription_id = purchase.replaces if purchase.replaces
         order.lines_from(purchase.lines)
+        order.find_payer if order.persisted?
         # The accounts already have its invoice, to be brought up to date.
         order.needs_accounts_update = true if purchase.update_accounts
         order.save!

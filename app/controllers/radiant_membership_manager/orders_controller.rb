@@ -58,11 +58,12 @@ module RadiantMembershipManager
     def pricing = @pricing ||= Pricing.new
     helper_method :pricing
 
-    # The reader's own order, for paying and for its payment details; anyone else is
+    # The reader's order to pay (their own, or a member's they pay for), for
+    # paying and for its payment details; anyone else is
     # sent back with a message.
     def find_own_order
       @order = Order.find(params[:id])
-      return if OrderPayment.may_view_payment?(order_reader_id: @order.subscription&.reader_id, reader_id: current_reader.id)
+      return if OrderPayment.may_view_payment?(order_reader_id: @order.bill_to&.id, reader_id: current_reader.id)
 
       flash[:error] = mt("orders.not_yours")
       redirect_back_or_to subscriptions_path

@@ -14,6 +14,10 @@ module RadiantMembershipManager
     has_many :reader_special_cases, class_name: "RadiantMembershipManager::ReaderSpecialCase", foreign_key: :special_case_id
     has_many :readers, through: :reader_special_cases, class_name: "RadiantReader::Reader"
 
+    # Who pays for everyone who has it, if it's the same reader for all of
+    # them (Paying). Otherwise paid_by_another has one chosen for each.
+    belongs_to :payer, class_name: "RadiantReader::Reader", optional: true
+
     normalizes :name, :description, :note, :detail_label, :code, with: -> { _1.to_s.gsub("\r\n", "\n").strip.presence }, apply_to_nil: true
 
     validates :name, presence: true, uniqueness: { case_sensitive: false }, length: { maximum: 100 }

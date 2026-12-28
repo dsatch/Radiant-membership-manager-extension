@@ -1,0 +1,11 @@
+<%# On the account page, for someone who pays for other members (Paying). %>
+<% if RadiantMembershipManager::Paying.orders_of(current_reader).exists? || RadiantMembershipManager::Paying.members_of(current_reader).any? %>
+  <% unpaid = RadiantMembershipManager::Paying.orders_of(current_reader).where(paid_on: nil).count %>
+  <div class="dashboard_module paying">
+    <h3><%= mt "paying.heading" %></h3>
+    <p>
+      <% if unpaid.positive? %><%= mt "paying.to_pay", count: unpaid %><% end %>
+      <%= link_to mt("paying.link"), membership_manager.paying_path %>
+    </p>
+  </div>
+<% end %>

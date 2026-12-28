@@ -74,9 +74,13 @@ module RadiantMembershipManager
       assert_select "h1", "What is free for Trustee <b>?"
       assert_select "small", /The base subscription covers:/
       answer "next", "answers[free][]" => "free_magazine"
-      answer "back", "answers[note]" => "Thank\r\nyou"
-      assert_select "#case_free_magazine[checked]"
+      assert_select "h1", "Does somebody else pay?"
+      assert_select "#case_paid_by_self[checked]"
       answer
+      answer "back", "answers[note]" => "Thank\r\nyou"
+      answer "back"
+      assert_select "#case_free_magazine[checked]"
+      2.times { answer }
       assert_equal "Thank\nyou", css_select("#case_note").text.strip
       answer
       answer "next", "answers[detail]" => "yes"
@@ -114,12 +118,12 @@ module RadiantMembershipManager
       ReaderSpecialCase.create!(reader: @ann, special_case: life)
       get "#{PATH}/wizard?id=#{life.id}"
       assert_select "#case_name[value='Life member']"
-      4.times { answer }
+      5.times { answer }
       assert_select ".effect", /One reader has this/
       form = css_select("#guide_form input[name=carried]").first["value"]
       answer "change-0-free"
       answer "next", "answers[free][]" => "free_magazine"
-      2.times { answer }
+      3.times { answer }
       travel 1.minute
       answer "save"
       assert_equal ["free_magazine"], life.reload.free
@@ -138,7 +142,7 @@ module RadiantMembershipManager
       answer "change-0-free"
       assert_select "input[name='charges[]'][checked]", LevelRecord.where(active: true).count
       answer "next", "charges[]" => "0-10"
-      2.times { answer }
+      3.times { answer }
       assert_select "td", /The base subscription covers: #{LevelRecord.find_by(key: "0-10").name}\./
       answer "save"
       assert_equal ["0-10"], LevelRecord.where(waived_for_life_members: true).pluck(:key)
@@ -247,7 +251,7 @@ module RadiantMembershipManager
       get "#{PATH}/wizard?code=107"
       assert_select "#case_code[value='107']"
       answer "next", "answers[name]" => "Life member"
-      3.times { answer }
+      4.times { answer }
       assert_select ".effect", /2 readers have the old code 107/
       answer "save"
       assert_equal [@ann.id, bo.id].sort, SpecialCase.sole.reader_special_cases.pluck(:reader_id).sort

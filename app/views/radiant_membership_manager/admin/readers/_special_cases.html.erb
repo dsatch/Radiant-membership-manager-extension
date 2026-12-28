@@ -14,10 +14,20 @@
           <% if special_case.detail_label %>
             <p><%= label_tag "#{id}_detail", special_case.detail_label %> <%= text_field_tag "#{name}[detail]", row.detail, id: "#{id}_detail", maxlength: 255 %></p>
           <% end %>
+          <% if ticks.asks_payer?(row) %>
+            <p><%= label_tag "#{id}_payer", sct("payer.who") %> <%= render "radiant_membership_manager/admin/special_cases/payer_box", name: "#{name}[payer]", id: "#{id}_payer", value: row.payer %>
+              <% if row.was && row.payer.blank? %><span class="note"><%= sct "payer.nobody" %></span><% end %></p>
+          <% elsif special_case.payer %>
+            <p><%= sct "payer.paid_by", name: special_case.payer.name %></p>
+          <% end %>
           <p><%= label_tag "#{id}_ends_on", sct("reader.until") %> <%= date_field_tag "#{name}[ends_on]", row.ends_on, id: "#{id}_ends_on" %></p>
         </div>
       </div>
     <% end %>
     <% if ticks.old_codes.any? %><p class="note" id="reader_old_codes"><%= sct "reader.old_codes", codes: ticks.old_codes.join(", ") %></p><% end %>
   </fieldset>
+<% end %>
+<% paid_for = ticks.members_paid_for %>
+<% if paid_for.any? %>
+  <p id="pays_for"><%= sct "payer.pays_for" %> <%= safe_join(paid_for.map { link_to _1.name, edit_admin_reader_path(_1) }, ", ") %></p>
 <% end %>

@@ -29,6 +29,10 @@ module RadiantMembershipManager
     has_many :refund_order_lines, -> { where(amount: ...0) }, class_name: "RadiantMembershipManager::OrderLine"
     accepts_nested_attributes_for :order_lines, reject_if: :all_blank
 
+    # Who pays it, if it isn't the member (Paying). Kept from when it was
+    # made: choosing somebody else later is for the next one.
+    belongs_to :payer, class_name: "RadiantReader::Reader", optional: true
+
     delegate :reader, to: :subscription, allow_nil: true
 
     default_scope { order(created_at: :desc) }
@@ -43,6 +47,7 @@ module RadiantMembershipManager
     scope :with_not_zero_amount, -> { where.not(amount: 0) }
 
     before_validation :settle
+    before_create :find_payer
     validates :amount, presence: true, numericality: true
     validate { OrderPayment.errors(paid_on:, payment_method:).each { |attribute, message| errors.add(attribute, message) } }
     after_save :cancel_replaced_subscription, if: :just_paid?
@@ -52,6 +57,18 @@ module RadiantMembershipManager
 
     def paid? = paid_on.present?
     def deletable? = OrderPayment.deletable?(paid_on:, payment_method:)
+
+    # Who the invoice is for: the payer, or the member. A form printed
+    # before there's an invoice has who'd pay it.
+    def bill_to = payer || (payer_now if new_record?) || reader
+    def paid_by_another? = !reader.nil? && bill_to != reader
+
+    # Who pays, as things are now. One the accounts have keeps its payer,
+    # since their invoice does.
+    def find_payer
+      self.payer = payer_now if accounts_id.blank?
+    end
+
     def membership_id = reader&.member_number
 
     def calculate_amount
@@ -87,10 +104,10 @@ module RadiantMembershipManager
       paid
     end
 
-    # Emails the member a link to their receipt, unless it cost nothing or
+    # Emails who paid a link to the receipt, unless it cost nothing or
     # they've no email address. The payment stands if it can't be sent.
     def email_receipt
-      return false unless paid? && amount.to_d.positive? && reader&.email.present? && reader.has_real_email_address?
+      return false unless paid? && amount.to_d.positive? && bill_to && Paying.emailable?(bill_to)
 
       MembershipMailer.receipt(self).deliver_now
       true
@@ -99,15 +116,16 @@ module RadiantMembershipManager
       false
     end
 
-    # The receipt due for the subscription's donation, or nil.
+    # The receipt due for the subscription's donation, or nil. It's for who
+    # gave the money.
     def donation_receipt(pricing, paid_on = self.paid_on)
       donations = pricing.donations
       sub = subscription
       return unless donations && sub && reader
 
       donations.receipt_for(organisation: pricing.organisation, amount: sub.contribution_amount, donation: sub.contribution_is_donation,
-                            name: reader.name, address_lines: reader.postal_address.to_s.lines.map(&:strip),
-                            email: reader.email, paid_on:)
+                            name: bill_to.name, address_lines: bill_to.postal_address.to_s.lines.map(&:strip),
+                            email: bill_to.email, paid_on:)
     end
 
     def products_notice(organisation)
@@ -116,6 +134,8 @@ module RadiantMembershipManager
     end
 
     private
+
+    def payer_now = reader&.payer_on(subscription.begins_on)
 
     def settle
       self.amount = calculate_amount

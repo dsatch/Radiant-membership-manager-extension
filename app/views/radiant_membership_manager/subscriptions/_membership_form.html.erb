@@ -148,16 +148,21 @@
       <span id="upgrade_price"></span>
     </p>
   <% end %>
-  <% if organisation.surcharge && !@admin_form %>
+  <% if organisation.surcharge && !@admin_form && !@payer %>
     <p>
       <%= surcharge_label %>
       <span id="credit_card_fee"></span>
     </p>
   <% end %>
+  <% if @payer %>
+    <p class="paid_by"><%= mt "paying.form_note", payer: @payer.name %></p>
+    <%= button_tag mt("paying.form_button"), type: "submit", name: "commit", value: RadiantMembershipManager::MemberSubscriptions::BY_DIRECT_CREDIT %>
+  <% else %>
   <% if RadiantMembershipManager::OnlinePayments.available? %>
     <%= f.submit mt("subscription_form.pay_by_card") %>
     <%= mt "subscription_form.or" %>
   <% end %>
   <%= f.submit RadiantMembershipManager::MemberSubscriptions::BY_DIRECT_CREDIT %>
+  <% end %>
 <% end %>
 <%= render "radiant_membership_manager/subscriptions/quote_script", upgrading: %>

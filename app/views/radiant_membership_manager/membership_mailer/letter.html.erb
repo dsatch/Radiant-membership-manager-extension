@@ -1,6 +1,6 @@
 <p><%= t("radiant_membership_manager.letters.dear", name: @reader.name || @reader.preferred_name) %></p>
 <% @paragraphs.each do |key| %>
-  <p><%= t("radiant_membership_manager.letters.#{key}", **@values, link: (link_to(@url, @url) if @url)) %></p>
+  <p><%= t("radiant_membership_manager.letters.#{key}", **@values, link: (link_to(@url, @url) if @url), also_link: (link_to(@also_url, @also_url) if @also_url)) %></p>
 <% end %>
 <%= simple_format(h(@also)) if @also %>
 <p>

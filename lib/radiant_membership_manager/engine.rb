@@ -131,6 +131,7 @@ module RadiantMembershipManager
       [:account, :dashboard, :contact_details, "radiant_membership_manager/accounts/member_number", {}],
       [:account, :dashboard, :main, "radiant_membership_manager/accounts/joining", { before: "radiant_reader/dashboard/contact_details" }],
       [:account, :dashboard, :main, "radiant_membership_manager/accounts/subscription", { before: "radiant_reader/dashboard/contact_details" }],
+      [:account, :dashboard, :main, "radiant_membership_manager/accounts/paying", { before: "radiant_reader/dashboard/contact_details" }],
       [:account, :dashboard, :main, "radiant_membership_manager/dashboard/administered_groups", { after: "radiant_reader/dashboard/groups" }],
       # Registering has the newsletter box, which is also with the contact
       # details.

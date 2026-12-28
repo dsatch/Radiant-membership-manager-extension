@@ -16,11 +16,14 @@
               <td><strong><%= special_case.name %></strong>
                 <% unless special_case.active %><span class="note">(<%= sct "not_offered" %>)</span><% end %>
                 <% if special_case.description %><span class="note block"><%= special_case.description %></span><% end %>
-                <% if special_case.detail_label %><span class="note block"><%= sct "asks_for", label: special_case.detail_label %></span><% end %></td>
+                <% if special_case.detail_label %><span class="note block"><%= sct "asks_for", label: special_case.detail_label %></span><% end %>
+                <% if special_case.payer %><span class="note block"><%= sct "payer.paid_by", name: special_case.payer.name %></span>
+                <% elsif special_case.paid_by_another %><span class="note block"><%= sct "payer.each" %></span><% end %></td>
               <td><%= special_case_free(special_case.free).upcase_first %></td>
               <td><%= special_case.note || sct("no_note") %></td>
               <td><% if ticks.any? %><details><summary><%= ticks.size %></summary>
-                <ul><% ticks.each do |tick| %><li><%= link_to tick.reader.name, edit_admin_reader_path(tick.reader) %><% if tick.ends_on %> <span class="note"><%= sct(tick.on?(Date.current) ? "until" : "ended", date: l(tick.ends_on, format: :long)) %></span><% end %></li><% end %></ul></details>
+                <ul><% ticks.each do |tick| %><li><%= link_to tick.reader.name, edit_admin_reader_path(tick.reader) %><% if tick.ends_on %> <span class="note"><%= sct(tick.on?(Date.current) ? "until" : "ended", date: l(tick.ends_on, format: :long)) %></span><% end %>
+                  <% if special_case.paid_by_another && !special_case.payer %><span class="note"><%= tick.who_pays ? sct("payer.paid_by", name: tick.who_pays.name) : sct("payer.nobody") %></span><% end %></li><% end %></ul></details>
                 <% else %>0<% end %></td>
               <td><div class="go">
                 <%= button_to sct("change"), wizard_admin_special_cases_path, method: :get, params: { id: special_case.id } %>

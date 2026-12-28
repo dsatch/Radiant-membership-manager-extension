@@ -44,6 +44,12 @@
     <%= group_name(subscription.main_group_id) %>
   </p>
 <% end %>
+<% if subscription.order&.payer %>
+  <p class="paid_by">
+    <b><%= mt "paying.paid_by" %></b>
+    <%= subscription.order.payer.name %>
+  </p>
+<% end %>
 <% unless local_assigns[:admin] %>
 <p>
   <%= link_to mt("subscription.print_receipt"), membership_manager.print_subscriptions_path %>

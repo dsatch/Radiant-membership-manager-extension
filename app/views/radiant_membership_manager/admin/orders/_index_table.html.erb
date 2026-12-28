@@ -13,7 +13,7 @@
         <tr>
           <td class="name"><%= link_to order.id, admin_order_path(order) %></td>
           <td><%= order.subscription.id if order.subscription %></td>
-          <td><%= order.reader.name if order.reader %></td>
+          <td><%= order.reader.name if order.reader %><% if order.payer %> (<%= ot["paid_by", name: order.payer.name] %>)<% end %></td>
           <td><%= RadiantMembershipManager::AdminOrders.money(order.amount) %></td>
           <td><%= l order.created_at.to_date if order.created_at %></td>
           <td><%= order.paid_on ? l(order.paid_on) : ot["not_paid"] %></td>

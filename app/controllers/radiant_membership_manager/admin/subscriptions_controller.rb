@@ -177,10 +177,13 @@ module RadiantMembershipManager
       # The readers with a subscription ending on the date, with all their
       # subscriptions: id => [BatchReader, reader].
       def batch_readers
+        # The forms go to whoever pays (Paying).
+        payers = Paying.payers(expiring_on + 1)
         RadiantReader::Reader.where(id: Subscription.expiring_on(expiring_on).select(:reader_id))
                              .includes(subscriptions: :order).to_h do |reader|
-          [reader.id, [AdminSubscriptions::BatchReader.new(id: reader.id, postcode: reader.postcode, email: reader.email,
-                                                           disallow_renewal_mails: reader.disallow_renewal_mails,
+          asked = payers[reader.id] || reader
+          [reader.id, [AdminSubscriptions::BatchReader.new(id: reader.id, postcode: asked.postcode, email: asked.email,
+                                                           disallow_renewal_mails: asked.disallow_renewal_mails,
                                                            subscriptions: reader.subscriptions.map(&:to_rule)), reader]]
         end
       end

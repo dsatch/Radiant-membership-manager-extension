@@ -1,0 +1,43 @@
+<% content_for :title do %><%= mt "paying.heading" %><% end %>
+<div id="paying">
+  <h2><%= mt "paying.heading" %></h2>
+  <% if @due.any? %>
+    <h3><%= mt "paying.to_renew" %></h3>
+    <p><%= mt "paying.renew_about" %></p>
+    <table id="paying_renewals">
+      <tr><th><%= mt "paying.member" %></th><th><%= mt "paying.year" %></th><th><%= mt "paying.amount" %></th><th></th></tr>
+      <% @due.each do |due| %>
+        <tr>
+          <td><%= due.member.name %></td>
+          <td><%= due.year %></td>
+          <td><%= number_to_currency(due.price) if due.price %></td>
+          <td><%= button_to mt("paying.renew"), membership_manager.paying_renew_path, params: { member_id: due.member.id, year: due.year } %></td>
+        </tr>
+      <% end %>
+    </table>
+  <% end %>
+  <% if @orders.any? %>
+    <h3><%= mt "paying.invoices" %></h3>
+    <table id="paying_invoices">
+      <tr><th><%= mt "paying.member" %></th><th><%= mt "paying.year" %></th><th><%= mt "paying.amount" %></th><th></th><th></th></tr>
+      <% @orders.each do |order| %>
+        <tr id="paying_order_<%= order.id %>">
+          <td><%= order.reader.name %></td>
+          <td><%= order.subscription.expires_on.year %></td>
+          <td><%= number_to_currency(order.amount) %></td>
+          <td><%= link_to mt(order.paid? ? "paying.receipt" : "paying.invoice"), membership_manager.paying_invoice_path(order) %></td>
+          <td>
+            <% if order.paid? %><%= mt "paying.paid", on: l(order.paid_on, format: "%-d %B %Y") %>
+            <% elsif organisation.take_payments? && RadiantMembershipManager::OnlinePayments.available? %>
+              <%= link_to mt("subscriptions.pay_link"), membership_manager.make_payment_order_path(order) %>
+            <% elsif organisation.bank_account %>
+              <%= link_to mt("subscriptions.payment_info_link"), membership_manager.show_payment_info_order_path(order) %>
+            <% end %>
+          </td>
+        </tr>
+      <% end %>
+    </table>
+  <% end %>
+  <% if @due.empty? && @orders.empty? %><p><%= mt "paying.none" %></p><% end %>
+  <p><%= link_to mt("orders.account_page"), radiant_reader.reader_dashboard_path %></p>
+</div>

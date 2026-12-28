@@ -16,6 +16,10 @@ RadiantMembershipManager::Engine.routes.draw do
   post "membership/join", to: "joining#create"
   get "membership/renew", to: "joining#renew", as: :renew_membership
   post "membership/renew", to: "joining#renewed"
+  # The subscriptions someone pays for, for other people.
+  get "membership/paying", to: "paying#index", as: :paying
+  get "membership/paying/invoices/:id", to: "paying#invoice", as: :paying_invoice
+  post "membership/paying/renew", to: "paying#renew", as: :paying_renew
   # The unsubscribe link in newsletters.
   get "membership/unsubscribe/:token", to: "unsubscribes#show", as: :unsubscribe
   post "membership/unsubscribe/:token", to: "unsubscribes#create"

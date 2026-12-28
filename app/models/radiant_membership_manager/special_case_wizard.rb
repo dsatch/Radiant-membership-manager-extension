@@ -1,15 +1,16 @@
 module RadiantMembershipManager
   # The wizard that adds special cases and changes them (Readers → Special
-  # cases): where to start from, four questions about each, then a list of
+  # cases): where to start from, five questions about each, then a list of
   # what would be saved. The usual cases come filled in, so ticking some
   # goes straight to the list, where each answer can be changed.
   #
   # Nothing is stored until the end. Each page carries the answers to the
   # next, and they're all checked again before saving.
   class SpecialCaseWizard
-    QUESTIONS = %w[name free note detail].freeze
+    QUESTIONS = %w[name free payer note detail].freeze
     USUAL = %w[life group_life magazine direct_debit paid_by_another order_number].freeze
-    TEXTS = %w[name description code note detail_label].freeze
+    PAID_BY = %w[self each same].freeze
+    TEXTS = %w[name description code note detail_label payer].freeze
     MOST = 20
 
     attr_reader :cases, :at, :question, :charges, :problems
@@ -38,7 +39,8 @@ module RadiantMembershipManager
 
     def start_with(record)
       @cases = [tidy("id" => record.id, "seen" => record.updated_at&.iso8601(6), "name" => record.name, "description" => record.description,
-                     "code" => record.code, "free" => record.free, "note" => record.note, "detail" => record.detail_label ? "yes" : "no",
+                     "code" => record.code, "free" => record.free, "payer" => Paying.label(record.payer),
+                     "paid_by" => (record.payer ? "same" : "each" if record.paid_by_another), "note" => record.note, "detail" => record.detail_label ? "yes" : "no",
                      "detail_label" => record.detail_label, "print_detail" => record.print_detail)]
       @at, @question = 0, "name"
     end
@@ -133,6 +135,7 @@ module RadiantMembershipManager
     def tidy(answers)
       TEXTS.to_h { [_1, answers[_1].to_s.gsub("\r\n", "\n").strip] }.merge(
         "id" => answers["id"]&.to_i, "seen" => answers["seen"]&.to_s, "free" => Array(answers["free"]).map(&:to_s) & SpecialCase::FREE,
+        "paid_by" => PAID_BY.include?(answers["paid_by"]) ? answers["paid_by"] : "self",
         "detail" => answers["detail"] == "yes" ? "yes" : "no", "print_detail" => [true, "1"].include?(answers["print_detail"]),
         "listed" => answers["listed"] == true
       )
@@ -142,6 +145,7 @@ module RadiantMembershipManager
       free = { "life" => SpecialCase::FREE, "group_life" => SpecialCase::FREE, "magazine" => ["free_magazine"] }.fetch(key, [])
       label = text(key, :detail_label)
       tidy("name" => text(key, :name), "description" => text(key, :description), "free" => free & can_be_free, "note" => text(key, :note),
+           "paid_by" => ("each" if key == "paid_by_another"),
            "detail" => label.present? ? "yes" : "no", "detail_label" => label, "print_detail" => label.present?, "listed" => true)
     end
 
@@ -150,8 +154,8 @@ module RadiantMembershipManager
       when "start" then @chosen = Array(posted[:choose]).map(&:to_s)
       when "check" then nil
       else
-        given = posted[:answers].respond_to?(:permit) ? posted[:answers].permit(*TEXTS, :detail, :print_detail, free: []).to_h : {}
-        asked = { "name" => %w[name description code], "free" => %w[free], "note" => %w[note], "detail" => %w[detail detail_label print_detail] }.fetch(question)
+        given = posted[:answers].respond_to?(:permit) ? posted[:answers].permit(*TEXTS, :paid_by, :detail, :print_detail, free: []).to_h : {}
+        asked = { "name" => %w[name description code], "free" => %w[free], "payer" => %w[paid_by payer], "note" => %w[note], "detail" => %w[detail detail_label print_detail] }.fetch(question)
         given = asked.to_h { [_1, given[_1]] }
         given.delete("code") if question == "name" && given["code"].nil?
         cases[at] = tidy(current.merge(given))
@@ -201,6 +205,11 @@ module RadiantMembershipManager
       when "free"
         needs = answers["free"].include?("free_subscription") && base_charges.empty? && unmarked_charges.any? && charges.empty?
         needs ? [t("problems.charges")] : []
+      when "payer"
+        return [] unless answers["paid_by"] == "same"
+        return [t("problems.payer")] if answers["payer"].blank?
+
+        Paying.find(answers["payer"]) ? [] : [t("reader.payer_not_found", payer: answers["payer"])]
       when "detail" then answers["detail"] == "yes" && answers["detail_label"].blank? ? [t("problems.detail_label")] : []
       else []
       end
@@ -229,6 +238,8 @@ module RadiantMembershipManager
       raise ActiveRecord::StaleObjectError.new(record, "update") if record.persisted? && record.updated_at.iso8601(6) != answers["seen"]
 
       label = answers["detail_label"] if answers["detail"] == "yes"
+      record.paid_by_another = answers["paid_by"] != "self"
+      record.payer = (Paying.find(answers["payer"]) if answers["paid_by"] == "same")
       record.update!(answers.slice("name", "description", "code", "note").merge(SpecialCase::FREE.to_h { [_1, answers["free"].include?(_1)] })
                             .merge("detail_label" => label, "print_detail" => label ? answers["print_detail"] : false))
     end

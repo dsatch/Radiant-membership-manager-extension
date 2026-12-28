@@ -149,4 +149,5 @@
 #setup_guide .part :is(.answers, h2) button { padding: 0; border: 0; background: none; color: #a91d14; font-size: 13px; text-decoration: underline; }
 #setup_guide .effect { margin-bottom: 10px; padding: 8px 12px; border-left: 4px solid #d8d5cc; background: #f8f6ef; }
 #guide_form:not(:has(#case_free_subscription:checked)) .when_base,
+#guide_form:not(:has(#case_paid_by_same:checked)) .when_same,
 #guide_form:not(:has(#case_detail_yes:checked)) .when_detail { display: none; }

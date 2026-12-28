@@ -10,4 +10,5 @@
 #reader_special_cases .more { margin: 6px 0 4px 22px; }
 #reader_special_cases .more p { margin: 0 0 6px; }
 #reader_special_cases .more input { width: auto; }
+#reader_special_cases .more .reader_search input { width: 100%; max-width: 24em; box-sizing: border-box; }
 #reader_special_cases .special_case:not(:has(input[type=checkbox]:checked)) .more { display: none; }

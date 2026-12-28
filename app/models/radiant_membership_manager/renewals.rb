@@ -34,11 +34,26 @@ module RadiantMembershipManager
 
     # Those the renewal email can go to, and the rest: no real address, or
     # they've asked for no renewal emails.
-    def by_email = due.select { |sub| emailable?(sub.reader) && !sub.reader.disallow_renewal_mails }
+    def by_email = due.select { |sub| emailable?(asked(sub)) && !asked(sub).disallow_renewal_mails }
     def by_post = due - by_email
 
-    # Emails each a link to renew.
-    def email = each(by_email) { |sub| MembershipMailer.renewal_request(sub.reader, year:).deliver_now }
+    # Who's asked to renew it: the member, or whoever pays for them (Paying).
+    def asked(sub) = payers[sub.reader_id] || sub.reader
+
+    # Emails each a link to renew, and each payer one email for everyone they
+    # pay for.
+    def email
+      paid_for, own = by_email.partition { payers[_1.reader_id] }
+      result = each(own) { |sub| MembershipMailer.renewal_request(sub.reader, year:).deliver_now }
+      paid_for.group_by { asked(_1) }.each do |payer, subs|
+        MembershipMailer.payer_renewals(payer, subs.map(&:reader), year:).deliver_now
+        result.done.concat(subs.map(&:reader))
+      rescue StandardError => e
+        Rails.logger.error "The renewal email to payer #{payer.id} failed: #{e.class}: #{e.message}"
+        result.failed.concat(subs.map { [_1.reader, e] })
+      end
+      result
+    end
 
     # Renews everyone. Where it isn't free, each is emailed a link to their
     # invoice, or it's among invoices_to_print.
@@ -46,12 +61,12 @@ module RadiantMembershipManager
       not_emailed = []
       result = each(due) do |sub|
         renewed = Enrolment.new(sub.reader, pricing:).renew(sub, year:)
-        next if renewed.paid? || !emailable?(sub.reader)
+        next if renewed.paid? || !emailable?(renewed.order.bill_to)
 
         begin
           MembershipMailer.invoice(renewed, renewal: true).deliver_now
         rescue StandardError => e
-          Rails.logger.error "The invoice email to reader #{sub.reader_id} failed: #{e.class}: #{e.message}"
+          Rails.logger.error "The invoice email for reader #{sub.reader_id} failed: #{e.class}: #{e.message}"
           not_emailed << sub.reader
         end
       end
@@ -59,15 +74,16 @@ module RadiantMembershipManager
       result.with(not_emailed:)
     end
 
-    # The year's unpaid invoices of members without an email address.
+    # The year's unpaid invoices with nobody to email them to.
     def invoices_to_print
       Subscription.where(cancelled_on: nil, expires_on: Term.year(year).expires_on).includes(:order, :reader)
-                  .select { |sub| sub.order && !sub.paid? && sub.reader && !emailable?(sub.reader) }.sort_by { _1.reader.name.to_s.downcase }
+                  .select { |sub| sub.order && !sub.paid? && sub.reader && !emailable?(sub.order.bill_to) }.sort_by { _1.reader.name.to_s.downcase }
     end
 
     private
 
-    def emailable?(reader) = reader.email.present? && reader.has_real_email_address?
+    def payers = @payers ||= Paying.payers(Term.year(year).begins_on)
+    def emailable?(reader) = Paying.emailable?(reader)
 
     # One that fails doesn't stop the rest.
     def each(subscriptions)

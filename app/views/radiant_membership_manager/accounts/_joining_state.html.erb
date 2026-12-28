@@ -15,6 +15,9 @@
     <%= link_to mt("joining.renew_link"), membership_manager.renew_membership_path %>
   </p>
 <% when :invoice %>
+  <% if (payer = joining.unpaid.order.payer) %>
+  <p><%= mt "paying.waiting", payer: payer.name %></p>
+  <% else %>
   <p><%= mt "joining.invoice_to_pay", amount: number_to_currency(joining.unpaid.order.amount) %></p>
   <p>
     <%= link_to mt("joining.view_invoice"), membership_manager.print_subscriptions_path(id: joining.unpaid.id) %>
@@ -24,4 +27,5 @@
       | <%= link_to mt("subscriptions.payment_info_link"), membership_manager.show_payment_info_order_path(joining.unpaid.order) %>
     <% end %>
   </p>
+  <% end %>
 <% end %>

@@ -11,7 +11,7 @@
   <p><%= rt[@everyone ? "everyone_about" : "email_about", count: people.size, year:] %></p>
   <%= button_to rt[@everyone ? "everyone_button" : "email_button", count: people.size], (@everyone ? admin_renew_everyone_path(year:) : admin_email_renewals_path(year:)),
                 form: { id: "do_renewals" }, class: "button" %>
-  <p id="renewal_names"><%= people.map { _1.reader.name }.to_sentence %></p>
+  <p id="renewal_names"><%= people.map { |sub| @renewals.asked(sub) == sub.reader ? sub.reader.name : rt["paid_by", name: sub.reader.name, payer: @renewals.asked(sub).name] }.to_sentence %></p>
 <% end %>
 <% if !@everyone && @renewals.by_post.any? %>
   <h3><%= rt["by_post_heading"] %></h3>

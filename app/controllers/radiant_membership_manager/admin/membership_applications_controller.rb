@@ -28,6 +28,8 @@ module RadiantMembershipManager
         return already_decided unless @application.approved? && @application.saved_change_to_approved?
 
         tell { MembershipMailer.application_approved(@application, subscription) }
+        payer = subscription.order.payer if subscription && !subscription.paid?
+        flash[:error] = [flash[:error], at("payer_not_emailed", name: payer.name)].compact.join(" ") if payer && !Paying.email_invoice(subscription)
         flash[:notice] = at(subscription.nil? || !subscription.paid? ? "approved" : "now_member", name: @application.reader.name)
         redirect_to admin_membership_applications_path, status: :see_other
       rescue PriceCalculator::InvalidChoice => e

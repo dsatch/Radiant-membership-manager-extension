@@ -55,6 +55,7 @@ module RadiantMembershipManager
         map.resources :special_cases, only: %i[index destroy], path: "readers/special_cases" do
           map.get :wizard, on: :collection
           map.post :answer, path: "wizard", on: :collection
+          map.get :payers, on: :collection
           map.post :offer, on: :member
         end
         map.resources :readers, only: [] do

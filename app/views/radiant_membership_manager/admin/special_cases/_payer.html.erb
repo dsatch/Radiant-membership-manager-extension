@@ -1,0 +1,10 @@
+<fieldset class="choices">
+  <legend class="hidden_legend"><%= sct "titles.payer", name: answers["name"] %></legend>
+  <% RadiantMembershipManager::SpecialCaseWizard::PAID_BY.each do |by| %>
+    <label class="choice"><%= radio_button_tag "answers[paid_by]", by, answers["paid_by"] == by, id: "case_paid_by_#{by}" %><span><%= sct "payer.#{by}" %></span></label>
+  <% end %>
+</fieldset>
+<div class="more when_same">
+  <div class="field"><%= label_tag "case_payer", sct("payer.who") %>
+    <span class="note"><%= sct "payer.who_note" %></span><%= render "radiant_membership_manager/admin/special_cases/payer_box", name: "answers[payer]", id: "case_payer", value: answers["payer"] %></div>
+</div>

@@ -53,6 +53,8 @@ module RadiantMembershipManager
         ticks&.save!
       end
       before_save :assign_membership_id
+      # Before its subscriptions and special cases go.
+      before_destroy(prepend: true) { throw :abort if Paying.needed?(self) }
       before_destroy { MemberNumbers.keep(membership_id) }
     end
 
@@ -118,6 +120,9 @@ module RadiantMembershipManager
     # The special cases that count on a day, by name.
     def special_cases_on(date = Date.current) = special_case_ticks_on(date).map(&:special_case)
     def special_case_ticks_on(date) = reader_special_cases.includes(:special_case).select { _1.on?(date) }.sort_by { _1.special_case.name.downcase }
+
+    # The reader who pays for them on a day, if it's somebody else.
+    def payer_on(date = Date.current) = Paying.payer_of(self, date)
 
     def secretary? = in_setting_group?("membership.secretary_group_id")
     def resigned? = in_setting_group?("membership.resigned_group_id")

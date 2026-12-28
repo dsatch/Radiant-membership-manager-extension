@@ -55,6 +55,7 @@ module RadiantMembershipManager
 
       @subscription = record(outcome.subscription)
       @order = @subscription.order
+      @for_member = true
       render :print, layout: false
     end
 
@@ -65,6 +66,7 @@ module RadiantMembershipManager
       @subscription = subscription_for(outcome.form)
       @order = Order.new(subscription: @subscription)
       @order.lines_from(pricing.quote(current_reader, outcome.form).lines)
+      @for_member = true
       render :print, layout: false
     end
 
@@ -92,7 +94,7 @@ module RadiantMembershipManager
       form = posted_form
       draft, refused = priced { pricing.quote(current_reader, form, products:) }
       outcome = MemberSubscriptions.create(rules, form, draft:, errors: MemberSubscriptions.errors(form, refused:),
-                                                        commit: params[:commit], surcharge: pricing.surcharge)
+                                                        commit: button(form), surcharge: pricing.surcharge)
       return show_form(outcome, subscriptions_path) if outcome.render
 
       go(outcome, save(outcome.order))
@@ -103,7 +105,7 @@ module RadiantMembershipManager
       current = Subscription.active_subscription_for(current_reader, today)
       draft, refused = current ? priced { pricing.upgrade_quote(current_reader, current, form, on: today, products:) } : [nil, nil]
       outcome = MemberSubscriptions.upgrade(rules, form, upgrade: draft, errors: MemberSubscriptions.errors(form, refused:),
-                                                         commit: params[:commit], surcharge: pricing.surcharge, on: today)
+                                                         commit: button(form), surcharge: pricing.surcharge, on: today)
       return show_form(outcome, upgrade_subscriptions_path) if outcome.render
 
       go(outcome, outcome.order && save(outcome.order))
@@ -125,6 +127,9 @@ module RadiantMembershipManager
       redirect_to join_path if !joining.may_subscribe? || (joining.address_missing? && !renewing)
     end
 
+    # Somebody else who pays chooses how to, later (Paying).
+    def button(form) = current_reader.payer_on(form.begins_on) ? MemberSubscriptions::BY_DIRECT_CREDIT : params[:commit]
+
     def form_reader = current_reader
     def subscriptions = current_reader.subscriptions.includes(:order, :group_subscriptions)
     def rules = subscriptions.map(&:to_rule)
@@ -135,12 +140,18 @@ module RadiantMembershipManager
 
       @action_path = action_path
       @subscription = subscription_for(outcome.form)
+      @payer = current_reader.payer_on(@subscription.begins_on)
       outcome.errors.each { |attribute, message| @subscription.errors.add(attribute, message) }
       render outcome.render
     end
 
     def go(outcome, saved = nil)
       flash[:error] = outcome.error if outcome.error
+      if saved && (payer = saved.last.payer) && !saved.last.paid?
+        sent = Paying.email_invoice(saved.last.subscription.reload)
+        flash[:notice] = helpers.mt(sent ? "paying.invoice_sent" : "paying.invoice_made", payer: payer.name)
+        return redirect_to(subscriptions_path)
+      end
       redirect_to(
         case outcome.redirect
         # Without online payments the card button isn't shown; a card

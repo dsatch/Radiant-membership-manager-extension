@@ -9,7 +9,7 @@ module RadiantMembershipManager
       rescue_from(ActiveRecord::RecordNotFound) { redirect_to admin_special_cases_path, alert: st("gone") }
 
       def index
-        @cases = SpecialCase.ordered.includes(reader_special_cases: :reader).to_a
+        @cases = SpecialCase.ordered.includes(:payer, reader_special_cases: %i[reader payer]).to_a
         @unmatched = OldSpecialCases.unmatched
         @base_charges = SpecialCase.base_charges.to_a
       end
@@ -38,6 +38,11 @@ module RadiantMembershipManager
         render :wizard, status: @wizard.problems.any? ? :unprocessable_entity : :ok
       rescue JSON::ParserError
         redirect_to wizard_admin_special_cases_path, status: :see_other
+      end
+
+      # Readers to choose a payer from, as the box is typed in (Paying).
+      def payers
+        render json: Paying.search(params[:q]).map { { value: Paying.label(_1), about: [_1.organisation, _1.email].compact_blank.uniq.join(", ") } }
       end
 
       # Stops offering a case for other readers, or offers it again.

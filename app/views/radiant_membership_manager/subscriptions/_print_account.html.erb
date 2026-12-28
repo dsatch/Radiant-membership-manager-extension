@@ -1,3 +1,5 @@
+<%# An invoice has its total; the forms to send back leave it to be written in. %>
+<% invoice = %w[print invoice].include?(action_name) %>
 <table style="width: 100%">
   <tr>
     <td style="width: 70%">
@@ -39,7 +41,7 @@
       </tr>
     <% end %>
   <% end %>
-  <% unless action_name == "print" %>
+  <% unless invoice %>
     <tr>
       <td class="subtotal"><b><%= mt "print.subtotal" %></b></td>
       <td></td>
@@ -58,7 +60,7 @@
 </table>
 <h3 class="gst-total" style="text-align: right">
   <%= mt(tax_free?(@subscription) || !organisation.tax_number ? "print.total_tax_free" : "print.total_tax_inclusive") %>
-  <% if action_name == "print" %>
+  <% if invoice %>
     <%= ": #{number_to_currency(@order.amount)}" %>
   <% else %>
     <span class="spacer" style="display: inline-block; width: 15%"></span>

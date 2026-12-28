@@ -9,6 +9,12 @@
   <b><%= ot["subscription_label"] %></b>
   <%= link_to sub.id, admin_subscription_path(sub) if sub %>
 </p>
+<% if @order.payer %>
+  <p id="order_payer">
+    <b><%= ot["payer_label"] %></b>
+    <%= link_to @order.payer.name, edit_admin_reader_path(@order.payer) %>
+  </p>
+<% end %>
 <p>
   <b><%= ot["amount_label"] %></b>
   <%= RadiantMembershipManager::AdminOrders.money(@order.amount) %>

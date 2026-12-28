@@ -54,6 +54,9 @@ module RadiantMembershipManager
       if subscription.paid?
         flash[:notice] = mt("joining.renewed", until: l(subscription.expires_on, format: "%-d %B %Y"))
         redirect_to account_path, status: :see_other
+      elsif (payer = subscription.order.payer)
+        tell_payer(subscription, payer)
+        redirect_to account_path, status: :see_other
       else
         send_email { MembershipMailer.invoice(subscription, renewal: true) }
         redirect_to print_subscriptions_path(id: subscription.id), status: :see_other
@@ -88,6 +91,8 @@ module RadiantMembershipManager
       when :member, :applied then redirect_to account_path
       when :renew then redirect_to renew_membership_path
       when :invoice
+        return redirect_to(account_path) if joining.unpaid.order.payer
+
         redirect_to organisation.take_payments? ? subscriptions_path : print_subscriptions_path(id: joining.unpaid.id)
       else
         redirect_to new_subscription_path if !applying? && organisation.take_payments? && !joining.address_missing?
@@ -101,7 +106,7 @@ module RadiantMembershipManager
       return unless joining.renewed?
 
       flash[:notice] = mt("joining.already_renewed", year: joining.renewal_year) if joining.unpaid.nil?
-      redirect_to joining.unpaid ? print_subscriptions_path(id: joining.unpaid.id) : account_path
+      redirect_to joining.unpaid && !joining.unpaid.order.payer ? print_subscriptions_path(id: joining.unpaid.id) : account_path
     end
 
     def application_params
@@ -139,6 +144,8 @@ module RadiantMembershipManager
       end
       if subscription&.paid?
         flash[:notice] = mt("joining.welcome")
+      elsif (payer = subscription&.order&.payer)
+        tell_payer(subscription, payer)
       elsif subscription
         send_email { MembershipMailer.invoice(subscription) }
         flash[:notice] = mt("joining.invoiced")
@@ -159,6 +166,11 @@ module RadiantMembershipManager
       Rails.logger.error "Reader #{@reader.id} couldn't join or renew: #{error.message}"
       flash[:error] = mt("joining.cannot_price")
       redirect_to account_path, status: :see_other
+    end
+
+    # Somebody else pays (Paying), so the invoice goes to them.
+    def tell_payer(subscription, payer)
+      flash[:notice] = mt(Paying.email_invoice(subscription) ? "paying.invoice_sent" : "paying.invoice_made", payer: payer.name)
     end
 
     # An email that can't be sent doesn't lose what they've done.

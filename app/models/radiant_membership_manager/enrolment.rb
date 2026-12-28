@@ -23,10 +23,8 @@ module RadiantMembershipManager
 
     # A year of the subscription they had, with the same choices, but no
     # contribution, which they'd choose each time.
-    def renew(subscription, year:)
-      make(AdminSubscriptions.renewal_form(subscription.to_rule, year)
-                             .then { |form| form.with(choices: MemberSubscriptions.without_contribution(form.choices)) })
-    end
+    def renew(subscription, year:) = make(renewal_form(subscription, year))
+    def renewal_price(subscription, year:) = pricing.quote(reader, renewal_form(subscription, year)).total
 
     def price(level: nil, on: Date.current) = pricing.quote(reader, joining_form(level, on)).total
 
@@ -34,6 +32,11 @@ module RadiantMembershipManager
     def expires_on(level: nil, on: Date.current) = joining_form(level, on).expires_on
 
     private
+
+    def renewal_form(subscription, year)
+      form = AdminSubscriptions.renewal_form(subscription.to_rule, year)
+      form.with(choices: MemberSubscriptions.without_contribution(form.choices))
+    end
 
     def joining_form(level, on)
       term = Term.rest_of_year(on)

@@ -1,7 +1,12 @@
 <%# One subscription's printed form: @subscription, its @order, and
     renewal (whether it's a renewal form). The batch of renewal forms
     prints several. %>
+<%# It's for whoever pays (Order#bill_to): the member, or somebody else
+    paying for them, whose address the member isn't shown. %>
 <% reader = @subscription.reader %>
+<% bill_to = @order.bill_to %>
+<% paid_for = bill_to != reader %>
+<% contact = !(paid_for && @for_member) %>
 <% letterhead = invoice_letterhead %>
 <div class="section">
   <table style="width: 100%">
@@ -27,28 +32,34 @@
   <table class="recipient">
     <tr>
       <td class="envelope-window">
-        <h2><%= simple_format [reader.name, reader.postal_address.to_s].flatten.join("\n") %></h2>
+        <h2><%= simple_format [(bill_to.post_organisation.presence || bill_to.organisation.presence if paid_for), bill_to.name, (bill_to.postal_address.to_s if contact)].compact.uniq.join("\n") %></h2>
       </td>
       <td class="member-details">
         <%= organisation.member_id_label %>: <%= reader.member_number %>
         <br>
+        <% if paid_for %>
+          <span class="paid_for"><%= mt "print.for_member" %> <%= reader.name %></span>
+          <br>
+        <% end %>
+        <% if contact %>
         <%= mt "print.telephone" %>
-        <%= reader.phone %>
+        <%= bill_to.phone %>
         <br>
-        <% if reader.has_real_email_address? %>
+        <% if bill_to.has_real_email_address? %>
           <%= mt "print.email" %>
-          <%= reader.email %>
+          <%= bill_to.email %>
         <% else %>
           <%= mt "print.provide_email" %>
           <%= text_field_tag :email_address %>
         <% end %>
-        <% if organisation.newsletter_group_id && !reader.group_ids.include?(organisation.newsletter_group_id) %>
+        <% if organisation.newsletter_group_id && !paid_for && !reader.group_ids.include?(organisation.newsletter_group_id) %>
           <br>
           <%= check_box_tag :subscribe_to_newsletter %>
           <%= mt "print.newsletter_tick" %>
         <% end %>
         <br>
         <b class="check-your-details"><%= mt "print.check_details" %></b>
+        <% end %>
       </td>
     </tr>
   </table>

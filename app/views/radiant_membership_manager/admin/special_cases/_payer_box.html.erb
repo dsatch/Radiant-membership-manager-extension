@@ -1,0 +1,6 @@
+<%# A box to choose who pays in (Paying). name, id and value are its own. %>
+<span class="reader_search" data-controller="reader-search" data-reader-search-url-value="<%= payers_admin_special_cases_path %>">
+  <%= text_field_tag name, value, id:, list: "#{id}_list", maxlength: 255, autocomplete: "off", placeholder: sct("payer.placeholder"),
+                                  data: { reader_search_target: "box", action: "input->reader-search#typed" } %>
+  <datalist id="<%= id %>_list" data-reader-search-target="list"></datalist>
+</span>
