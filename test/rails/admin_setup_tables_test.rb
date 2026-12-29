@@ -120,13 +120,15 @@ module RadiantMembershipManager
     end
 
     test "a level, add-on or tier a subscription has can't be removed" do
-      Subscription.create!(reader:, level: "full", add_ons: "admin2 admin", magazine_tier: "nz")
+      Subscription.create!(reader:, level: "full", add_ons: "admin2 admin extra_levy", magazine_tier: "nz")
+      levy = LevelRecord.create!(key: "extra_levy", name: "Extra", annual_price: 0, current_account_code: "4-1030", kind: "add_on", position: 5)
       spare = LevelRecord.create!(key: "adm", name: "Spare", annual_price: 0, current_account_code: "4-1030", kind: "add_on", position: 4)
       save(levels: { @full.id => level_params(@full), @levy.id => level_params(@levy, remove: "1"),
-                     spare.id => level_params(spare, remove: "1") },
+                     spare.id => level_params(spare, remove: "1"), levy.id => level_params(levy, remove: "1") },
            tiers: { @nz.id => tier_params(@nz, remove: "1") })
       assert_response :unprocessable_entity
       assert_select "#membership_table_errors li", "admin is used by 1 subscription; untick Offered instead"
+      assert_select "#membership_table_errors li", "extra_levy is used by 1 subscription; untick Offered instead"
       assert_select "#membership_table_errors li", "nz is used by 1 subscription; untick Offered instead"
       assert_select "#membership_table_errors li", { text: /\Aadm /, count: 0 }
 

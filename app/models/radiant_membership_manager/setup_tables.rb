@@ -73,8 +73,7 @@ module RadiantMembershipManager
         kept = @levels.reject(&:remove).map(&:record)
         problems += Levels.errors(kept.map { rule(_1) }, multiple_levels: @organisation.levels?)
         problems += in_use(@levels) do |key|
-          Subscription.where(level: key)
-                      .or(Subscription.where("' ' || add_ons || ' ' LIKE ?", "% #{Subscription.sanitize_sql_like(key)} %"))
+          Subscription.where(level: key).or(Subscription.where(add_ons: add_ons_with(key)))
         end
       end
       if @tiers
@@ -97,6 +96,12 @@ module RadiantMembershipManager
       record.to_rule
     rescue ArgumentError, TypeError
       record.class.new(record.attributes.merge("position" => 0)).to_rule
+    end
+
+    # The lists of add-ons, as saved, that have this one. Compared here, since
+    # databases differ in how they join text.
+    def add_ons_with(key)
+      Subscription.unscoped.distinct.pluck(:add_ons).select { _1.to_s.split.include?(key) }
     end
 
     def in_use(rows)
