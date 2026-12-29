@@ -8,7 +8,8 @@ require "fileutils"
 ENV["RAILS_ENV"] = "test"
 database_dir = Dir.mktmpdir("radiant_membership_manager_test")
 at_exit { FileUtils.remove_entry(database_dir) }
-ENV["DATABASE_URL"] = "sqlite3:#{database_dir}/test.sqlite3"
+# On MySQL instead, if TEST_DATABASE_URL names an empty database.
+ENV["DATABASE_URL"] = ENV["TEST_DATABASE_URL"] || "sqlite3:#{database_dir}/test.sqlite3"
 
 radiant = Gem.loaded_specs.fetch("radiant").full_gem_path
 require File.join(radiant, "config/environment")

@@ -28,3 +28,46 @@ jobs:
       # The plain-Ruby rules, then the engine inside Radiant.
       - name: Run tests
         run: bundle exec rake
+
+  # The live sites use MySQL, which refuses some things SQLite takes.
+  mysql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes" # a test server, for this run only
+          MYSQL_DATABASE: engine_test
+        ports: [ "3306:3306" ]
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      BUNDLE_DISABLE_LOCAL_BRANCH_CHECK: "true"
+      BUNDLE_DISABLE_LOCAL_REVISION_CHECK: "true"
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install libvips
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libvips-dev
+      # Until radiant/radiant#530 is merged, which membership settings need on
+      # MySQL. Then take this step and the job's env out, and add bundler-cache.
+      - name: Fetch Radiant with its MySQL changes
+        run: |
+          git init -q ../radiant-mysql
+          git -C ../radiant-mysql fetch -q --depth 1 https://github.com/radiant/radiant pull/530/head
+          git -C ../radiant-mysql checkout -q -b rails8 FETCH_HEAD
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+      - run: bundle config set --local local.radiant "$(realpath ../radiant-mysql)" && bundle install --jobs 4
+      - name: Run tests on MySQL
+        run: bundle exec rake test:rails
+        env:
+          TEST_DATABASE_URL: trilogy://root@127.0.0.1/engine_test?encoding=utf8mb4
+      - name: Run the migration's tests on MySQL
+        run: |
+          mysql -h 127.0.0.1 -u root -e "CREATE DATABASE migration_test"
+          bundle exec rake test:migration
+        env:
+          TEST_DATABASE_URL: trilogy://root@127.0.0.1/migration_test?encoding=utf8mb4

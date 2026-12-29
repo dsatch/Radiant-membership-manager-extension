@@ -13,6 +13,7 @@ gem "radiant_ck_editor_filter", github: "dsatch/radiant-ck_editor_filter-extensi
 # With it, a page can belong to a group, whose messages can include it.
 gem "radiant_page_reader_group_permissions", github: "dsatch/radiant-page_reader_group_permissions-extension", branch: "rails8"
 gem "sqlite3", ">= 2.1"
+gem "trilogy" # to test on MySQL
 
 gem "minitest", "~> 5.25"
 gem "rake"

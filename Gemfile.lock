@@ -1,13 +1,13 @@
 GIT
   remote: https://github.com/dsatch/radiant-ck_editor_filter-extension.git
-  revision: 2515ea8bec14767249ed60c1ad0db93afd8236eb
+  revision: 6d544fb8ddfcd07353462b8f241ff75f32369ad0
   branch: rails8
   specs:
     radiant_ck_editor_filter (1.0.0.pre)
 
 GIT
   remote: https://github.com/dsatch/radiant-page_reader_group_permissions-extension.git
-  revision: adfa70b2cc160ff5a8b9380576427ecf9fc8fadd
+  revision: b535f4848353ddbcb6c66ab55857ccf5ef5f6809
   branch: rails8
   specs:
     radiant_page_reader_group_permissions (2.0.0.pre)
@@ -15,7 +15,7 @@ GIT
 
 GIT
   remote: https://github.com/dsatch/radiant-reader-extension.git
-  revision: ae2e2b0cd285a80411ceead9c9059558d6dded8b
+  revision: 2b41614335781c35616447654eff68b72e03b0fc
   branch: rails8
   specs:
     radiant_reader (4.0.0.alpha)
@@ -306,6 +306,8 @@ GEM
     thor (1.5.0)
     tilt (2.10.0)
     timeout (0.6.1)
+    trilogy (2.13.3)
+      bigdecimal
     tsort (0.2.0)
     turbo-rails (2.0.23)
       actionpack (>= 7.1.0)
@@ -337,6 +339,7 @@ DEPENDENCIES
   radiant_reader!
   rake
   sqlite3 (>= 2.1)
+  trilogy
 
 CHECKSUMS
   RedCloth (4.3.4) sha256=5231b2fdd91a933915cba330e5fd1a74025e77b56f57b7404c7191ebf2812297
@@ -435,6 +438,7 @@ CHECKSUMS
   thor (1.5.0) sha256=e3a9e55fe857e44859ce104a84675ab6e8cd59c650a49106a05f55f136425e73
   tilt (2.10.0) sha256=b8c832e193e7e1c70a05d1c7154702499982d383c510c89d53127be468bba4f7
   timeout (0.6.1) sha256=78f57368a7e7bbadec56971f78a3f5ecbcfb59b7fcbb0a3ed6ddc08a5094accb
+  trilogy (2.13.3) sha256=02a2cfc1506b14dd8cf2d9956c157dcc534e157537baf384607a68f60fb10b7d
   tsort (0.2.0) sha256=9650a793f6859a43b6641671278f79cfead60ac714148aabe4e3f0060480089f
   turbo-rails (2.0.23) sha256=ee0d90733aafff056cf51ff11e803d65e43cae258cc55f6492020ec1f9f9315f
   tzinfo (2.0.6) sha256=8daf828cc77bcf7d63b0e3bdb6caa47e2272dcfaf4fbfe46f8c3a9df087a829b
