@@ -138,7 +138,7 @@ module RadiantMembershipManager
       # What someone reading the list needs to know about a changed setting.
       def guide_change(key, value)
         was = ::Radiant::Config[key].to_s
-        shown = ->(v) { %w[true false].include?(v) ? gt(v == "true" ? "check.on" : "check.off") : v.lines.map(&:strip).join(", ") }
+        shown = ->(v) { %w[true false].include?(v) ? gt(v == "true" ? "check.on" : "check.off") : RadiantMembershipManager::Settings.choice_name(key, v).lines.map(&:strip).join(", ") }
         now = value.blank? ? gt("check.blank") : shown[value]
         was.blank? || @guide.offered.empty? ? now : gt("check.was", now:, was: shown[was])
       end

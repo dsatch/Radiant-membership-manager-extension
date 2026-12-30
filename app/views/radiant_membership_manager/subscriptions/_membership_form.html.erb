@@ -78,6 +78,10 @@
       <%= f.check_box :receive_magazine %>
       <%= f.label :receive_magazine, mt("subscription_form.magazine_subscribe", magazine: magazine.name) %>
     <% end %>
+    <% if magazine.electronic? %>
+      <% note = magazine.member_pricing == :optional ? "magazine_electronic" : "magazine_included" %>
+      <p id="magazine_electronic"><%= mt "subscription_form.#{note}", magazine: magazine.name %></p>
+    <% else %>
     <div id="magazine_delivery">
       <p><%= mt "subscription_form.magazine_where" %></p>
       <% magazine.offered_tiers.each_with_index do |tier, i| %>
@@ -90,7 +94,15 @@
         <%= f.label :magazine_copies, mt("subscription_form.magazine_copies") %>
         <%= f.text_field :magazine_copies %>
       <% end %>
+      <% if @asks_address == "magazine" %>
+        <%= render "radiant_membership_manager/subscriptions/address", note: "magazine_address" %>
+      <% end %>
     </div>
+    <% end %>
+  <% end %>
+  <% if @asks_address == "form" %>
+    <h3><%= mt "reader_form.postal_address" %></h3>
+    <%= render "radiant_membership_manager/subscriptions/address", note: "address" %>
   <% end %>
   <% if (donations = pricing.donations) %>
     <h3><%= mt "subscription_form.contribution", fund_name: donations.fund_name %></h3>

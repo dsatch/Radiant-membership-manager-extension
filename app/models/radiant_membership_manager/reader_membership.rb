@@ -8,9 +8,9 @@ module RadiantMembershipManager
   # with no double spaces (Xero refuses them), or nil without both.
   #
   # Changed for any organisation:
-  # - Only members, and people joining, need a first line of address, a
-  #   city and a postcode, and only where there's a magazine to post (Dean,
-  #   24 and 26 December 2026). Every reader used to.
+  # - Only members need a first line of address, a city and a postcode, and
+  #   only where the organisation's settings say so (address_required?;
+  #   Dean, 24 and 31 December 2026). Every reader used to.
   # - A reader's id is their member number, unless the organisation has
   #   its own (membership.own_member_numbers?). Then it's membership_id
   #   (the old sites' nzffa_membership_id), and a reader saved without one
@@ -35,6 +35,9 @@ module RadiantMembershipManager
     included do
       # Set while they fill in the form to join (JoiningController).
       attr_accessor :joining
+      # Set where a form asks for the address, as they're renewing or have
+      # chosen the magazine.
+      attr_accessor :address_needed
 
       has_many :membership_applications, class_name: "RadiantMembershipManager::MembershipApplication", foreign_key: :reader_id, dependent: :destroy
       has_many :subscriptions, class_name: "RadiantMembershipManager::Subscription", foreign_key: :reader_id
@@ -88,9 +91,24 @@ module RadiantMembershipManager
       end
     end
 
-    # The reader's forms mark the address as needed too.
+    # A postal address needs these.
+    ADDRESS = %i[post_line1 post_city postcode].freeze
+
+    def address_missing? = ADDRESS.any? { self[_1].blank? }
+
+    # The reader's forms mark the address as needed too. It's needed to
+    # join, or renew (Organisation#address_from_everyone?). After that a
+    # member who has one can't take it away, and one who hasn't can still
+    # save their other details (Dean, 31 December 2026).
     def address_required?
-      RadiantMembershipManager.organisation.magazine? && (joining || (persisted? && RegisteredGroup.member?(self))) ? true : false
+      return true if address_needed
+
+      organisation = RadiantMembershipManager.organisation
+      return organisation.address_from_everyone? if joining
+      return false if new_record? || ADDRESS.any? { attribute_in_database(_1).blank? }
+
+      (organisation.address_from_everyone? && RegisteredGroup.member?(self)) ||
+        (organisation.address_to_post_to? && !active_subscription&.magazine_choice.nil?)
     end
 
     # Saves the reader's new details with what the block does, all or

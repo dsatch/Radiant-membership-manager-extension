@@ -64,7 +64,13 @@ module RadiantMembershipManager
       organisation.take_payments? && (!organisation.approval? || !%i[unconfirmed applied apply].include?(state))
     end
 
-    # An address the organisation needs and doesn't have.
-    def address_missing? = organisation.magazine? && [reader.post_line1, reader.post_city, reader.postcode].any?(&:blank?)
+    # An address the organisation needs and doesn't have. magazine: whether
+    # they've chosen the magazine.
+    def address_missing?(magazine: false)
+      reader.address_missing? && (organisation.address_from_everyone? || (magazine && organisation.address_to_post_to?))
+    end
+
+    # The same, to renew the subscription they had.
+    def address_missing_to_renew? = address_missing?(magazine: !renewable&.magazine_choice.nil?)
   end
 end

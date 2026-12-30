@@ -34,6 +34,30 @@ class MagazineTest < Minitest::Test
     assert_equal [11, 12, 13], magazine.magazine_group_ids
   end
 
+  # Dean, 31 December 2026: no tiers, and the members' price for everyone.
+  def test_an_electronic_magazine
+    optional = magazine(electronic: true, member_pricing: :optional, tiers: [], group_id: 9)
+    assert_equal [[9], [optional.name]], [optional.magazine_group_ids, optional.offered_tiers.map(&:name)]
+    assert_empty magazine_lines(calc(optional).quote(term: year))
+    [choice("electronic"), choice("australia", 3)].each do |chosen|
+      assert_equal [["magazine-electronic", "Tree Grower", 1, BigDecimal(30)]], magazine_lines(calc(optional).quote(term: year, magazine: chosen))
+    end
+    assert_equal ["electronic", nil], [optional.tier_for("australia").key, optional.tier_for(nil)]
+    assert_nil optional.for_every_member
+    %i[flat tier].each do |pricing|
+      all = magazine(electronic: true, member_pricing: pricing)
+      assert_equal [["magazine", "Tree Grower", 1, BigDecimal(30)]], magazine_lines(calc(all).quote(term: year, magazine: all.for_every_member))
+      assert_equal [11, 12, 13], all.magazine_group_ids, "to take people out of them"
+    end
+    assert_includes Magazine.errors(name: "M", tiers: [], electronic: true, member_pricing: :optional).map(&:last), "needs the members' price"
+  end
+
+  def test_an_electronic_magazine_alone
+    alone = magazine(electronic: true, without_membership: true, tiers: [])
+    draft = calc(alone).quote(term: year, magazine_only: true, magazine: choice("electronic"))
+    assert_equal [["magazine-electronic", 30]], draft.lines.map { [_1.key, _1.amount.to_i] }
+  end
+
   # NZFFA's way: one copy at the members' price, wherever they live.
   def test_flat_pricing
     draft = calc(magazine).quote(term: year)

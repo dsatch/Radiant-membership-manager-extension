@@ -124,7 +124,7 @@ module RadiantMembershipManager
     def apply_groups!(pricing = Pricing.new)
       return unless active?
 
-      tier = pricing.magazine&.tiers&.find { _1.key == magazine_tier }
+      tier = pricing.magazine&.tier_for(magazine_tier)
       given = [*chosen_group_ids, tier&.group_id].compact
       organisation = pricing.organisation
       ids = if organisation.members_group_id

@@ -16,7 +16,8 @@ module RadiantMembershipManager
     helper RadiantMembershipManager::MembershipHelper, RadiantMembershipManager::SubscriptionsHelper,
            RadiantMembershipManager::ReaderLinksHelper
 
-    CONTACT_FIELDS = %i[phone mobile post_organisation post_line1 post_line2 post_city post_province postcode post_country].freeze
+    ADDRESS_FIELDS = %i[post_organisation post_line1 post_line2 post_city post_province postcode post_country].freeze
+    CONTACT_FIELDS = [:phone, :mobile, *ADDRESS_FIELDS].freeze
 
     # The emails' links go to these, and sign them in.
     skip_before_action :require_reader, only: %i[new renew]
@@ -43,8 +44,12 @@ module RadiantMembershipManager
     def renew = render(:renew)
 
     # Renews for the year the page said, once, however often the button's
-    # pressed.
+    # pressed, with the address if the page asked for one.
     def renewed
+      if @reader.address_needed && joining.renewal_year.to_s == params[:year]
+        @reader.assign_attributes(params[:reader].respond_to?(:permit) ? params[:reader].permit(*ADDRESS_FIELDS).to_h : {})
+        return render(:renew, status: :unprocessable_entity) unless @reader.save
+      end
       subscription = @reader.with_lock do
         now = Joining.new(@reader)
         Enrolment.new(@reader, pricing:).renew(now.renewable, year: now.renewal_year) if now.renewal_year.to_s == params[:year] && !now.renewed?
@@ -103,7 +108,7 @@ module RadiantMembershipManager
       @reader = current_reader
       return redirect_to(renew_subscriptions_path) if organisation.take_payments?
       return redirect_to(join_path) unless joining.renewable
-      return unless joining.renewed?
+      return @reader.address_needed = joining.address_missing_to_renew? unless joining.renewed?
 
       flash[:notice] = mt("joining.already_renewed", year: joining.renewal_year) if joining.unpaid.nil?
       redirect_to joining.unpaid && !joining.unpaid.order.payer ? print_subscriptions_path(id: joining.unpaid.id) : account_path

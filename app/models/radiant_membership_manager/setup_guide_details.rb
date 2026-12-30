@@ -10,12 +10,12 @@ module RadiantMembershipManager
     QUESTIONS = { "newsletter" => "touch", "emails" => "touch", "magazine" => "touch", "tiers" => "touch", "paying" => "paying", "tax" => "paying", "accounts" => "paying",
                   "donations" => "paying", "layout" => "looks" }.freeze
     FIELDS = { "newsletter" => %w[has_newsletter newsletter_name],
-               "magazine" => %w[has_magazine magazine_name magazine_pricing magazine_price magazine_code magazine_alone],
+               "magazine" => %w[has_magazine magazine_name magazine_format magazine_pricing magazine_price magazine_code magazine_alone],
                "paying" => %w[pay_by bank_account payment_provider surcharge_percent surcharge_code],
                "tax" => %w[taxed tax_name tax_number currency], "accounts" => %w[financial_year_end],
                "donations" => %w[has_donations fund_name fund_code signatory charity_statement], "layout" => %w[layout] }.freeze
     # The settings each question's answers go to, for the list at the end.
-    KEYS = { "magazine" => %w[features.magazine? magazine.name magazine.member_pricing magazine.member_price magazine.member_account_code magazine.without_membership?],
+    KEYS = { "magazine" => %w[features.magazine? magazine.name magazine.format magazine.member_pricing magazine.member_price magazine.member_account_code magazine.without_membership?],
              "paying" => %w[bank_account payment_provider surcharge_percent surcharge_account_code],
              "tax" => %w[tax_name tax_label tax_number currency], "accounts" => %w[financial_year_end],
              "donations" => %w[features.donations? donations.fund_name donations.account_code donations.signatory charity_statement] }
@@ -47,6 +47,7 @@ module RadiantMembershipManager
       bank, card = config("membership.bank_account").present?, config("membership.payment_provider").present?
       { "has_newsletter" => yes_no[set_group("newsletter")], "newsletter_name" => set_group("newsletter")&.name || SetupGroups.st("groups.kinds.newsletter.default"),
         "has_magazine" => yes_no[organisation.magazine?], "magazine_name" => (organisation.magazine? ? setting("magazine.name") : ""),
+        "magazine_format" => setting("magazine.format").presence || "posted",
         "magazine_pricing" => setting("magazine.member_pricing").presence || "flat", "magazine_price" => setting("magazine.member_price"),
         "magazine_code" => setting("magazine.member_account_code"), "magazine_alone" => (setting("magazine.without_membership?") == "true" ? "yes" : "no"), "tiers" => [],
         "pay_by" => (bank && card ? "both" : bank ? "bank" : card ? "card" : ("later" if settled)), "bank_account" => setting("bank_account"),
@@ -62,7 +63,7 @@ module RadiantMembershipManager
     def asked?(question)
       case question
       when "magazine", "donations" then website?
-      when "tiers" then magazine?
+      when "tiers" then posted?
       when "paying", "tax" then @guide.paid?
       when "accounts" then @guide.paid? && @guide.asks_codes?
       when "layout" then ::Layout.exists?
@@ -74,7 +75,11 @@ module RadiantMembershipManager
       case question
       when "tiers" then { "tiers" => tiers_from(posted["tiers"]) }
       when "emails" then { "emails" => emails_from(posted["emails"]) }
-      else SetupGuideDetails.fields(question).to_h { |key| [key, posted[key].to_s.gsub("\r\n", "\n").strip] }
+      else
+        typed = SetupGuideDetails.fields(question).to_h { |key| [key, posted[key].to_s.gsub("\r\n", "\n").strip] }
+        # An electronic magazine isn't priced by where it goes.
+        typed["magazine_pricing"] = "flat" if typed["magazine_format"] == "electronic" && typed["magazine_pricing"] == "tier"
+        typed
       end
     end
 
@@ -82,7 +87,11 @@ module RadiantMembershipManager
     def website? = @guide.groups.chosen_by_members?
     def magazine? = website? && @guide["has_magazine"] == "yes"
     def donations? = website? && @guide["has_donations"] == "yes"
+    def electronic? = magazine? && @guide["magazine_format"] == "electronic"
+    def posted? = magazine? && !electronic?
     def flat? = @guide["magazine_pricing"] == "flat"
+    # Whether everyone who gets it pays the same.
+    def one_price? = flat? || electronic?
     # Whether each delivery area has a price of its own.
     def tiers_priced? = !flat? || @guide["magazine_alone"] == "yes"
 
@@ -118,11 +127,11 @@ module RadiantMembershipManager
       Magazine.default_tiers.map { { "name" => _1.name } }
     end
 
-    def new_tiers = magazine? ? tiers.reject { _1["key"].present? } : []
+    def new_tiers = posted? ? tiers.reject { _1["key"].present? } : []
 
     # The delivery areas that would change, as [tier, its new attributes].
     def changed_tiers
-      return [] unless magazine?
+      return [] unless posted?
 
       offered_tiers.zip(tiers).filter_map do |tier, row|
         new = { name: row["name"] }
@@ -139,7 +148,16 @@ module RadiantMembershipManager
     # The groups for newsletters and for people who've only registered. Every
     # site has the second (Dean, 27 December 2026): made later, it would be
     # missing everyone who had registered by then.
-    def jobs = [(job("newsletter", @guide["newsletter_name"]) if newsletter?), job("non_members", registered_name)].compact
+    def jobs = [(job("newsletter", @guide["newsletter_name"]) if newsletter?), job("non_members", registered_name), magazine_job].compact
+
+    # And one for whoever gets an electronic magazine, so it can be sent to
+    # them, where that isn't just the members. Made when it's first set up.
+    def magazine_job
+      return unless electronic? && !organisation.electronic_magazine? && (!flat? || @guide["magazine_alone"] == "yes") && set_group("magazine").nil?
+
+      job("magazine", @guide["magazine_name"])
+    end
+
     def newsletter? = @guide["has_newsletter"] == "yes"
 
     # The Registered group's name, or another where that's taken.
@@ -228,8 +246,9 @@ module RadiantMembershipManager
     def named(name) = RadiantReader::Group.where(friends: false).find { _1.name.to_s.casecmp?(name.to_s) }
 
     def magazine_settings
-      new = { "magazine.name": @guide["magazine_name"], "magazine.member_pricing": @guide["magazine_pricing"], "magazine.without_membership?": @guide["magazine_alone"] == "yes" }
-      new.merge!("magazine.member_price": amount(@guide["magazine_price"]), "magazine.member_account_code": code("magazine_code")) if flat?
+      new = { "magazine.name": @guide["magazine_name"], "magazine.format": electronic? ? "electronic" : "posted",
+              "magazine.member_pricing": @guide["magazine_pricing"], "magazine.without_membership?": @guide["magazine_alone"] == "yes" }
+      new.merge!("magazine.member_price": amount(@guide["magazine_price"]), "magazine.member_account_code": code("magazine_code")) if one_price?
       new
     end
 
@@ -258,7 +277,7 @@ module RadiantMembershipManager
     def newsletter_problems
       return [gt("problems.choose")] unless %w[yes no].include?(@guide["has_newsletter"])
 
-      jobs.flat_map { |job| job_problems(job) }
+      jobs.reject { _1.kind == "magazine" }.flat_map { |job| job_problems(job) }
     end
 
     def job_problems(job)
@@ -292,9 +311,10 @@ module RadiantMembershipManager
       found << gt("problems.magazine_name") if @guide["magazine_name"].blank?
       return found << gt("problems.magazine_pricing") unless PRICING.include?(@guide["magazine_pricing"])
 
-      found << gt("problems.magazine_price") if flat? && price(@guide["magazine_price"]).nil?
-      found << gt("problems.codes") if flat? && @guide.asks_codes? && @guide["magazine_code"].blank?
+      found << gt("problems.magazine_price") if one_price? && price(@guide["magazine_price"]).nil?
+      found << gt("problems.codes") if one_price? && @guide.asks_codes? && @guide["magazine_code"].blank?
       found << gt("problems.answer_all") unless %w[yes no].include?(@guide["magazine_alone"])
+      found.concat(job_problems(magazine_job)) if magazine_job && @guide["magazine_name"].present?
       found
     end
 

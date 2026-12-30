@@ -1,7 +1,11 @@
 <%= guide_choices "has_magazine", %w[yes no] %>
 <div class="more when_magazine">
   <%= guide_box "magazine_name" %>
+  <%= guide_choices "magazine_format", %w[posted electronic], legend: gt("details.magazine_format") %>
+  <% if @guide["address"] == "never" %><p class="note when_posted" id="guide_no_addresses"><%= gt "details.no_addresses" %></p><% end %>
+  <div class="more">
   <%= guide_choices "magazine_pricing", RadiantMembershipManager::SetupGuideDetails::PRICING, legend: gt("details.magazine_pricing") %>
+  </div>
   <div class="more when_flat">
     <%= guide_box "magazine_price", inputmode: "decimal" %>
     <%= guide_box "magazine_code" if @guide.asks_codes? %>

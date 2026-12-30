@@ -93,25 +93,59 @@ module RadiantMembershipManager
     def create
       form = posted_form
       draft, refused = priced { pricing.quote(current_reader, form, products:) }
-      outcome = MemberSubscriptions.create(rules, form, draft:, errors: MemberSubscriptions.errors(form, refused:),
-                                                        commit: button(form), surcharge: pricing.surcharge)
+      errors = MemberSubscriptions.errors(form, refused:) + address_errors(form)
+      outcome = MemberSubscriptions.create(rules, form, draft:, errors:, commit: button(form), surcharge: pricing.surcharge)
       return show_form(outcome, subscriptions_path) if outcome.render
 
-      go(outcome, save(outcome.order))
+      go(outcome, outcome.order && save_with_address(outcome.order))
     end
 
     def upgrade
       form = posted_form
       current = Subscription.active_subscription_for(current_reader, today)
       draft, refused = current ? priced { pricing.upgrade_quote(current_reader, current, form, on: today, products:) } : [nil, nil]
-      outcome = MemberSubscriptions.upgrade(rules, form, upgrade: draft, errors: MemberSubscriptions.errors(form, refused:),
-                                                         commit: button(form), surcharge: pricing.surcharge, on: today)
+      errors = MemberSubscriptions.errors(form, refused:) + address_errors(form, upgrading: true)
+      outcome = MemberSubscriptions.upgrade(rules, form, upgrade: draft, errors:, commit: button(form), surcharge: pricing.surcharge, on: today)
       return show_form(outcome, upgrade_subscriptions_path) if outcome.render
 
-      go(outcome, outcome.order && save(outcome.order))
+      go(outcome, outcome.order && save_with_address(outcome.order))
     end
 
     private
+
+    def joining = @joining ||= Joining.new(current_reader)
+    def organisation = pricing.organisation
+
+    # The address the form asks for (Dean, 31 December 2026). Someone
+    # joining gives it first (JoiningController) if every member must. The
+    # form asks a member renewing, or anyone once they choose a magazine to
+    # be posted. Its problems, for the form to show.
+    def address_errors(form, upgrading: false)
+      posted_to = !form.choices[:magazine].nil? && organisation.address_to_post_to?
+      return [] unless current_reader.address_missing? && (posted_to || (!upgrading && organisation.address_from_everyone?))
+
+      posted = params[:reader].respond_to?(:permit) ? params[:reader].permit(*JoiningController::ADDRESS_FIELDS).to_h : {}
+      current_reader.assign_attributes(posted)
+      current_reader.address_needed = @new_address = true
+      current_reader.valid? ? [] : current_reader.errors.full_messages.map { [:base, _1] }
+    end
+
+    def save_with_address(purchase)
+      ActiveRecord::Base.transaction do
+        current_reader.save! if @new_address
+        save(purchase)
+      end
+    end
+
+    # Where the form asks for an address they haven't given: "form" for
+    # everyone, "magazine" for whoever's having it posted, or nil. One
+    # that's typed isn't saved until the form is accepted.
+    def asks_address(upgrading)
+      return unless @new_address || current_reader.address_missing?
+      return "form" if !upgrading && organisation.address_from_everyone?
+
+      "magazine" if organisation.address_to_post_to?
+    end
 
     def require_open_subscriptions = OpenToPublic.subscriptions? || render(:closed, status: :forbidden, formats: :html)
 
@@ -123,8 +157,10 @@ module RadiantMembershipManager
       return redirect_to(renewing ? renew_membership_path : join_path) unless pricing.organisation.take_payments?
       return unless renewing || %w[new create quote_new].include?(action_name)
 
-      joining = Joining.new(current_reader)
-      redirect_to join_path if !joining.may_subscribe? || (joining.address_missing? && !renewing)
+      # Someone joining gives an address first; the form asks for it when
+      # they're renewing.
+      joins_first = !renewing && joining.address_missing? && !%i[member renew invoice].include?(joining.state)
+      redirect_to join_path if !joining.may_subscribe? || joins_first
     end
 
     # Somebody else who pays chooses how to, later (Paying).
@@ -141,6 +177,8 @@ module RadiantMembershipManager
       @action_path = action_path
       @subscription = subscription_for(outcome.form)
       @payer = current_reader.payer_on(@subscription.begins_on)
+      @asks_address = asks_address(outcome.render == :modify)
+      current_reader.address_needed = true if @asks_address # so the form says what's needed
       outcome.errors.each { |attribute, message| @subscription.errors.add(attribute, message) }
       render outcome.render
     end

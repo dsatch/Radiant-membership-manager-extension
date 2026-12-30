@@ -38,6 +38,7 @@ module RadiantMembershipManager
       answer "charge", charge: charge
       answer "approval", approval: approval
       answer "numbers", numbers: "no"
+      answer "address", address: "magazine"
       answer "kinds", kinds: kinds
       the_rest
     end
@@ -63,6 +64,7 @@ module RadiantMembershipManager
       assert_redirected_to "#{PATH}/approval"
       answer "approval", approval: "yes"
       answer "numbers", numbers: "no"
+      answer "address", address: "magazine"
       assert_redirected_to "#{PATH}/kinds"
       answer "kinds", kinds: "several"
       assert_redirected_to "#{PATH}/levels"
@@ -142,6 +144,7 @@ module RadiantMembershipManager
       answer "charge", charge: "invoice"
       answer "approval", approval: "no"
       answer "numbers", numbers: "no"
+      answer "address", address: "magazine"
       answer "kinds", kinds: "several"
 
       { [row("Student", "20"), row("", "5")] => /Give every level a name/, [row("Student", "20"), row("student", "5")] => /called student|called Student/,
@@ -266,6 +269,7 @@ module RadiantMembershipManager
       answer "charge", charge: "website"
       answer "approval", approval: "no"
       answer "numbers", numbers: "no"
+      answer "address", address: "magazine"
       answer "kinds", kinds: "one"
       get "#{PATH}/extra"
       assert_select "h1", "What's added to every membership?"
@@ -355,6 +359,7 @@ module RadiantMembershipManager
 
       answer "approval", approval: "yes"
       answer "numbers", numbers: "no"
+      answer "address", address: "magazine"
       answer "charge", charge: "invoice"
       get "#{PATH}/check"
       assert_select "#guide_check_approval li", "New members need approval: on (now: off)"
@@ -382,6 +387,23 @@ module RadiantMembershipManager
       assert_response :see_other
     end
 
+    test "who has to give a postal address, whatever people pay" do
+      %w[free invoice].each do |charge|
+        SetupAnswers.destroy_all
+        answer "organisation", name: "Club"
+        answer "contact", website: "https://club.example.org", contact_email: "office@club.example.org"
+        answer "charge", charge: charge
+        answer "approval", approval: "no"
+        answer "numbers", numbers: "no"
+        assert_redirected_to "#{PATH}/address"
+        answer "address"
+        assert_response :unprocessable_entity
+        answer "address", address: "always"
+        assert_redirected_to "#{PATH}/kinds"
+        assert_equal "always", SetupGuide.new.settings["membership.address_needed"]
+      end
+    end
+
     test "the pages have no missing words, and their script and styles" do
       Page.create!(title: "Home", slug: "/", breadcrumb: "Home", status_id: 100)
       begin_with
@@ -393,7 +415,7 @@ module RadiantMembershipManager
       answer "cards-0", rows: { "0" => { name: "North", home: "none" }, "1" => { name: "South", home: "make", levy: "5" } }
       answer "about-0", main: "yes", friends: "yes", officers: "yes", roles: %w[secretary]
       answer "another-0", another: "no"
-      assert_equal 23, SetupGuide.new.questions.size
+      assert_equal 24, SetupGuide.new.questions.size
       SetupGuide.new.questions.each do |question|
         get "#{PATH}/#{question}"
         assert_response :ok, question

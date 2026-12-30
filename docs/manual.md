@@ -169,6 +169,24 @@ They're under **Registering, joining and paying** in Readers → Settings:
 
 With payments off, members can't buy, change or renew by paying on the website, and invoices don't offer it. The office still has subscriptions, orders and invoices, and a subscription costing $0 counts as paid at once.
 
+### Postal addresses
+
+**Postal address needed**, under **Registering, joining and paying** in Readers → Settings, says who has to give one. The guided setup asks this too.
+
+| Choice | Who has to give an address |
+|---|---|
+| **From every member** | Everyone who joins. Choose this if your rules or the law say you must have it |
+| **Only to post them a magazine** | Everyone, if every member is posted your magazine. If members choose whether to have it, only those who do. Nobody, if you have no magazine or it's electronic |
+| **From nobody** | Nobody |
+
+Anyone can give an address, whichever you choose. Registering never asks for one, and a friend of a group doesn't need one.
+
+**When it's asked for.** People give it when they join, or on the subscription form when they choose a magazine that's posted. Members who have none are asked when they renew. Until then they can still change their other details.
+
+**Who you don't have one for.** Readers → Reports has **Members with no postal address**, with their email addresses and phone numbers. It appears when someone has to give one.
+
+A renewal that somebody else pays for, or that you make with **Renew everyone**, goes ahead without an address. So check the report afterwards.
+
 ### Applications
 
 **Become a member** opens a short form. It asks for their phone and address, why they'd like to join and, if **Membership rules page** is set, to agree to the rules. The office is emailed, and the application waits in **Readers → Applications**, where only administrators can decide it.
@@ -206,6 +224,10 @@ A subscription's price is the total of:
 **Special cases** are codes on a reader's record, such as life member. The settings list the codes and say what each makes free: level and add-on fees marked free for life members, the main group's levy, all group levies, or the magazine.
 
 **The magazine** is priced in one of three ways: *flat* (one copy at one price for every member), *tier* (they choose where it's sent and how many copies), or *optional* (as tier, but only if they want it).
+
+**An electronic magazine** has one price for everyone. Set **Posted or electronic** to Electronic, under Magazine in Readers → Settings. Every member gets it, or with *optional* pricing only those who choose it. Nobody is asked where to send it or how many copies, nobody needs an address for it, and there's no deliveries report. Choose a reader group as the **Electronic magazine group** and people are put in it once they've paid, so you can send the magazine to that group.
+
+If you change a magazine from posted to electronic, people who chose it keep it when they renew. After changing either way, re-apply the subscription groups so everyone is in the right one.
 
 ## 6. Paying
 
@@ -429,7 +451,8 @@ Only administrators can add, change or remove `secretary_reader_id` and `group_a
 | Expiries | Subscriptions that ended in the past year and weren't renewed |
 | Past members ("Readers who never had a subscription but have member only groups") | People with no active subscription who are still in a members' group |
 | Renewal opt-outs | Members who don't want renewal emails |
-| Magazine deliveries | Who to post the magazine to, and how many copies |
+| Magazine deliveries | Who to post the magazine to, and how many copies. Only for a magazine that's posted |
+| Members with no postal address | Members you need an address for and don't have one, with how to reach them |
 | Newsletter selection | People in one group who are also in any of some others |
 | Active subscriptions by main group | A count for each main group |
 
@@ -455,7 +478,7 @@ Open **Readers → Setup**, first in the menu. The guided setup asks what your o
 Press **Start the guided setup**. It asks one question at a time:
 
 - **About you**: your organisation's name, and how people reach you
-- **How people join**: whether membership is free, paid for on the website or paid by an invoice you send, whether someone approves each person, your page of rules, and whether your members already have numbers
+- **How people join**: whether membership is free, paid for on the website or paid by an invoice you send, whether someone approves each person, your page of rules, whether your members already have numbers, and whether they have to give a postal address
 - **Membership levels**: one kind or several, their names and prices, and anything extra that's added to every membership each year
 - **Groups**: what you call them (branches, regions, teams, interest groups or your own word), how many, their names, and each one's home page. You can have more than one kind
 - **Keeping in touch**: email newsletters, the emails people get when they register, and your magazine
@@ -502,7 +525,9 @@ New pages are drafts, which members can't see, unless you choose to publish them
 
 **Emails.** The activation, password and welcome emails are written for you, with your organisation's name in them. Change them if you like, but keep the link in the first two. Clear the welcome email's subject and message if you don't want one. An email you have already is shown with a link, and you change it under **Readers → Messages**.
 
-**The magazine** is asked about when people pay on the website, as they choose it on the subscription form. Members can all pay one price, pay by where it's posted, or choose whether to have it. You then list the areas you post it to. An area has a price if members pay by area, or if people can get the magazine without joining.
+**The magazine** is asked about when people pay on the website, as they choose it on the subscription form. Say whether it's posted or electronic. An electronic one has one price. If only some members get it, or people can get it without joining, the setup makes a group for them, so you can send it to them.
+
+For a posted magazine, members can all pay one price, pay by where it's posted, or choose whether to have it. You then list the areas you post it to. An area has a price if members pay by area, or if people can get the magazine without joining.
 
 **Getting paid** has fewer questions if you send your own invoices: your bank account, and tax. Paying by card appears only if the website has an extension for a card payment company. Check the law where you are before adding a surcharge. Account codes, your financial year and the date to send invoices from are asked for only once an accounting system is connected.
 

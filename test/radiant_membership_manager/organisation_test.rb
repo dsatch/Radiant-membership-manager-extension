@@ -130,9 +130,20 @@ class OrganisationTest < Minitest::Test
             "membership.magazine.member_price" => "30", "membership.magazine.member_account_code" => "4-1500")
     settings = o.magazine_settings
     assert_equal({ name: "Tree Grower", member_pricing: :flat, member_price: "30", member_account_codes: { current: "4-1500" },
-                   without_membership: false }, settings)
+                   without_membership: false, electronic: false, group_id: nil }, settings)
     magazine = RadiantMembershipManager::Magazine.new(**settings)
     assert_equal ["New Zealand", "Australia", "Rest of world"], magazine.tiers.map(&:name)
+  end
+
+  def test_the_new_choices_and_what_an_electronic_magazine_needs
+    assert_includes Organisation.errors(SETTINGS.merge("membership.address_needed" => "sometimes")).to_h["membership.address_needed"], "must be one of always, magazine, never"
+    on = { "membership.features.magazine?" => "true", "membership.magazine.format" => "electronic", "membership.magazine.member_pricing" => "optional" }
+    errors = Organisation.errors(SETTINGS.merge(on)).to_h
+    assert_equal "can't be blank when the magazine is electronic", errors["membership.magazine.member_price"]
+    on.merge!("membership.magazine.member_price" => "12", "membership.magazine.member_account_code" => "1")
+    assert org(on).electronic_magazine?
+    refute org(on).posted_magazine?
+    refute org("membership.magazine.format" => "electronic").electronic_magazine?, "there's no magazine"
   end
 
   def test_a_flat_magazine_price_needs_a_price_and_account

@@ -3,4 +3,14 @@
 <% content_for :title do %><%= mt "joining.renew_heading", year: %><% end %>
 <h2><%= mt "joining.renew_heading", year: %></h2>
 <p><%= mt "joining.renew_intro", name: current_reader.name, year: %></p>
-<%= button_to mt("joining.renew_button"), membership_manager.renew_membership_path, params: { year: }, form: { id: "renew_form" } %>
+<% if @reader.address_needed %>
+  <%= error_messages_for :reader, object: @reader, heading: mt("joining.errors_heading") %>
+  <p><%= mt "joining.renew_address" %></p>
+  <%= form_for @reader, as: :reader, url: membership_manager.renew_membership_path, method: :post, html: { class: "friendly", id: "renew_form" } do |f| %>
+    <%= hidden_field_tag "year", year, id: nil %>
+    <%= render "radiant_reader/accounts/address_fields", f: %>
+    <p><%= submit_tag mt("joining.renew_button"), name: nil %></p>
+  <% end %>
+<% else %>
+  <%= button_to mt("joining.renew_button"), membership_manager.renew_membership_path, params: { year: }, form: { id: "renew_form" } %>
+<% end %>

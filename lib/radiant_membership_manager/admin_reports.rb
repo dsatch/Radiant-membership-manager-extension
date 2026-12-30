@@ -8,17 +8,19 @@ module RadiantMembershipManager
     # old page's order. The newsletter selection report, which the old
     # page didn't link, comes last.
     KEYS = %i[payments allocations members members_w_subscription_renewal_optout deliveries expiries
-              past_members_no_subscription national_newsletter_members_selection].freeze
+              past_members_no_subscription members_without_address national_newsletter_members_selection].freeze
 
     module_function
 
     # The reports the organisation's settings allow: the magazine deliveries
-    # only with the magazine on, the past members report only with a
+    # only with a magazine that's posted, members without an address only
+    # where one's needed, the past members report only with a
     # members group, and the newsletter selection only with its groups set.
     def offered(organisation)
       KEYS.select do |key|
         case key
-        when :deliveries then organisation.magazine?
+        when :deliveries then organisation.posted_magazine?
+        when :members_without_address then MissingAddresses.offered?(organisation)
         when :past_members_no_subscription then !organisation.members_group_id.nil?
         when :national_newsletter_members_selection then !organisation.newsletter_selection_settings.nil?
         else true

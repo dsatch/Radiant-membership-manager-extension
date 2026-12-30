@@ -9,7 +9,8 @@ module RadiantMembershipManager
     QUESTIONS = SetupGuide::FIELDS.flat_map { |question, answers| SetupGuide::SETTINGS.slice(*answers).values.map { [_1, question] } }.to_h
                                   .merge(SetupGuideDetails::KEYS.flat_map { |question, keys| keys.map { [_1, question] } }.to_h)
                                   .merge("membership.newsletter_group_id" => "newsletter", "membership.non_members_group_id" => "newsletter",
-                                         "membership.members_group_id" => "groups").freeze
+                                         "membership.members_group_id" => "groups",
+                                         "membership.address_needed" => "address", "membership.magazine_group_id" => "magazine").freeze
 
     def self.open? = OpenToPublic.registration?
 

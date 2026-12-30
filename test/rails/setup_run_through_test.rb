@@ -68,7 +68,8 @@ module RadiantMembershipManager
       answer "contact", to: "charge", website: "https://timbers.example.org", contact_email: "office@timbers.example.org"
       answer "charge", to: "approval", charge: "free"
       answer "approval", to: "numbers", approval: "yes"
-      answer "numbers", to: "kinds", numbers: "no"
+      answer "numbers", to: "address", numbers: "no"
+      answer "address", to: "kinds", address: "magazine"
       answer "kinds", to: "levels", kinds: "one"
       answer "levels", to: "groups", rows: rows({ name: "Member" })
       answer "groups", to: "word-0", has_groups: "yes"
@@ -100,7 +101,8 @@ module RadiantMembershipManager
       answer "contact", to: "charge", website: "https://forestry.example.org", contact_email: "office@forestry.example.org", postal_address: "PO Box 1\nTown"
       answer "charge", to: "approval", charge: "website"
       answer "approval", to: "numbers", approval: "no"
-      answer "numbers", to: "kinds", numbers: "no"
+      answer "numbers", to: "address", numbers: "no"
+      answer "address", to: "kinds", address: "magazine"
       answer "kinds", to: "levels", kinds: "several"
       answer "levels", to: "extra", rows: rows({ name: "Under 10 hectares", price: "50" }, { name: "10 to 40 hectares", price: "70" }, { name: "Over 40 hectares", price: "110" })
       answer "extra", to: "groups", extra: "yes", extra_name: "Admin levy", extra_price: "34"

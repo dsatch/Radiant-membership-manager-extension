@@ -35,17 +35,20 @@ module RadiantMembershipManager
 
     def renewal_form(subscription, year)
       form = AdminSubscriptions.renewal_form(subscription.to_rule, year)
-      form.with(choices: MemberSubscriptions.without_contribution(form.choices))
+      form.with(choices: { **MemberSubscriptions.without_contribution(form.choices), **everyones_magazine })
     end
 
     def joining_form(level, on)
       term = Term.rest_of_year(on)
-      form = MemberSubscriptions::Form.new(begins_on: term.begins_on, expires_on: term.expires_on, choices: { level: level.presence })
+      form = MemberSubscriptions::Form.new(begins_on: term.begins_on, expires_on: term.expires_on, choices: { level: level.presence, **everyones_magazine })
       return form if pricing.quote(reader, form).total.positive?
 
       longer = form.with(expires_on: Term.year(on.year + 1).expires_on)
       pricing.quote(reader, longer).total.positive? ? longer : form
     end
+
+    # An electronic magazine every member gets, so they join its group.
+    def everyones_magazine = { magazine: pricing.magazine&.for_every_member }.compact
 
     def make(form, amount: nil)
       lines = charge(pricing.quote(reader, form), amount)

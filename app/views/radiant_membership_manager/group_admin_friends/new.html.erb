@@ -4,7 +4,6 @@
 <%= form_for :reader, url: group_admin_friendships_path(@group) do |f| %>
   <%= error_messages_for :reader, object: @friend %>
   <% required = %i[forename surname email] %>
-  <% required += %i[post_line1 post_city postcode] if organisation.magazine? %>
   <% field = lambda do |name, kind = :text_field| %>
     <p>
       <%= f.label name, mt("group_admin.fields.#{name}"), class: (:required if required.include?(name)) %>

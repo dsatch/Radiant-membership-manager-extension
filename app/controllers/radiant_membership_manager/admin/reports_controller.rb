@@ -3,7 +3,7 @@ module RadiantMembershipManager
     # The admin reports page and its CSV downloads, at the old addresses
     # (AdminReports). Ported from Admin::ReportsController, with the rules
     # in Payments, Allocations, Members, RenewalOptouts, MagazineDeliveries,
-    # Expiries, PastMembers and NewsletterSelection, ported earlier.
+    # Expiries, MissingAddresses, PastMembers and NewsletterSelection, ported earlier.
     # Administrators only, as the other membership admin pages are (the
     # old one let designers in). A report the settings don't allow isn't
     # found.
@@ -34,6 +34,10 @@ module RadiantMembershipManager
 
       def past_members_no_subscription
         download(PastMembers.new(organisation:, groups: pricing.tree)) { _1.csv(ReportData.members(on: today)) }
+      end
+
+      def members_without_address
+        download(MissingAddresses.new(organisation:, groups: pricing.tree)) { _1.csv(ReportData.members(on: today), on: today) }
       end
 
       def national_newsletter_members_selection

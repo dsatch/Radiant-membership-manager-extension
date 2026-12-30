@@ -38,6 +38,8 @@ module RadiantMembershipManager
       Setting.new("membership.rules_path", :path, nil, false,
                   "The page with the membership rules, such as /membership/rules. People joining tick a box to agree to them, " \
                   "with a link to the page. Blank: no box"),
+      Setting.new("membership.address_needed", :address_needed, "magazine", true,
+                  "Whose postal address must be given, when they join or renew. Members can always give one"),
       Setting.new("membership.payment_provider", :payment_provider, nil, false,
                   "Who takes online payments, from the payment provider extensions installed. Blank: no online payments"),
       Setting.new("membership.direct_credit_note", :direct_credit_note,
@@ -132,10 +134,17 @@ module RadiantMembershipManager
                   "The tracking category in your accounts for subscription group levies and the admin levy, named by group"),
       Setting.new("membership.features.magazine?", :boolean, "false", true, "Magazine subscriptions and deliveries"),
       Setting.new("membership.magazine.name", :text, "Magazine", true, "The magazine's name, as members see it"),
+      Setting.new("membership.magazine.format", :magazine_format, "posted", true,
+                  "Posted, or electronic. An electronic one has no delivery tiers or deliveries report, and one price for everyone, " \
+                  "the members' price below"),
+      Setting.new("membership.magazine_group_id", :group_id, nil, false,
+                  "The reader group of people who get an electronic magazine, so you can write to them. They join it when they've paid. " \
+                  "Blank: no group. A posted magazine's delivery tiers have their own"),
       Setting.new("membership.magazine.member_pricing", :choice, "flat", true,
                   "How members pay for the magazine: flat (one copy at the members' price, wherever they live), " \
-                  "tier (they choose a delivery tier and number of copies), or optional (as tier, but only if they want it)"),
-      Setting.new("membership.magazine.member_price", :amount, nil, false, "The members' yearly price for one copy, when members pay a flat price"),
+                  "tier (they choose a delivery tier and number of copies), or optional (as tier, but only if they want it). " \
+                  "For an electronic one, tier is the same as flat"),
+      Setting.new("membership.magazine.member_price", :amount, nil, false, "The members' yearly price for one copy, when members pay a flat price or the magazine is electronic"),
       Setting.new("membership.magazine.member_account_code", :text, nil, false, "The account code for the members' flat price"),
       Setting.new("membership.magazine.member_advance_account_code", :text, nil, false, "The account code for the members' flat price paid in advance. Blank uses the one above"),
       Setting.new("membership.magazine.without_membership?", :boolean, "false", true,
@@ -152,6 +161,8 @@ module RadiantMembershipManager
     # What the direct-credit line can fill in.
     DIRECT_CREDIT_NAMES = %w[account member_id_label].freeze
     MAGAZINE_PRICING = %w[flat tier optional].freeze
+    # The values of the settings that are a choice, by their type.
+    CHOICES = { choice: MAGAZINE_PRICING, address_needed: %w[always magazine never], magazine_format: %w[posted electronic] }.freeze
     EMAIL = /\A[^@\s,<>]+@[^@\s,<>]+\.[^@\s,<>]+\z/
 
     class Invalid < StandardError
@@ -200,9 +211,10 @@ module RadiantMembershipManager
         problems << ["membership.surcharge_account_code", "can't be blank when there's a card surcharge"]
       end
       # The flat price needs a price and an account, but only when it's used.
-      if values["membership.features.magazine?"].to_s.strip == "true" && values["membership.magazine.member_pricing"].to_s.strip == "flat"
+      electronic = values["membership.magazine.format"].to_s.strip == "electronic"
+      if values["membership.features.magazine?"].to_s.strip == "true" && (electronic || values["membership.magazine.member_pricing"].to_s.strip == "flat")
         %w[membership.magazine.member_price membership.magazine.member_account_code].each do |key|
-          problems << [key, "can't be blank when members pay a flat price for the magazine"] if values[key].to_s.strip.empty?
+          problems << [key, "can't be blank when #{electronic ? "the magazine is electronic" : "members pay a flat price for the magazine"}"] if values[key].to_s.strip.empty?
         end
       end
       problems
@@ -235,7 +247,7 @@ module RadiantMembershipManager
         if !names.include?("account") then "must include %{account}, where the bank account goes"
         elsif (unknown = names - DIRECT_CREDIT_NAMES).any? then "can only fill in #{DIRECT_CREDIT_NAMES.map { "%{#{_1}}" }.join(' and ')}, not %{#{unknown.first}}"
         end
-      when :choice then "must be one of #{MAGAZINE_PRICING.join(', ')}" unless MAGAZINE_PRICING.include?(value)
+      when *CHOICES.keys then "must be one of #{CHOICES[type].join(', ')}" unless CHOICES[type].include?(value)
       when :amount then "must be an amount such as 50 or 49.50" unless value.match?(/\A\d+(\.\d{1,2})?\z/)
       when :month_day
         month, day = value.split("-", 2).map { |part| Integer(part, 10) rescue nil }
@@ -341,6 +353,23 @@ module RadiantMembershipManager
     end
 
     def magazine? = feature?(:magazine)
+    def electronic_magazine? = magazine? && self[:"magazine.format"] == "electronic"
+    def posted_magazine? = magazine? && !electronic_magazine?
+
+    # Whether every member must give a postal address: because the
+    # organisation always needs one (its rules may say so), or because it
+    # posts them all the magazine (membership.address_needed; Dean, 31
+    # December 2026).
+    def address_from_everyone?
+      case self[:address_needed]
+      when "always" then true
+      when "never" then false
+      else posted_magazine? && self[:"magazine.member_pricing"] != "optional"
+      end
+    end
+
+    # Whether anyone the magazine is posted to must give one.
+    def address_to_post_to? = posted_magazine? && self[:address_needed] != "never"
 
     # The reports' extra yes/no columns: heading => group id.
     def report_group_columns = named_groups(:"reports.group_columns")
@@ -368,6 +397,7 @@ module RadiantMembershipManager
     # The newsletter group, which readers opt in to, and the group for
     # registered readers who aren't members. Nil if not set.
     def newsletter_group_id = group_id(:newsletter_group_id)
+    def magazine_group_id = group_id(:magazine_group_id)
     def non_members_group_id = group_id(:non_members_group_id)
 
     # The status groups, outside the members group. Nil if not set.
@@ -407,7 +437,8 @@ module RadiantMembershipManager
       { name: self[:"magazine.name"], member_pricing: self[:"magazine.member_pricing"].to_sym,
         member_price: self[:"magazine.member_price"],
         member_account_codes: { current: self[:"magazine.member_account_code"], advance: self[:"magazine.member_advance_account_code"] }.compact,
-        without_membership: self[:"magazine.without_membership?"] == "true" }
+        without_membership: self[:"magazine.without_membership?"] == "true",
+        electronic: electronic_magazine?, group_id: magazine_group_id }
     end
 
     def feature?(name)

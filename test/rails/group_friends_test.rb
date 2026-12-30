@@ -286,10 +286,12 @@ module RadiantMembershipManager
       assert_no_match "because they", response.body
     end
 
-    test "an address is needed only to join, and only where there's a magazine" do
+    test "an address is needed only to join, and only where every member is posted a magazine" do
       bare = Reader.new(forename: "Lou", surname: "Grower", email: "lou@example.nz", password: "Pinewood7", password_confirmation: "Pinewood7")
       assert bare.valid?, "not to register"
       bare.joining = true
+      assert bare.valid?, "not where they choose whether to have it"
+      settings("membership.magazine.member_pricing" => "tier")
       assert_not bare.valid?
       settings("membership.features.magazine?" => "false")
       assert bare.valid?, bare.errors.full_messages.to_sentence

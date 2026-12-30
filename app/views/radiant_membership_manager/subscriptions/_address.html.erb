@@ -1,0 +1,7 @@
+<%# The member's address, where they haven't given one and it's needed. %>
+<div id="subscription_address">
+  <p><%= mt "subscription_form.#{note}" %></p>
+  <%= fields_for :reader, current_reader do |f| %>
+    <%= render "radiant_reader/accounts/address_fields", f: %>
+  <% end %>
+</div>

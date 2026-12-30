@@ -20,9 +20,10 @@ module RadiantMembershipManager
         options[:allow_blank] = false if setting.required && setting.type != :boolean
         options[:type] = :boolean if setting.type == :boolean
         options[:select_from] = Organisation::MAGAZINE_PRICING if setting.type == :choice
+        options[:select_from] = -> { named_choices(setting) } if %i[address_needed magazine_format].include?(setting.type)
         # The installed providers, when the Settings screen is shown.
         options[:select_from] = -> { OnlinePayments.providers.values.map { [_1.name, _1.key] } } if setting.type == :payment_provider
-        unless %i[boolean choice payment_provider].include?(setting.type)
+        unless [:boolean, :payment_provider, *Organisation::CHOICES.keys].include?(setting.type)
           options[:validate_with] = lambda do |config|
             value = config.value.to_s.strip
             message = Organisation.send(:problem, setting.type, value) unless value.empty?
@@ -31,6 +32,16 @@ module RadiantMembershipManager
         end
         [setting.key, options]
       end
+    end
+
+    # A menu's choices in words, as [words, value].
+    def named_choices(setting) = Organisation::CHOICES.fetch(setting.type).map { [choice_name(setting.key, _1), _1] }
+
+    # A setting's value in words, if it has any.
+    def choice_name(key, value)
+      return value unless Organisation::SETTINGS.any? { _1.key == key && Organisation::CHOICES.key?(_1.type) }
+
+      I18n.t(value, scope: [:radiant_membership_manager, :admin, :settings, :choices, key.split(".").last], default: value)
     end
 
     # Adds the definitions, leaving any another extension made first, as
@@ -63,13 +74,13 @@ module RadiantMembershipManager
       features: %w[membership.features.levels? membership.features.main_group? membership.features.magazine?
                    membership.features.donations? membership.features.subscription_on_details?
                    membership.features.group_friends?],
-      joining: %w[membership.take_payments? membership.new_members_need_approval? membership.after_signup_path membership.rules_path
+      joining: %w[membership.take_payments? membership.new_members_need_approval? membership.address_needed membership.after_signup_path membership.rules_path
                   membership.help_path membership.subscription_form_path],
       prices: %w[membership.currency membership.financial_year_end membership.tax_name membership.tax_label membership.tax_number],
       groups: %w[membership.secretary_group_id membership.roles_group_id membership.members_group_id membership.newsletter_group_id
                  membership.non_members_group_id membership.past_members_group_id membership.non_renewed_members_group_id
                  membership.resigned_group_id membership.group_roles membership.group_lists membership.main_group_label],
-      magazine: %w[membership.magazine.name membership.magazine.member_pricing membership.magazine.member_price
+      magazine: %w[membership.magazine.name membership.magazine.format membership.magazine_group_id membership.magazine.member_pricing membership.magazine.member_price
                    membership.magazine.member_account_code membership.magazine.member_advance_account_code
                    membership.magazine.without_membership?],
       donations: %w[membership.donations.fund_name membership.donations.account_code membership.donations.signatory

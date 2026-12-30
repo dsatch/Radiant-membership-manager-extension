@@ -25,13 +25,13 @@ module RadiantMembershipManager
     def group_description(group) = RadiantReader::Group.find_by(id: group.id)&.description.presence
     def group_name(id) = pricing.tree.find(id.to_i)&.name
 
-    def magazine_tier_name(key) = pricing.magazine&.tiers&.find { _1.key == key.to_s }&.name
+    def magazine_tier_name(key) = pricing.magazine&.tier_for(key)&.name
 
     # The form's surcharge line label, such as "2.3% Credit Card Surcharge:".
     def surcharge_label = mt("subscription_form.surcharge")
 
     def tax_free?(subscription)
-      tier = subscription.magazine_tier.presence && pricing.magazine&.tiers&.find { _1.key == subscription.magazine_tier }
+      tier = pricing.magazine&.tier_for(subscription.magazine_tier)
       tier ? tier.tax_free : false
     end
 

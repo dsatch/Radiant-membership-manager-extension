@@ -31,6 +31,7 @@ module RadiantMembershipManager
       answer "charge", charge: "free"
       answer "approval", approval: "no"
       answer "numbers", numbers: "no"
+      answer "address", address: "magazine"
       answer "kinds", kinds: "one"
       answer "levels", rows: { "0" => { name: "Member" } }
       answer "groups", has_groups: "yes"

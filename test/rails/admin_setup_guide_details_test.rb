@@ -36,6 +36,7 @@ module RadiantMembershipManager
       answer "charge", charge: charge
       answer "approval", approval: "no"
       answer "numbers", numbers: "no"
+      answer "address", address: "magazine"
       answer "kinds", kinds: "one"
       answer "levels", rows: { "0" => { name: "Member", price: "20", code: "200" } }
       answer "extra", extra: "no" unless charge == "free"
@@ -202,6 +203,42 @@ module RadiantMembershipManager
       create!
       assert_equal ["", false, ""], [setting("newsletter_group_id").to_s, setting("features.magazine?"), setting("bank_account").to_s]
       assert_equal %w[activation password_reset welcome], RadiantReader::Message.pluck(:function_id).sort
+    end
+
+    test "an electronic magazine: one price, no delivery areas, and a group for whoever gets it" do
+      begin_with
+      answer "newsletter", has_newsletter: "no"
+      answer "emails"
+      yes = { has_magazine: "yes", magazine_name: "The Whistle", magazine_format: "electronic", magazine_alone: "no" }
+      answer "magazine", **yes, magazine_pricing: "optional"
+      assert_response :unprocessable_entity
+      assert_match "Type the magazine's price", CGI.unescapeHTML(css_select("#guide_problems").text)
+      answer "magazine", **yes, magazine_pricing: "optional", magazine_price: "12"
+      assert_redirected_to "#{PATH}/paying"
+      answer "paying", pay_by: "later"
+      answer "tax", taxed: "no", currency: "NZD"
+      answer "donations", has_donations: "no"
+      answer "layout", layout: "Main"
+      follow_redirect!
+      assert_includes lines("magazine"), "Posted or electronic: Electronic"
+      assert_includes lines("magazine"), "People who get the magazine: a new group called The Whistle"
+      assert_empty lines("tiers")
+      create!
+      assert_equal %w[electronic optional 12], %w[format member_pricing member_price].map { setting("magazine.#{_1}") }
+      assert_equal "The Whistle", RadiantReader::Group.find(setting("magazine_group_id")).name
+      assert_equal 0, MagazineTierRecord.count
+      assert_empty SetupChecks.new.problems
+      assert SetupGuide.new.nothing_to_do?
+      # Posted from now on: the areas are asked for, and it says about addresses.
+      answer "address", address: "never"
+      get "#{PATH}/magazine"
+      assert_select "#guide_no_addresses", /have to give a postal address/
+      answer "magazine", **yes, magazine_format: "posted", magazine_pricing: "tier"
+      assert_redirected_to "#{PATH}/tiers"
+      # Priced by where it goes means nothing for one that's electronic.
+      answer "magazine", **yes, magazine_pricing: "tier", magazine_price: "12"
+      assert_equal "flat", SetupGuide.new["magazine_pricing"]
+      assert_empty SetupGuide.new.details.jobs.select { _1.kind == "magazine" }
     end
 
     test "people who pay by invoice aren't offered cards, a magazine or donations" do

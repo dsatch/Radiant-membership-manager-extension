@@ -14,7 +14,7 @@
   <p id="guide_nothing"><strong><%= gt "check.nothing" %></strong></p>
 <% end %>
 <% { "organisation" => %w[name short_name], "contact" => %w[website contact_email sender_email reply_to_email back_office_emails postal_address phone logo_url],
-     "approval" => %w[new_members_need_approval? rules_path], "numbers" => %w[own_member_numbers?], "kinds" => %w[features.levels?] }.each do |question, names| %>
+     "approval" => %w[new_members_need_approval? rules_path], "numbers" => %w[own_member_numbers?], "address" => %w[address_needed], "kinds" => %w[features.levels?] }.each do |question, names| %>
   <% part[question, names.map { "membership.#{_1}" }.select { settings.key?(_1) }.map { |key| "#{t("config.#{key}")}: #{guide_change(key, settings[key])}" }] %>
 <% end %>
 <% part["charge", [gt("choices.charge.#{@guide["charge"]}.label")]] if @guide.offered.empty? || settings.key?("membership.take_payments?") %>

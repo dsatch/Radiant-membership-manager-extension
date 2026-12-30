@@ -9,7 +9,7 @@
   <p>
     <b><%= mt "subscription.magazine", magazine: pricing.magazine.name %></b>
     <%= mt(subscription.magazine_tier.present? ? "subscription.yes" : "subscription.no") %>
-    <% if subscription.magazine_tier.present? %>
+    <% if subscription.magazine_tier.present? && !pricing.magazine.electronic? %>
       <%= mt "subscription.copies", count: subscription.magazine_copies %>
     <% end %>
   </p>

@@ -1,16 +1,19 @@
 <% details = @guide.details %>
-<% jobs = details.jobs.filter_map do |job|
+<% magazine_job, jobs = details.jobs.partition { _1.kind == "magazine" }.map do |some|
+   some.filter_map do |job|
      what = gt("check.jobs.#{job.kind}")
      if job.renamed? then gt("check.job_renamed", what:, name: job.name, was: job.group.name)
      elsif job.new? then gt("check.job_new", what:, name: job.name)
      elsif job.there then gt("check.job_used", what:, name: job.there.name)
      end
+   end
    end %>
 <% jobs += details.jobs_ended.map { |kind, group| gt("check.job_ended", what: gt("check.jobs.#{kind}"), name: group.name) } %>
 <% part["newsletter", jobs] %>
 <% part["emails", details.new_emails.map { "#{t("radiant_membership_manager.admin.setup.emails.names.#{_1.function}").upcase_first}: #{_1.subject}" }] %>
 <% RadiantMembershipManager::SetupGuideDetails.keys.each do |question, keys| %>
-  <% part[question, keys.select { settings.key?(_1) && settings[_1] != RadiantMembershipManager::SetupGuide::NO_CODE }.map { |key| "#{t("config.#{key}")}: #{guide_change(key, settings[key])}" }] %>
+  <% also = question == "magazine" ? magazine_job : [] %>
+  <% part[question, keys.select { settings.key?(_1) && settings[_1] != RadiantMembershipManager::SetupGuide::NO_CODE }.map { |key| "#{t("config.#{key}")}: #{guide_change(key, settings[key])}" } + also] %>
   <% if question == "magazine" %>
     <% priced = ->(row) { [row["name"], (guide_money(@guide.price(row["price"])) if details.tiers_priced?)].compact.join(", ") } %>
     <% part["tiers", details.new_tiers.map { gt("check.new", what: priced[_1]) } + details.changed_tiers.map { guide_level_changes(*_1) }] %>

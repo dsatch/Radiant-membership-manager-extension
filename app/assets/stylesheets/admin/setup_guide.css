@@ -51,7 +51,10 @@
 #guide_form:not(:has(#guide_role_other:checked)) .when_own_role,
 #guide_form:not(:has(#guide_has_newsletter_yes:checked)) .when_newsletter,
 #guide_form:not(:has(#guide_has_magazine_yes:checked)) .when_magazine,
-#guide_form:not(:has(#guide_magazine_pricing_flat:checked)) .when_flat,
+#guide_form:not(:has(:is(#guide_magazine_pricing_flat, #guide_magazine_format_electronic):checked)) .when_flat,
+#guide_form:not(:has(#guide_magazine_format_posted:checked)) .when_posted,
+#guide_form:has(#guide_magazine_format_electronic:checked) .choice:has(#guide_magazine_pricing_tier),
+#guide_form:has(#guide_magazine_format_electronic:checked) .choice:has([name=magazine_pricing]) small,
 #guide_form:not(:has(:is(#guide_pay_by_bank, #guide_pay_by_both):checked)) .when_bank,
 #guide_form:not(:has(:is(#guide_pay_by_card, #guide_pay_by_both):checked)) .when_card,
 #guide_form:not(:has(#guide_taxed_yes:checked)) .when_taxed,
@@ -69,7 +72,7 @@
 
 #setup_guide .choices legend:not(.hidden_legend) { padding: 0; margin-bottom: 8px; font-size: 16px; font-weight: bold; }
 
-#setup_guide .when_newsletter, #guide_no_provider { margin-top: 14px; }
+#setup_guide .when_newsletter, #guide_no_provider, #guide_no_addresses { margin-top: 14px; }
 #setup_guide #guide_connections ol { list-style: decimal; margin: 0 0 1em 1.6em; padding: 0; }
 #guide_connections li { margin-bottom: .5em; }
 #guide_connections .note + details { margin-top: 1em; }

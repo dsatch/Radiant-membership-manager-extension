@@ -23,11 +23,18 @@ module RadiantMembershipManager
   #   :optional  as :tier, but only if they want the magazine
   # Readers with a special case that makes it free pay nothing for it.
   #
+  # An electronic one (Dean, 31 December 2026) has no delivery tiers: it's
+  # a single edition at the members' price, for everyone (:flat, and :tier,
+  # which has nothing left to choose) or whoever wants it (:optional). A
+  # choice made while it was posted counts as choosing it.
+  #
   # With without_membership, people can also subscribe to the magazine
   # alone: no level, no add-ons such as the admin levy, priced by tier.
   class Magazine
     PRICING = %i[flat tier optional].freeze
     KEY = Levels::KEY
+    # The electronic edition's key, where a delivery tier's would be.
+    ELECTRONIC = "electronic".freeze
 
     # The tiers a new organisation starts with, to fill in.
     def self.default_tiers
@@ -46,17 +53,18 @@ module RadiantMembershipManager
 
     attr_reader :name, :tiers, :member_pricing, :member_price, :member_account_codes
 
-    def self.errors(name:, tiers:, member_pricing: :flat, member_price: nil, member_account_codes: {}, without_membership: false, **)
+    def self.errors(name:, tiers:, member_pricing: :flat, member_price: nil, member_account_codes: {}, without_membership: false,
+                    electronic: false, **)
       problems = []
       problems << ["magazine", "needs a name"] if name.to_s.strip.empty?
       problems << ["magazine", "members' pricing must be one of #{PRICING.join(', ')}"] unless PRICING.include?(member_pricing.to_sym)
-      if member_pricing.to_sym == :flat
+      if electronic || member_pricing.to_sym == :flat
         problems << ["magazine", "needs the members' price"] unless price?(member_price)
         problems << ["magazine", "needs an account code for the members' price"] if member_account_codes[:current].to_s.strip.empty?
       end
       keys = tiers.map(&:key)
       keys.select { |key| keys.count(key) > 1 }.uniq.each { |key| problems << [key, "is used by more than one tier"] }
-      priced = member_pricing.to_sym != :flat || without_membership
+      priced = !electronic && (member_pricing.to_sym != :flat || without_membership)
       tiers.each do |tier|
         problems << [tier.key, "must be lower-case letters, digits, - and _"] unless tier.key.match?(KEY)
         problems << [tier.key, "needs a name"] if tier.name.strip.empty?
@@ -64,7 +72,7 @@ module RadiantMembershipManager
         problems << [tier.key, "needs a price per copy of 0 or more"] unless price?(tier.price_per_copy)
         problems << [tier.key, "needs an account code"] if tier.current_account_code.to_s.strip.empty?
       end
-      problems << ["magazine", "at least one delivery tier must be offered"] unless tiers.any?(&:active)
+      problems << ["magazine", "at least one delivery tier must be offered"] unless electronic || tiers.any?(&:active)
       problems
     end
 
@@ -76,44 +84,63 @@ module RadiantMembershipManager
     private_class_method :price?
 
     def initialize(name:, tiers: self.class.default_tiers, member_pricing: :flat, member_price: nil, member_account_codes: {},
-                   without_membership: false)
+                   without_membership: false, electronic: false, group_id: nil)
       member_pricing = member_pricing.to_sym
-      problems = self.class.errors(name:, tiers:, member_pricing:, member_price:, member_account_codes:, without_membership:)
+      problems = self.class.errors(name:, tiers:, member_pricing:, member_price:, member_account_codes:, without_membership:, electronic:)
       raise Invalid, problems if problems.any?
       @name = name
       @tiers = tiers.sort_by { |t| [t.position, t.key] }.freeze
-      @member_pricing = member_pricing
+      @member_pricing = electronic && member_pricing == :tier ? :flat : member_pricing
       @member_price = member_price && RadiantMembershipManager.amount(member_price)
       @member_account_codes = member_account_codes.transform_keys(&:to_sym).freeze
       @without_membership = without_membership
+      @group_id = group_id
+      @edition = electronic ? edition : nil
     end
 
     def without_membership? = @without_membership
-    def offered_tiers = tiers.select(&:active)
+    def electronic? = !@edition.nil?
+    def offered_tiers = electronic? ? [@edition] : tiers.select(&:active)
 
-    # The reader groups the tiers' subscribers join, what the old code
-    # called the tgm groups.
-    def magazine_group_ids = tiers.filter_map(&:group_id)
+    # The choice of a member who's asked nothing, as every member gets the
+    # electronic edition. Nil where there's something to choose.
+    def for_every_member = (Choice.new(tier: ELECTRONIC) if electronic? && member_pricing == :flat)
+
+    # What a subscription's choice is now: its delivery tier, or the
+    # electronic edition whatever was chosen. Nil for none.
+    def tier_for(key) = key.to_s.empty? ? nil : @edition || tiers.find { _1.key == key.to_s }
+
+    # The reader groups the magazine's subscribers join, what the old code
+    # called the tgm groups. The electronic edition's and the tiers' both,
+    # so changing from one to the other takes people out of the old ones.
+    def magazine_group_ids = [*tiers.filter_map(&:group_id), *@group_id].uniq
 
     # The order lines for a subscription's magazine. member: whether it has
     # a membership level; choice: a Choice, or nil.
     def lines(years:, member:, choice:, complimentary: false)
+      choice = Choice.new(tier: ELECTRONIC) if choice && electronic?
       if member && member_pricing == :flat
         raise PriceCalculator::InvalidChoice, "members get one copy of the #{name}" if choice && choice.copies != 1
-        tier_check(choice) if choice
+        # A choice from when it was electronic says nothing about delivery.
+        tier_check(choice) if choice && choice.tier != ELECTRONIC
         return [line("magazine", name, complimentary ? 0 : member_price * years, 1, member_account_codes)]
       end
       if choice.nil?
         return [] if member && member_pricing == :optional
-        raise PriceCalculator::InvalidChoice, "choose where the #{name} is to be delivered"
+        raise PriceCalculator::InvalidChoice, electronic? ? "choose the #{name}" : "choose where the #{name} is to be delivered"
       end
       tier = tier_check(choice)
       raise PriceCalculator::InvalidChoice, "choose at least one copy" unless choice.copies.positive?
       unit = complimentary ? 0 : RadiantMembershipManager.amount(tier.price_per_copy) * years
-      [line("magazine-#{tier.key}", "#{name} - #{tier.name}", unit, choice.copies, tier.account_codes)]
+      [line("magazine-#{tier.key}", electronic? ? name : "#{name} - #{tier.name}", unit, choice.copies, tier.account_codes)]
     end
 
     private
+
+    def edition
+      MagazineTier.new(key: ELECTRONIC, name:, price_per_copy: member_price, group_id: @group_id,
+                       current_account_code: member_account_codes[:current], advance_account_code: member_account_codes[:advance])
+    end
 
     def tier_check(choice)
       offered_tiers.find { |t| t.key == choice.tier } ||

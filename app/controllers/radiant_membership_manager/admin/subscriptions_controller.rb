@@ -140,7 +140,7 @@ module RadiantMembershipManager
 
         result = ReapplyGroups.new(organisation:, groups: pricing.tree,
                                    magazine_group_ids: pricing.magazine&.magazine_group_ids || [])
-                              .call(ReportData.members(on: today), on: today)
+                              .call(ReportData.members(on: today, magazine: pricing.magazine), on: today)
         RadiantReader::Reader.transaction do
           RadiantReader::Reader.where(id: result.group_ids.keys).find_each do |reader|
             ids = result.group_ids.fetch(reader.id)

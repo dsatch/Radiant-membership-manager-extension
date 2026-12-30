@@ -67,12 +67,24 @@ module RadiantMembershipManager
 
       groups = Array(posted[:group_ids]).reject(&:blank?).map(&:to_i)
       main = posted[:main_group_id].presence&.to_i
-      tier = posted[:magazine_tier].presence if posted.fetch(:receive_magazine, "1") == "1"
       { level: posted[:level].presence, add_ons: Array(posted[:add_ons]).reject(&:blank?),
-        magazine: tier && Magazine::Choice.new(tier:, copies: [posted[:magazine_copies].to_i, 1].max),
+        magazine: magazine_choice(posted),
         magazine_only: posted[:magazine_only] == "1", main_group: main, groups: groups - [main],
         contribution: (amount(posted[:contribution_amount]) if posted[:contribute] == "1"),
         contribution_is_donation: posted[:contribution_is_donation] == "1" }
+    end
+
+    # An electronic magazine has no delivery to choose, so it's only
+    # whether they want it, if that's asked.
+    def magazine_choice(posted)
+      magazine = pricing.magazine
+      if magazine&.electronic?
+        wanted = magazine.member_pricing != :optional || posted[:receive_magazine] == "1"
+        return (Magazine::Choice.new(tier: Magazine::ELECTRONIC) if wanted)
+      end
+
+      tier = posted[:magazine_tier].presence if posted.fetch(:receive_magazine, "1") == "1"
+      tier && Magazine::Choice.new(tier:, copies: [posted[:magazine_copies].to_i, 1].max)
     end
 
     # The products asked for, from fields such as products[3_amount].

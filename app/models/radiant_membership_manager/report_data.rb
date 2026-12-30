@@ -34,8 +34,9 @@ module RadiantMembershipManager
 
     # Every reader (Members::Member), or those given, in the reader
     # extension's order, with their subscriptions and the one active on the
-    # day.
-    def members(on: Date.current, readers: nil)
+    # day. magazine: to count its group among the active subscription's,
+    # as re-applying the groups does.
+    def members(on: Date.current, readers: nil, magazine: nil)
       subs = Subscription.includes(:order, :group_subscriptions).order(:id)
       subs = subs.where(reader_id: readers.unscope(:order).select(:id)) if readers
       subs = subs.group_by(&:reader_id)
@@ -45,7 +46,7 @@ module RadiantMembershipManager
         Members::Member.new(
           reader: subscriber(reader),
           active_subscription: active && Members::ActiveSubscription.new(main_group_id: active.main_group_id,
-                                                                          group_ids: active.chosen_group_ids),
+                                                                          group_ids: [*active.chosen_group_ids, *magazine&.tier_for(active.magazine_tier)&.group_id]),
           subscriptions: theirs.map { |s| subscription(s, nil) }
         )
       end

@@ -35,7 +35,7 @@
       if (!box || !part) return;
       function update() {
         part.style.display = box.checked ? "" : "none";
-        part.querySelectorAll("input").forEach(function (input) { input.disabled = !box.checked; });
+        part.querySelectorAll("input, select").forEach(function (input) { input.disabled = !box.checked; });
       }
       box.addEventListener("change", update);
       update();
