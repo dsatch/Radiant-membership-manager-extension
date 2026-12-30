@@ -119,6 +119,10 @@ To list them backwards, put `order="desc"` on `r:branches:each`: `<r:branches:ea
 
 Someone who registers with an address that already has an account gets links to sign in or reset their password. Older addresses for the form, such as `/become-a-member`, go to it.
 
+**Signing in without a password.** Below the password box, the sign-in page offers **Email me a code**. The member gives their email address, is sent a six-digit code, and types it in. A code works once, for 15 minutes. If nothing arrives, they should look in their junk folder, and check it's the address they joined with: the page doesn't say whether an address has an account. To turn this off, untick **Let readers sign in with an emailed code** in the Readers settings.
+
+**Members who also log in to the admin** usually have one password for both. If they set a new one from the "Forgotten your password?" email, only their member password changes. To make both the same again, change the password in the admin.
+
 **The menu at the top** of the account pages, "Hello Ann Smith. Dashboard | Contact details | Email and password | Logout", comes from the `r:hello_or_blank` tag in the site's layout. It adds Directory if the member directory is on.
 
 **A member's account** (`/account`), the dashboard, shows their membership (subscription and invoices, or how to become a member), then their contact details and groups. With the forum, their latest posts follow. **Update your contact details** changes their name, phones, address, photo and newsletter. **Change your email address or password** is separate, and asks for their current password. Members who have forgotten their password use "Forgotten your password?" on the sign-in page.
