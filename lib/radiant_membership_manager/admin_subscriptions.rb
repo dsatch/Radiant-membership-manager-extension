@@ -150,12 +150,14 @@ module RadiantMembershipManager
     # twice, as before.
     # Fix (placeholders): only placeholder addresses count, as the page
     # said; the old query took any address at the domain.
+    # Fix (last day): on the last day itself they're still running, so the
+    # page isn't empty that day (Dean, 31 December 2026).
     def to_post(readers, expiring_on:, on:, placeholder:)
       readers.flat_map do |reader|
         next [] unless placeholder.call(reader.email) || reader.disallow_renewal_mails
         subs = reader.subscriptions
         ending = subs.select { !_1.cancelled? && _1.expires_on == expiring_on }
-        if expiring_on <= on
+        if expiring_on < on
           next [] if M.active(subs, on)
           ending.select(&:paid_in_records?).map { [reader, _1] }
         else

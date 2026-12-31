@@ -388,12 +388,14 @@ class AdminSubscriptionsTest < Minitest::Test
 
   def test_batches_match_the_old_ones
     { "2026-12-31" => { "6011" => [11], "" => [51, 111], "9016" => [72], "0610" => [3, 101, 102, 121], "3110" => [171] },
-      "2025-12-31" => { "6011" => [61, 141] },
-      # Ending today: still running, so not lapsed.
-      "2026-06-15" => {} }.each do |date, want|
+      "2025-12-31" => { "6011" => [61, 141] } }.each do |date, want|
       assert_equal want.reject { |_, ids| ids.empty? }, batches_port(date).transform_values(&:sort), date
       assert_equal fixed(batches_old(date)).transform_values(&:sort), batches_port(date).transform_values(&:sort), date
     end
+    # Fix (last day): ending today, so still running. The old batch looked
+    # for members with nothing running, and was empty.
+    assert_equal({ "6011" => [131] }, batches_port("2026-06-15"))
+    assert_empty batches_old("2026-06-15")
     # Fix (placeholders): the old batch took admin@ as a placeholder.
     assert_includes batches_old("2026-12-31")["6011"], 41
     # Fix (next year): the old check never found reader 2's paid 2027

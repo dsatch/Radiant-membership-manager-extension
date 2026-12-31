@@ -254,6 +254,20 @@ module RadiantMembershipManager
       assert_select ".subscriptions_batches tbody td", "1"
     end
 
+    test "the renewal batches are there on the last day of the year, and the day after" do
+      year = @today.year
+      travel_to Time.utc(year, 12, 31, 12)
+      @today = Date.current
+      batch_reader("Cy", postcode: "3010", opted_out: true)
+      batch_reader("Gu", postcode: "3010", opted_out: true, next_year: true)
+      get "/admin/subscriptions/batches_to_print"
+      assert_equal [%w[3010 1]], css_select(".subscriptions_batches tbody tr").map { |tr| tr.css("td").map { _1.text.strip } }
+
+      travel_to Time.utc(year + 1, 1, 1, 12)
+      get "/admin/subscriptions/batches_to_print", params: { expiring_on: "#{year}-12-31" }
+      assert_equal [%w[3010 1]], css_select(".subscriptions_batches tbody tr").map { |tr| tr.css("td").map { _1.text.strip } }
+    end
+
     test "a new subscription needs a reader" do
       get "/admin/subscriptions/new"
       assert_redirected_to "/admin/readers"
