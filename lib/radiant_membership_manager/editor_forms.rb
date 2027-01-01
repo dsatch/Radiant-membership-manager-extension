@@ -8,6 +8,21 @@ module RadiantMembershipManager
       editor.list("officers") { SettingTags.roles.map { [_1, _1.humanize] } }
       officer(editor)
       fees(editor)
+      tags(editor) if editor.respond_to?(:tag)
+    end
+
+    # What its tags do, for the outline of tags inside tags. The words are under
+    # site_tags.
+    def self.tags(editor)
+      editor.tag "%{role}:reader", words: "site_tags.officer", job: :go, in: :group, to: :person, fields: { role: { type: :name, list: "officers" } }
+      editor.tag "group:levy", job: :show, in: :group, write: "levy"
+      editor.tag "group:if_levy", job: :if, in: :group, write: "if_levy", opposite: true
+      %w[membership_levels membership_charges].each do |list|
+        editor.tag "#{list}:each", job: :each, to: list.to_sym
+        %w[name price description].each do |detail|
+          editor.tag "#{list}:each:#{detail}", job: :show, in: list.to_sym, write: detail, words: "site_tags.membership_#{detail}"
+        end
+      end
     end
 
     # The officer's tag has to be inside a group's.

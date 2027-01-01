@@ -1675,3 +1675,16 @@ en:
           said: { description: ", with its description" }
         group:
           label: "Group"
+  site_tags:
+    officer:
+      name: "An officer"
+      said: "its %{role}"
+      place: "a person"
+      fields: { role: { label: "Which officer" } }
+    group_levy: { name: "Its levy", said: "the group's levy" }
+    group_if_levy: { name: "It has a levy", said: "the group has a levy", said_not: "the group has no levy" }
+    membership_levels_each: { name: "Each membership level", said: "membership level", place: "a membership level" }
+    membership_charges_each: { name: "Each membership charge", said: "charge added to every membership", place: "a membership charge" }
+    membership_name: { name: "Its name", said: "its name" }
+    membership_price: { name: "Its price", said: "its price" }
+    membership_description: { name: "Its description", said: "its description" }
