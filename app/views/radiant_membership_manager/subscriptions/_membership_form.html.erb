@@ -63,7 +63,7 @@
   <% if organisation.main_group? && pricing.subscription_groups %>
     <div id="main_group_selection">
       <h3><%= mt "subscription_form.main_group", main_group: organisation.main_group_label %></h3>
-      <p><%= f.select :main_group_id, options_for_select(chosen_in_form_order(chosen).map { [group_name(_1), _1] }, @subscription.main_group_id) %></p>
+      <p><%= f.select :main_group_id, options_for_select(chosen_in_form_order(chosen).map { [main_group_name(_1), _1] }, @subscription.main_group_id) %></p>
       <% if (note = mt("subscription_form.main_group_note", default: "")).present? %>
         <p><%= note %></p>
       <% end %>

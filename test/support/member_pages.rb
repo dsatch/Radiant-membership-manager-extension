@@ -417,7 +417,7 @@ module RadiantMembershipManager
          # rebuilt it in the form's order keeping the first, so a renewal
          # came with the marketplace as main group, not the member's own.
          [/    - select_opt_ids = .*\n    - select_opt_ids \+= .*\n    - options = .*\n/,
-          "    - options = options_for_select(chosen_in_form_order(f.object.chosen_group_ids).map { |id| [group_name(id), id] }, f.object.main_group_id)\n"],
+          "    - options = options_for_select(chosen_in_form_order(f.object.chosen_group_ids).map { |id| [main_group_name(id), id] }, f.object.main_group_id)\n"],
          ["f.select :main_branch_id", "f.select :main_group_id"], *MAGAZINE_AND_CONTRIBUTION]
       else []
       end

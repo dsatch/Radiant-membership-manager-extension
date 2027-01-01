@@ -23,7 +23,9 @@ module RadiantMembershipManager
     end
 
     def group_description(group) = RadiantReader::Group.find_by(id: group.id)&.description.presence
-    def group_name(id) = pricing.tree.find(id.to_i)&.name
+
+    # Not group_name, which the conference extension's pages use for a group.
+    def main_group_name(id) = pricing.tree.find(id.to_i)&.name
 
     def magazine_tier_name(key) = pricing.magazine&.tier_for(key)&.name
 

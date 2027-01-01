@@ -41,7 +41,7 @@
 <% if organisation.main_group? && subscription.main_group_id.present? %>
   <p>
     <b><%= organisation.main_group_label.upcase_first %>:</b>
-    <%= group_name(subscription.main_group_id) %>
+    <%= main_group_name(subscription.main_group_id) %>
   </p>
 <% end %>
 <% if subscription.order&.payer %>
