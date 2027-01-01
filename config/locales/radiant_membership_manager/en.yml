@@ -1637,3 +1637,41 @@ en:
       no_recipients: "Nobody on that list can be emailed, so nothing was sent."
       no_angle_brackets: "can't contain < or >"
       already_sent: "This message has already been sent."
+  # The page editor's forms, in "Add from the site" (EditorForms).
+  site_forms:
+    officer:
+      name: "An officer's details"
+      about: "Such as the president's name or phone number, right when the person changes"
+      said: "%{role} of %{group}, %{show}"
+      warning: "Anybody who can open this page will see these details."
+      fields:
+        role:
+          label: "Officer"
+        group:
+          label: "Of which group"
+        show:
+          label: "Show"
+          hint: "One goes in the sentence as a label. More than one makes a card."
+          options: { name: "Name", phone: "Phone number", email: "Email address" }
+          said: { name: "name", phone: "phone number", email: "email address" }
+    membership_fees:
+      name: "Membership fees"
+      about: "What it costs to join, from the membership settings"
+      said: "%{what}"
+      fields:
+        what:
+          label: "Show"
+          options:
+            levels: "Every membership level and its price"
+            charges: "Charges added to every membership"
+            levy: "One group's yearly levy, in a sentence"
+          said:
+            levels: "each level and its price%{about}"
+            charges: "charges added to every membership"
+            levy: "yearly levy of %{group}"
+        about:
+          label: "With each level"
+          options: { description: "Its description" }
+          said: { description: ", with its description" }
+        group:
+          label: "Group"

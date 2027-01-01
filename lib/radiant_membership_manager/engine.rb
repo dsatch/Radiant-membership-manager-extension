@@ -1,6 +1,7 @@
 # Radiant loads this itself before the gems; required here too so the
 # gem can load on its own.
 require "radiant/extension"
+require "radiant_membership_manager/editor_forms"
 
 module RadiantMembershipManager
   # The membership manager as a Radiant extension (Rails engine). Its models
@@ -118,6 +119,7 @@ module RadiantMembershipManager
       GroupAdminTextFilter # so it's among Radiant's text filters
       RadiantMembershipManager::Settings.register
       RadiantMembershipManager::Engine.add_admin_regions
+      EditorForms.add
     end
 
     # The membership settings on the reader's settings page, after its own

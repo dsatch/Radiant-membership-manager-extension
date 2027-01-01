@@ -38,6 +38,10 @@ To load it from here instead of `vendor/extensions/nzffa`, put this in the site'
 gem "radiant-nzffa-extension", git: "https://github.com/dsatch/Radiant-membership-manager-extension.git"
 ```
 
+### In the page editor
+
+With the [CKEditor extension](https://github.com/dsatch/radiant-ck_editor_filter-extension), the page editor's **Add from the site** menu has forms for an officer's details and the membership fees. **Only show to some people** puts a frame round part of a page, which writes `<r:if_member>` and `<r:unless_member>`. The officers offered are those in the `membership.group_roles` setting.
+
 ### When a secretary registers a reader
 
 A secretary (a reader in the `membership.secretary_group_id` group) who registers someone on the registration page goes on to the conference's "find a member to register" page, but only when the conference gem is installed, a conference is current and the secretary is one of its registrars. That needs four things, which an admin sets up: the `conference.root_group_id` setting names the conference group; that group's "Group home page" is set, on its edit page in the admin's reader groups; that page is published; and the secretary's reader id is in the page's `registrar_access_reader_ids` field, the comma-separated list of the conference's registrars (there's no registrar group). Otherwise the secretary comes back to the registration form. The conference gem's README, under "Sending secretaries on to register a reader for the conference", has the details.
